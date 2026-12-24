@@ -3,8 +3,11 @@ package cli_test
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/geoff-jiang/Reverberations/internal/testrepo"
 )
@@ -102,7 +105,8 @@ func assertSamePlan(t *testing.T, r *testrepo.Repo) jsonPlan {
 		want = append(want, fmt.Sprintf("  %s: %s", loc, g.Reason))
 	}
 	var got []string
-	for _, l := range strings.Split(tres.Stdout, "\n") {
+	listing, _, _ := strings.Cut(tres.Stdout, "\nRecommendations")
+	for _, l := range strings.Split(listing, "\n") {
 		if strings.HasPrefix(l, "  ") {
 			got = append(got, l)
 		}
@@ -312,17 +316,20 @@ func TestRepeatableAndReadOnly(t *testing.T) {
 	r.Write("new.go", "package shop\n\nfunc N() {}\n")
 	r.Write("pricing/stage.go", "package pricing\n")
 	r.Git("add", "pricing/stage.go")
-	// Make the index stat-dirty so git would like to refresh it.
-	r.Write("go.mod", goMod)
+	// Make the index stat-dirty: git diff would rewrite it to refresh the entry.
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(r.Dir, "go.mod"), old, old); err != nil {
+		t.Fatal(err)
+	}
+	status := r.Git("--no-optional-locks", "status", "--porcelain")
 	before := r.Snapshot()
-	status := r.Git("status", "--porcelain")
 	first := r.Run("plan")
 	for i := 0; i < 3; i++ {
 		if again := r.Run("plan"); again != first {
 			t.Fatalf("output changed between runs:\n%+v\n%+v", first, again)
 		}
 	}
-	if r.Snapshot() != before || r.Git("status", "--porcelain") != status {
+	if r.Snapshot() != before || r.Git("--no-optional-locks", "status", "--porcelain") != status {
 		t.Fatal("repository changed")
 	}
 }

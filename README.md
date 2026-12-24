@@ -12,6 +12,22 @@ dependencies included, and package-level variable initializers that reach a chan
 Packages are only loaded when a function changed. Anything it cannot map yet (constants, types, deleted
 lines, non-Go files, files outside the module) is listed as a **gap**.
 
+Gaps carry a `kind` in JSON (`module_file`, `non_go_file`, `embedded_file`, `test_data`,
+`build_excluded`, `other_module`, `outside_module`) and a reason with advice:
+
+- Non-Go files are gaps. A file matched by a `//go:embed` pattern (resolved by `go list`) is
+  reported as embedded into its package; files under `testdata` name the package whose tests own them.
+- Changes to `go.mod`, `go.sum`, `go.work`, `go.work.sum` or `vendor/` add a `full_suite`
+  entry to `recommendations`, with `command`, `argv` and `run_from` (a directory relative to the
+  repository root).
+- Go files the build skips are reported with the reason (cgo-only, GOOS/GOARCH-specific, or
+  build tags). The build configuration is what `go env` reports in the module (environment,
+  `go env -w`, `-tags` in `GOFLAGS`), not the tool's own.
+- Files in a nested or sibling module are reported as belonging to a module that was not analyzed.
+- Comments outside functions (license headers, notes between declarations) are not gaps.
+  Directives (`//go:build`, `// +build`, `//go:embed`, `//go:generate`, `//go:linkname`, `//line`,
+  `//export`, cgo preambles) still are.
+
 ```
 go run ./cmd/reverberations plan          # text
 go run ./cmd/reverberations plan --json   # same plan as JSON (schema_version 1)

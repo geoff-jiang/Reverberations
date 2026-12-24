@@ -49,7 +49,7 @@ func Run(dir, root, modPath string, seeds []Seed) *Result {
 	all := ssautil.AllFunctions(prog)
 	g := vta.CallGraph(all, cha.CallGraph(prog))
 	var initPkgs []string
-	w := &walker{prog: prog, g: g, l: l, root: realPath(root)}
+	w := &walker{prog: prog, g: g, l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}}
 	res.Affected, initPkgs = w.walk(all, seeds)
 	for _, p := range initPkgs {
 		res.Gaps = append(res.Gaps, plan.Gap{File: p, Reason: "a package-level variable initializer of " + p + " reaches a changed function; tests of any package importing it may be affected"})
@@ -69,6 +69,7 @@ type walker struct {
 	g    *callgraph.Graph
 	l    *loaded
 	root string
+	fns  map[*ssa.Function]plan.Function // memo: sorting asks for these many times
 }
 
 // canon is the declared function a node belongs to: closures map to their
@@ -89,7 +90,16 @@ func hidden(c *ssa.Function) bool {
 }
 
 func (w *walker) fn(c *ssa.Function) plan.Function {
-	pos := w.prog.Fset.Position(c.Pos())
+	f, ok := w.fns[c]
+	if !ok {
+		f = w.describe(c)
+		w.fns[c] = f
+	}
+	return f
+}
+
+func (w *walker) describe(c *ssa.Function) plan.Function {
+	pos := w.prog.Fset.PositionFor(c.Pos(), false)
 	name := c.Name()
 	if strings.HasPrefix(name, "init#") {
 		name = "init"
@@ -192,6 +202,9 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed) ([]plan.Affected
 	for len(level) > 0 {
 		var next []*ssa.Function
 		for _, n := range level {
+			if canon(n).Synthetic == "package initializer" {
+				continue // its callers are only the initializers of importing packages
+			}
 			cs := w.callers(n)
 			order(cs)
 			for _, c := range cs {
@@ -238,7 +251,7 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed) ([]plan.Affected
 
 // isTest reports whether c is a Test, Fuzz or Example function that go test runs.
 func (w *walker) isTest(c *ssa.Function) bool {
-	if c.Signature.Recv() != nil || !strings.HasSuffix(w.prog.Fset.Position(c.Pos()).Filename, "_test.go") {
+	if c.Signature.Recv() != nil || !strings.HasSuffix(w.prog.Fset.PositionFor(c.Pos(), false).Filename, "_test.go") {
 		return false
 	}
 	name := c.Name()

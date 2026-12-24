@@ -25,6 +25,29 @@ type Plan struct {
 	ChangedFunctions []Function `json:"changed_functions"`
 	Affected         []Affected `json:"affected_functions"`
 	Gaps             []Gap      `json:"gaps"`
+	// Recommendations are machine-readable follow-ups, such as the full suite.
+	Recommendations []Recommendation `json:"recommendations"`
+}
+
+// Gap kinds classify why a change could not be mapped.
+const (
+	KindModuleFile    = "module_file"    // go.mod, go.sum, go.work, vendor/
+	KindNonGoFile     = "non_go_file"    // a changed file that is not Go source
+	KindEmbeddedFile  = "embedded_file"  // matched by a //go:embed pattern
+	KindTestData      = "test_data"      // under a testdata directory
+	KindBuildExcluded = "build_excluded" // Go file not built by the active configuration
+	KindOutsideModule = "outside_module" // not in any Go module
+	KindOtherModule   = "other_module"   // belongs to a module that was not analyzed
+)
+
+// Recommendation is a follow-up action with an exact command.
+type Recommendation struct {
+	Kind    string   `json:"kind"` // "full_suite"
+	Reason  string   `json:"reason"`
+	Command string   `json:"command"`
+	Argv    []string `json:"argv"`
+	RunFrom string   `json:"run_from"` // directory relative to the repository root
+	Files   []string `json:"files"`    // the changed files that caused it
 }
 
 // Compared names the two sides of the comparison.
@@ -57,6 +80,7 @@ type Gap struct {
 	File   string `json:"file"`
 	Line   int    `json:"line,omitempty"`
 	Reason string `json:"reason"`
+	Kind   string `json:"kind,omitempty"` // one of the Kind constants, when known
 }
 
 // Qualified renders pkg.Name, pkg.(T).Name or pkg.(*T).Name.
@@ -125,6 +149,10 @@ func (p *Plan) Finalize(changedFiles int) {
 		}
 	}
 	p.Gaps = gaps
+	sort.Slice(p.Recommendations, func(i, j int) bool { return p.Recommendations[i].Kind < p.Recommendations[j].Kind })
+	for _, r := range p.Recommendations {
+		sort.Strings(r.Files)
+	}
 	switch {
 	case changedFiles == 0:
 		p.Result = NoChanges
