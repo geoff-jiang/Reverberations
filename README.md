@@ -45,7 +45,22 @@ Gaps carry a `kind` in JSON (`module_file`, `non_go_file`, `embedded_file`, `tes
 ```
 go run ./cmd/reverberations plan          # text
 go run ./cmd/reverberations plan --json   # same plan as JSON (schema_version 1)
+go run ./cmd/reverberations plan --base REV            # REV against the working tree
+go run ./cmd/reverberations plan --base REV --head REV2  # two commits; uncommitted and untracked work is ignored
 ```
+
+`--base`/`--head` take any revision Git resolves to a commit and compare the two directly (not from their
+merge base). `--head` needs `--base`. `compared` in the plan names the requested revisions and the commits
+they resolved to (`base_commit`, and `head_commit` when `--head` is given). With `--head`, everything on the
+head side (Go files, module discovery, build configuration, embeds, package loading) reads a temporary
+snapshot of the head commit, never your checkout; output paths stay relative to the repository root.
+The snapshot is written from the raw committed blobs, not by `git archive` or `checkout`, so
+`export-ignore`, `export-subst`, line-ending conversion and smudge filters (which run configured commands)
+have no effect. Symlinks and executable bits are kept. Submodules and Git LFS files cannot be exported:
+inside the analyzed module they are reported as gaps (the snapshot has an empty place or the LFS pointer
+text). A submodule outside the module directory that the module reaches through `replace` is not detected.
+Temporary copies, including the private index copy, are removed on success, failure, SIGINT and SIGTERM
+(exit 130 or 143); a `go` or `git` subprocess already running when SIGTERM arrives is not stopped.
 
 Run it anywhere inside a Go module that is inside a Git repository. File paths in the output are
 relative to the repository root. It never modifies the repository.
@@ -54,8 +69,9 @@ relative to the repository root. It never modifies the repository.
 |---|---|
 | 0 | complete plan, including an empty diff |
 | 3 | plan with gaps |
-| 1 | no plan: not a Git repository, not a Go module, or no commits yet |
-| 2 | bad usage |
+| 1 | no plan: not a Git repository, not a Go module, no commits yet, or a revision that is not a commit |
+| 130, 143 | interrupted by SIGINT, SIGTERM |
+| 2 | bad usage, including `--head` without `--base` |
 
 Only the plan goes to standard output; errors go to standard error.
 

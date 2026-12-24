@@ -36,7 +36,11 @@ func (p *Plan) JSON() ([]byte, error) {
 // Text renders the plan for people. It only recommends; it never claims tests ran.
 func (p *Plan) Text() []byte {
 	var b bytes.Buffer
-	fmt.Fprintf(&b, "Reverberations plan\nCompared: %s (%s) with %s\nModule: %s\n\n", p.Compared.Base, p.Compared.BaseCommit, p.Compared.Head, p.Module)
+	head := p.Compared.Head
+	if p.Compared.HeadCommit != "" {
+		head += " (" + p.Compared.HeadCommit + ")"
+	}
+	fmt.Fprintf(&b, "Reverberations plan\nCompared: %s (%s) with %s\nModule: %s\n\n", p.Compared.Base, p.Compared.BaseCommit, head, p.Module)
 	switch p.Result {
 	case NoChanges:
 		b.WriteString("Result: no changes between the compared inputs\n")

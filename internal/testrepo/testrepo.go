@@ -109,6 +109,18 @@ func (r *Repo) Commit(msg string) {
 // Run executes the CLI from the repo root.
 func (r *Repo) Run(args ...string) Result { r.t.Helper(); return RunIn(r.t, r.Dir, args...) }
 
+// Command prepares the CLI to run from the repo root with extra environment
+// entries, for tests that need to signal or inspect the running process.
+func (r *Repo) Command(extraEnv []string, args ...string) *exec.Cmd {
+	r.t.Helper()
+	if binPath == "" {
+		r.t.Fatal("testrepo.Main must be called from TestMain")
+	}
+	cmd := exec.Command(binPath, args...)
+	cmd.Dir, cmd.Env = r.Dir, append(env(), extraEnv...)
+	return cmd
+}
+
 // RunSub executes the CLI from a subdirectory (slash path) of the repo.
 func (r *Repo) RunSub(sub string, args ...string) Result {
 	r.t.Helper()

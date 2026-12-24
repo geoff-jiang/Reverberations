@@ -1,4 +1,4 @@
-// Package analyze compares the working tree with HEAD and builds a plan.
+// Package analyze compares two versions of a module (by default HEAD and the working tree) and builds a plan.
 package analyze
 
 import (
@@ -20,7 +20,9 @@ import (
 )
 
 // Plan analyzes the Go module containing dir, which must be inside a Git repository.
-func Plan(dir string) (*plan.Plan, error) {
+// It compares base (a revision) with the working tree, or with
+// head when that is not nil.
+func Plan(dir, base string, head *string) (*plan.Plan, error) {
 	probe := git{dir: dir}
 	out, err := probe.run("rev-parse", "--show-toplevel", "--show-prefix")
 	if err != nil {
@@ -32,40 +34,90 @@ func Plan(dir string) (*plan.Plan, error) {
 		prefix = lines[1]
 	}
 	g := git{dir: root}
-	sha, err := g.run("rev-parse", "--verify", "--quiet", "HEAD^{commit}")
-	if err != nil {
-		return nil, fmt.Errorf("the repository has no commits yet, so there is no HEAD to compare against; make an initial commit first")
-	}
-	modRel, modPath, err := findModule(root, strings.TrimSuffix(prefix, "/"))
-	if err != nil {
+	if g.base, err = g.commit(base); err != nil {
 		return nil, err
+	}
+	p := &plan.Plan{
+		SchemaVersion: plan.SchemaVersion,
+		Limits:        plan.StandingLimits,
+		Compared:      plan.Compared{Base: base, BaseCommit: g.base, Head: "working tree"},
+	}
+	if head != nil {
+		if g.head, err = g.commit(*head); err != nil {
+			return nil, err
+		}
+		p.Compared.Head, p.Compared.HeadCommit = *head, g.head
 	}
 	g, cleanup, err := g.withPrivateIndex()
 	if err != nil {
 		return nil, err
 	}
 	defer cleanup()
+	// hroot is where the head side is read: the checkout, or a snapshot of the head commit.
+	hroot := root
+	var snap *snapshot
+	if head != nil {
+		if snap, err = g.snapshot(g.head); err != nil {
+			return nil, err
+		}
+		defer snap.cleanup()
+		hroot = snap.dir
+	}
+	modRel, modPath, err := findModule(hroot, strings.TrimSuffix(prefix, "/"))
+	if err != nil {
+		return nil, err
+	}
+	p.Module = modPath
 	files, err := g.changedFiles()
 	if err != nil {
 		return nil, err
 	}
-	p := &plan.Plan{
-		SchemaVersion: plan.SchemaVersion,
-		Module:        modPath,
-		Limits:        plan.StandingLimits,
-		Compared:      plan.Compared{Base: "HEAD", BaseCommit: strings.TrimSpace(string(sha)), Head: "working tree"},
-	}
-	ctx, err := goBuildContext(filepath.Join(root, filepath.FromSlash(modRel)))
+	ctx, err := goBuildContext(filepath.Join(hroot, filepath.FromSlash(modRel)))
 	if err != nil {
 		return nil, err
 	}
-	m := &mapper{g: g, root: root, modRel: modRel, modPath: modPath, plan: p, ctx: ctx}
+	m := &mapper{g: g, root: hroot, modRel: modRel, modPath: modPath, plan: p, ctx: ctx}
+	if snap != nil {
+		for _, l := range snap.gitlinks {
+			if m.inModule(l) {
+				m.gap(l, 0, "submodule: its files are not part of the head snapshot, so code that uses them was analyzed without them")
+			}
+		}
+		for _, l := range snap.lfs {
+			if m.inModule(l) {
+				m.gap(l, 0, "Git LFS pointer: the head snapshot holds the pointer, not the file content")
+			}
+		}
+	}
 	for _, f := range files {
 		m.file(f)
 	}
 	m.trace()
+	if snap != nil { // tools may print the snapshot's real path; output names the repository's files
+		for i := range p.Gaps {
+			p.Gaps[i].Reason = strings.ReplaceAll(p.Gaps[i].Reason, hroot+string(filepath.Separator), "")
+			p.Gaps[i].Reason = strings.ReplaceAll(p.Gaps[i].Reason, hroot, ".")
+		}
+	}
 	p.Finalize(len(files))
 	return p, nil
+}
+
+// commit resolves rev to a commit id. The revision cannot be taken for an option.
+func (g git) commit(rev string) (string, error) {
+	out, err := g.run("rev-parse", "--verify", "--quiet", "--end-of-options", rev+"^{commit}")
+	if err != nil {
+		if rev == "HEAD" {
+			return "", fmt.Errorf("the repository has no commits yet, so there is no HEAD to compare against; make an initial commit first")
+		}
+		return "", fmt.Errorf("invalid revision %q: it does not name a commit in this repository", rev)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// inModule reports whether the repository path p is inside the analyzed module's directory.
+func (m *mapper) inModule(p string) bool {
+	return m.modRel == "" || strings.HasPrefix(p, m.modRel+"/")
 }
 
 // findModule walks from rel (cwd relative to the repo root) up to the root looking for go.mod.

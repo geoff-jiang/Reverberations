@@ -218,7 +218,7 @@ func (m *mapper) goFile(f changedFile, rel string) {
 	}
 	head, err := m.parse(src, rel)
 	if err != nil {
-		m.gap(f.path, 0, "cannot parse the working-tree version: "+err.Error())
+		m.gap(f.path, 0, "cannot parse the head version: "+err.Error())
 		return
 	}
 	var hunks []hunk
@@ -234,12 +234,12 @@ func (m *mapper) goFile(f changedFile, rel string) {
 	}
 	var base *parsed
 	if !f.untracked && f.status != 'A' {
-		blob, err := m.g.headBlob(f.path)
+		blob, err := m.g.baseBlob(f.path)
 		if err == nil {
 			base, err = m.parse(blob, rel)
 		}
 		if err != nil {
-			m.gap(f.path, 0, "cannot parse the HEAD version: "+err.Error())
+			m.gap(f.path, 0, "cannot parse the base version: "+err.Error())
 		} else {
 			m.header(f.path, base, head)
 		}
@@ -266,7 +266,7 @@ func (m *mapper) goFile(f changedFile, rel string) {
 			continue
 		}
 		fns, outside := base.scan(h.oldStart, h.oldStart+h.oldCount-1)
-		where := "HEAD version lines " + itoa(h.oldStart) + "-" + itoa(h.oldStart+h.oldCount-1)
+		where := "base version lines " + itoa(h.oldStart) + "-" + itoa(h.oldStart+h.oldCount-1)
 		if h.newCount == 0 {
 			if len(fns) > 0 || outside > 0 {
 				m.gap(f.path, 0, "lines removed ("+where+")")
