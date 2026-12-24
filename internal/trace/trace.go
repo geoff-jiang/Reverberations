@@ -7,8 +7,6 @@ import (
 	"slices"
 	"sort"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"golang.org/x/tools/go/callgraph"
 	"golang.org/x/tools/go/callgraph/cha"
@@ -50,9 +48,10 @@ func Run(dir, root, modPath string, seeds []Seed) *Result {
 	all := ssautil.AllFunctions(prog)
 	g := vta.CallGraph(all, cha.CallGraph(prog))
 	var initPkgs []string
-	w := &walker{prog: prog, g: g, l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}}
+	w := &walker{prog: prog, g: g, l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}, tests: testKinds(l.pkgs, l.inModule)}
 	res.Affected, initPkgs = w.walk(all, seeds)
 	w.preferImported(all, seeds, res.Affected)
+	w.changedTests(all, seeds, res)
 	for _, p := range initPkgs {
 		res.Gaps = append(res.Gaps, plan.Gap{File: p, Reason: "a package-level variable initializer of " + p + " reaches a changed function; tests of any package importing it may be affected"})
 	}
@@ -67,11 +66,12 @@ func realPath(p string) string {
 }
 
 type walker struct {
-	prog *ssa.Program
-	g    *callgraph.Graph
-	l    *loaded
-	root string
-	fns  map[*ssa.Function]plan.Function // memo: sorting asks for these many times
+	prog  *ssa.Program
+	g     *callgraph.Graph
+	l     *loaded
+	root  string
+	fns   map[*ssa.Function]plan.Function // memo: sorting asks for these many times
+	tests map[testKey]testKind
 }
 
 // canon is the declared function a node belongs to: closures map to their
@@ -148,6 +148,14 @@ func (w *walker) walkable(f *ssa.Function) bool {
 }
 
 func (w *walker) callers(n *ssa.Function) []*ssa.Function {
+	// Code in a test runs only when that test does. Without this, shared code that
+	// calls back into one test's closure would link every other test through it.
+	if c := canon(n); !hidden(c) && w.kind(w.fn(c)) != notTest {
+		if n.Parent() != nil {
+			return []*ssa.Function{n.Parent()}
+		}
+		return nil
+	}
 	var out []*ssa.Function
 	if cn := w.g.Nodes[n]; cn != nil {
 		for _, e := range cn.In {
@@ -279,31 +287,8 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed) ([]plan.Affected
 				}
 			}
 		}
-		out = append(out, plan.Affected{Function: head, IsTest: w.isTest(c), Path: path})
+		out = append(out, plan.Affected{Function: head, IsTest: w.kind(head) == runs, Path: path})
 	}
 	sort.Strings(inits)
 	return out, slices.Compact(inits)
-}
-
-// isTest reports whether c is a Test, Fuzz or Example function that go test runs.
-func (w *walker) isTest(c *ssa.Function) bool {
-	if c.Signature.Recv() != nil || !strings.HasSuffix(w.prog.Fset.PositionFor(c.Pos(), false).Filename, "_test.go") {
-		return false
-	}
-	name := c.Name()
-	for _, p := range []struct{ prefix, param string }{{"Test", "testing.T"}, {"Fuzz", "testing.F"}, {"Example", ""}} {
-		rest, ok := strings.CutPrefix(name, p.prefix)
-		if !ok || name == "TestMain" {
-			continue
-		}
-		if r, _ := utf8.DecodeRuneInString(rest); rest != "" && unicode.IsLower(r) {
-			continue
-		}
-		params := c.Signature.Params()
-		if p.param == "" {
-			return params.Len() == 0
-		}
-		return params.Len() == 1 && strings.HasSuffix(params.At(0).Type().String(), "*"+p.param)
-	}
-	return false
 }
