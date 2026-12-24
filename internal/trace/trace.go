@@ -148,6 +148,14 @@ func (w *walker) walkable(f *ssa.Function) bool {
 }
 
 func (w *walker) callers(n *ssa.Function) []*ssa.Function {
+	// Code in a test runs only when that test does. Without this, shared code that
+	// calls back into one test's closure would link every other test through it.
+	if c := canon(n); !hidden(c) && w.kind(w.fn(c)) != notTest {
+		if n.Parent() != nil {
+			return []*ssa.Function{n.Parent()}
+		}
+		return nil
+	}
 	var out []*ssa.Function
 	if cn := w.g.Nodes[n]; cn != nil {
 		for _, e := range cn.In {

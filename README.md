@@ -27,8 +27,8 @@ Tests are what `go test` runs, by the go command's own rules: `Test*`, `Fuzz*` (
 with an `// Output:` or `// Unordered output:` comment; benchmarks are never targeted. A call inside a
 `t.Run` closure targets the top-level test. A changed or new test function is targeted itself (a one-frame
 path), including an edit inside a `t.Run` closure or an Example's output comment. An Example without an
-output comment is only compiled by `go test`, so it is not targeted; each one that is changed or reached
-is a `compile_only` gap. A deleted test is never recommended. Suite methods run by reflection
+output comment is only compiled by `go test`, so it is not targeted: one that is reached is listed with the
+other affected functions, and one that is changed is a `compile_only` gap. A deleted test is never recommended. Suite methods run by reflection
 (testify) are not traced to the method.
 Packages are only loaded when a function changed. Anything it cannot map yet (constants, types, deleted
 lines, non-Go files, files outside the module) is listed as a **gap**.

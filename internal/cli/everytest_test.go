@@ -133,16 +133,10 @@ func ExampleCore_notOutput() {
 	if ex := ran(t, r, p); !slices.Equal(ex, want) {
 		t.Fatalf("the printed command executed %v, want %v", ex, want)
 	}
-	// The two examples go only compiles are not targeted but are not lost either.
-	var gaps []string
+	// The two examples go only compiles are not targeted, not gaps, and still listed.
 	f, fres := full(t, r)
-	for _, g := range f.Gaps {
-		if g.Kind == "compile_only" {
-			gaps = append(gaps, g.Reason)
-		}
-	}
-	if len(gaps) != 2 || !strings.Contains(strings.Join(gaps, "\n"), "ExampleCore_noOutput has no // Output: comment") || fres.Code != 3 {
-		t.Fatalf("compile-only examples must be gaps (exit %d): %v", fres.Code, gaps)
+	if len(f.Gaps) != 0 || fres.Code != 0 || !strings.Contains(r.Run("plan").Stdout, "ExampleCore_noOutput  lib/lib_test.go") {
+		t.Fatalf("exit %d gaps %+v", fres.Code, f.Gaps)
 	}
 }
 
@@ -299,5 +293,26 @@ func TestSuiteMethodWithoutAStaticCallerKeepsTheExplanation(t *testing.T) {
 	p, _ := targetedOf(t, r)
 	if len(p.Targeted.Tests) != 0 || !strings.Contains(p.Targeted.Reason, "no other function in the module calls the changed function") {
 		t.Fatalf("%+v", p.Targeted)
+	}
+}
+
+// Shared code calls back into one test's closure. Other tests that use the same
+// shared code must not be linked to the change through that test.
+func TestOtherTestsAreNotReachedThroughATest(t *testing.T) {
+	r := testrepo.New(t)
+	r.Write("go.mod", goMod)
+	r.Write("a/a.go", "package a\n\nfunc Each(f func() int) int { return f() }\n\nfunc Changed() int { return 1 }\n")
+	r.Write("a/a_test.go", "package a\n\nimport \"testing\"\n\nfunc TestUses(t *testing.T) { Each(func() int { return Changed() }) }\n\nfunc TestUnrelated(t *testing.T) { Each(func() int { return 7 }) }\n")
+	r.Commit("init")
+	r.Write("a/a.go", strings.Replace(mustRead(t, r, "a/a.go"), "return 1", "return 2", 1))
+	p, res := targetedOf(t, r)
+	if len(p.Targeted.Tests) != 1 || p.Targeted.Tests[0].Name != "TestUses" {
+		t.Fatalf("%+v\n%s", p.Targeted.Tests, res.Stdout)
+	}
+	// Editing a test affects that test only.
+	r.Commit("change")
+	r.Write("a/a_test.go", strings.Replace(mustRead(t, r, "a/a_test.go"), "return 7", "return 8", 1))
+	if p, res = targetedOf(t, r); len(p.Targeted.Tests) != 1 || p.Targeted.Tests[0].Name != "TestUnrelated" {
+		t.Fatalf("%+v\n%s", p.Targeted.Tests, res.Stdout)
 	}
 }

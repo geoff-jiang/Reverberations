@@ -95,9 +95,9 @@ func isTestFunc(fn *ast.FuncDecl, arg string) bool {
 }
 
 // changedTests adds the changed tests themselves, each with a one-frame path
-// (the walk skips seeds), and reports every compile-only Example that is
-// changed or reached, so that none disappears without a trace. A test that is
-// gone at head is not in the loaded program and so is never listed.
+// (the walk skips seeds), and reports a changed compile-only Example as a gap.
+// One that is only reached stays among the other affected functions. A test
+// that is gone at head is not in the loaded program and so is never listed.
 func (w *walker) changedTests(all map[*ssa.Function]bool, seeds []Seed, res *Result) {
 	isSeed := map[Seed]bool{}
 	for _, s := range seeds {
@@ -118,11 +118,6 @@ func (w *walker) changedTests(all map[*ssa.Function]bool, seeds []Seed, res *Res
 			res.Affected = append(res.Affected, plan.Affected{Function: d, IsTest: true, Path: []plan.Function{d}})
 		case compileOnly:
 			inert = append(inert, d)
-		}
-	}
-	for _, a := range res.Affected {
-		if w.kind(a.Function) == compileOnly {
-			inert = append(inert, a.Function)
 		}
 	}
 	for _, d := range inert {
