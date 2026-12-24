@@ -92,6 +92,7 @@ func shopWith(t *testing.T, files map[string]string) *testrepo.Repo {
 const testPrefix = "package a\n\nimport \"testing\"\n\n"
 
 func TestChangedConstantTargetsTestsThroughReferenceAndCallPath(t *testing.T) {
+	t.Parallel()
 	r := shopWith(t, map[string]string{
 		"a/a.go":      "package a\n\nconst Rate = 2\n\nfunc Total(x int) int { return x * Rate }\n\nfunc Pay(x int) int { return Total(x) }\n\nfunc Unrelated() int { return 1 }\n",
 		"a/a_test.go": testPrefix + "func TestPay(t *testing.T) { Pay(1) }\n\nfunc TestUnrelated(t *testing.T) { Unrelated() }\n\nfunc TestDirect(t *testing.T) { _ = Rate }\n",
@@ -116,6 +117,7 @@ func TestChangedConstantTargetsTestsThroughReferenceAndCallPath(t *testing.T) {
 }
 
 func TestConstantAndUnrelatedFunctionInOneFileReportBothTests(t *testing.T) {
+	t.Parallel()
 	r := shopWith(t, map[string]string{
 		"a/a.go":      "package a\n\nconst Rate = 2\n\nfunc Total() int { return Rate }\n\nfunc Other() int { return 1 }\n",
 		"a/a_test.go": testPrefix + "func TestTotal(t *testing.T) { Total() }\n\nfunc TestOther(t *testing.T) { Other() }\n",
@@ -127,6 +129,7 @@ func TestConstantAndUnrelatedFunctionInOneFileReportBothTests(t *testing.T) {
 }
 
 func TestConstantDefinedFromAnotherConstantIsFollowed(t *testing.T) {
+	t.Parallel()
 	r := shopWith(t, map[string]string{
 		"a/a.go":      "package a\n\nconst Base = 1\n\nconst Rate = Base * 2\n\nconst Max Level = Rate + 1\n\ntype Level int\n\nfunc F() Level { return Max }\n",
 		"a/a_test.go": testPrefix + "func TestF(t *testing.T) { F() }\n",
@@ -138,6 +141,7 @@ func TestConstantDefinedFromAnotherConstantIsFollowed(t *testing.T) {
 }
 
 func TestIotaInsertionChangesLaterConstantsOnly(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\ntype Color int\n\nconst (\n\tRed Color = iota\n\tGreen\n\tBlue\n)\n\nfunc IsRed(c Color) bool { return c == Red }\n\nfunc IsGreen(c Color) bool { return c == Green }\n\nfunc IsBlue(c Color) bool { return c == Blue }\n"
 	r := shopWith(t, map[string]string{
 		"a/a.go":      src,
@@ -157,6 +161,7 @@ func TestIotaInsertionChangesLaterConstantsOnly(t *testing.T) {
 }
 
 func TestImplicitRepetitionFollowsTheRepeatedValue(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\nconst (\n\tA = 10\n\tB\n)\n\nfunc F() int { return B }\n"
 	r := shopWith(t, map[string]string{"a/a.go": src, "a/a_test.go": testPrefix + "func TestF(t *testing.T) { F() }\n"})
 	r.Commit("init")
@@ -166,6 +171,7 @@ func TestImplicitRepetitionFollowsTheRepeatedValue(t *testing.T) {
 }
 
 func TestCommentsAndAlignmentDoNotChangeDeclarations(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\nconst (\n\tA = 1\n\tLonger = 2\n)\n\ntype T struct {\n\tX int `json:\"x\"`\n\tName string\n}\n"
 	r := shopWith(t, map[string]string{"a/a.go": src})
 	r.Commit("init")
@@ -183,6 +189,7 @@ func TestCommentsAndAlignmentDoNotChangeDeclarations(t *testing.T) {
 }
 
 func TestStructFieldTargetsItsUsersNotEveryUserOfTheType(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\ntype User struct {\n\tName string\n\tAge  int\n}\n\nfunc NameOf(u User) string { return u.Name }\n\nfunc AgeOf(u User) int { return int(u.Age) }\n\nfunc Make() User { return User{Name: \"x\", Age: 1} }\n\nfunc Pass(u User) User { return u }\n\nfunc Positional() User { return User{\"x\", 1} }\n"
 	r := shopWith(t, map[string]string{
 		"a/a.go":      src,
@@ -210,6 +217,7 @@ func TestStructFieldTargetsItsUsersNotEveryUserOfTheType(t *testing.T) {
 }
 
 func TestStructTagChangeReachesCodeThatMarshalsTheType(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\nimport \"encoding/json\"\n\ntype User struct {\n\tName string `json:\"name\"`\n}\n\nfunc Encode(u User) []byte { b, _ := json.Marshal(u); return b }\n\nfunc Plain(u User) string { return u.Name }\n\nfunc Show(u User) string { return \"\" }\n"
 	r := shopWith(t, map[string]string{
 		"a/a.go":      src,
@@ -225,6 +233,7 @@ func TestStructTagChangeReachesCodeThatMarshalsTheType(t *testing.T) {
 }
 
 func TestChangedTypeReachesTypeSwitchConversionAndConstraintUsers(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\ntype Celsius float64\n\nfunc Switch(v any) bool {\n\tswitch v.(type) {\n\tcase Celsius:\n\t\treturn true\n\t}\n\treturn false\n}\n\nfunc Convert(f float64) float64 { return float64(Celsius(f)) }\n\ntype Num interface{ ~int | Celsius }\n\nfunc Sum[T Num](a, b T) T { return a + b }\n\nfunc Other() int { return 1 }\n"
 	r := shopWith(t, map[string]string{
 		"a/a.go":      src,
@@ -244,6 +253,7 @@ func TestChangedTypeReachesTypeSwitchConversionAndConstraintUsers(t *testing.T) 
 }
 
 func TestTypeChangeFollowsEmbeddingAndFields(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\ntype Inner struct{ N int }\n\ntype Outer struct{ Inner }\n\ntype Holder struct{ O Outer }\n\nfunc Get(h Holder) int { return int(h.O.N) }\n"
 	r := shopWith(t, map[string]string{"a/a.go": src, "a/a_test.go": testPrefix + "func TestGet(t *testing.T) { Get(Holder{}) }\n"})
 	r.Commit("init")
@@ -255,6 +265,7 @@ func TestTypeChangeFollowsEmbeddingAndFields(t *testing.T) {
 }
 
 func TestPackageVariableInitializerChangeReachesReadersAndWriters(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\nvar Limit = 10\n\nvar Names = []string{\"a\"}\n\nfunc Read() int { return Limit }\n\nfunc Write() { Limit = 5 }\n\nfunc Unrelated() int { return len(Names) }\n"
 	r := shopWith(t, map[string]string{
 		"a/a.go":      src,
@@ -267,6 +278,7 @@ func TestPackageVariableInitializerChangeReachesReadersAndWriters(t *testing.T) 
 }
 
 func TestVariableInitializedFromAnotherVariableIsFollowed(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\nvar base = 1\n\nvar Derived = base + 1\n\nfunc F() int { return Derived }\n"
 	r := shopWith(t, map[string]string{"a/a.go": src, "a/a_test.go": testPrefix + "func TestF(t *testing.T) { F() }\n"})
 	r.Commit("init")
@@ -276,6 +288,7 @@ func TestVariableInitializedFromAnotherVariableIsFollowed(t *testing.T) {
 }
 
 func TestBlankInterfaceCheckIsNotAGapOrADeclaration(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\ntype I interface{ M() }\n\ntype T struct{}\n\nfunc (T) M() {}\n\nvar _ I = T{}\n"
 	r := shopWith(t, map[string]string{"a/a.go": src})
 	r.Commit("init")
@@ -287,6 +300,7 @@ func TestBlankInterfaceCheckIsNotAGapOrADeclaration(t *testing.T) {
 }
 
 func TestDeclarationNoFunctionRefersToGoesToBroaderTierWithReason(t *testing.T) {
+	t.Parallel()
 	r := shopWith(t, map[string]string{
 		"a/a.go":      "package a\n\nconst Unused = 1\n",
 		"a/a_test.go": testPrefix + "func TestA(t *testing.T) {}\n",
@@ -306,6 +320,7 @@ func TestDeclarationNoFunctionRefersToGoesToBroaderTierWithReason(t *testing.T) 
 }
 
 func TestRemovedDeclarationsStayGaps(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\nconst Old = 1\n\ntype T struct {\n\tA int\n\tB int\n}\n\nvar V = 1\n"
 	r := shopWith(t, map[string]string{"a/a.go": src})
 	r.Commit("init")
@@ -321,6 +336,7 @@ func TestRemovedDeclarationsStayGaps(t *testing.T) {
 }
 
 func TestInterfaceMethodChangeReachesCallersThroughTheInterface(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\ntype Pricer interface {\n\tPrice(x int) int\n\tName() string\n}\n\ntype flat struct{}\n\nfunc (flat) Price(x int) int { return x }\n\nfunc (flat) Name() string { return \"\" }\n\nfunc Quote(p Pricer) int { return p.Price(1) }\n\nfunc Label(p Pricer) string { return p.Name() }\n"
 	r := shopWith(t, map[string]string{
 		"a/a.go":      src,
@@ -341,6 +357,7 @@ func TestInterfaceMethodChangeReachesCallersThroughTheInterface(t *testing.T) {
 }
 
 func TestConstantInAnotherPackageIsReachedAcrossImports(t *testing.T) {
+	t.Parallel()
 	r := shopWith(t, map[string]string{
 		"pricing/pricing.go":   "package pricing\n\nconst Rate = 2\n",
 		"invoice/invoice.go":   "package invoice\n\nimport \"example.com/shop/pricing\"\n\nfunc Total(x int) int { return x * pricing.Rate }\n",
@@ -354,6 +371,7 @@ func TestConstantInAnotherPackageIsReachedAcrossImports(t *testing.T) {
 }
 
 func TestEmbeddedVariableChangeIsMappedButKeepsItsDirectiveGap(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\nimport _ \"embed\"\n\n//go:embed a.txt\nvar S string\n\nfunc Read() string { return S }\n"
 	r := shopWith(t, map[string]string{"a/a.go": src, "a/a.txt": "x\n", "a/a_test.go": testPrefix + "func TestRead(t *testing.T) { Read() }\n"})
 	r.Commit("init")
@@ -367,6 +385,7 @@ func TestEmbeddedVariableChangeIsMappedButKeepsItsDirectiveGap(t *testing.T) {
 }
 
 func TestNewDeclarationUsedByChangedCodeAndExternalTestPackage(t *testing.T) {
+	t.Parallel()
 	r := shopWith(t, map[string]string{
 		"a/a.go":        "package a\n\nconst K = 1\n\nfunc F() int { return K }\n",
 		"a/a_x_test.go": "package a_test\n\nimport (\n\t\"testing\"\n\n\t\"example.com/shop/a\"\n)\n\nfunc TestF(t *testing.T) { a.F() }\n",

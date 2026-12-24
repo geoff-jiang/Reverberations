@@ -75,6 +75,7 @@ func broaderRepo(t *testing.T) *testrepo.Repo {
 }
 
 func TestBroaderTierListsEveryImportConnectedTestPackageWithAChain(t *testing.T) {
+	t.Parallel()
 	r := broaderRepo(t)
 	p, res := broaderOf(t, r)
 	if got := pkgsOf(p); got != "audit,checkout,report" {
@@ -107,6 +108,7 @@ func TestBroaderTierListsEveryImportConnectedTestPackageWithAChain(t *testing.T)
 }
 
 func TestTextShowsTargetedThenBroaderThenGaps(t *testing.T) {
+	t.Parallel()
 	r := broaderRepo(t)
 	r.Write("pricing/pricing.go", "package pricing\n\nfunc Round(x int) int { return x + 1 }\n")
 	r.Write("pricing/notes.txt", "x\n") // a gap
@@ -123,6 +125,7 @@ func TestTextShowsTargetedThenBroaderThenGaps(t *testing.T) {
 }
 
 func TestChangedPackagesOwnTestsAndUnmappedGoChangesAreBroader(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("a/a.go", "package a\n\nconst K = 1\n")
@@ -147,6 +150,7 @@ func TestChangedPackagesOwnTestsAndUnmappedGoChangesAreBroader(t *testing.T) {
 }
 
 func TestInitTestMainAndInitializerChangesAreCoveredNotGaps(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("base/base.go", "package base\n\nvar Names = []string{\"a\"}\n\nfunc init() { Names = append(Names, \"b\") }\n")
@@ -186,6 +190,7 @@ func TestInitTestMainAndInitializerChangesAreCoveredNotGaps(t *testing.T) {
 
 // A changed handler reached only through a callback registered with net/http: the first tier cannot follow it, this tier still lists the package.
 func TestCallbackGivenToExternalCodeIsStillCovered(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("order/order.go", "package order\n\nimport \"net/http\"\n\nfunc Handle(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }\n")
@@ -205,6 +210,7 @@ func TestCallbackGivenToExternalCodeIsStillCovered(t *testing.T) {
 }
 
 func TestEmbeddedAndTestDataFilesBringTheirPackagesTests(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("web/web.go", "package web\n\nimport _ \"embed\"\n\n//go:embed static\nvar Static string\n")

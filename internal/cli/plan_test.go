@@ -34,6 +34,7 @@ func shop(t *testing.T) *testrepo.Repo {
 }
 
 func TestUnstagedEditListsMethodWithReceiver(t *testing.T) {
+	t.Parallel()
 	r := shop(t)
 	r.Write("pricing/pricing.go", strings.Replace(pricing, "(c *Calc) Round(x int) int { return x }", "(c *Calc) Round(x int) int { return x + 1 }", 1))
 	res := r.Run("plan")
@@ -137,6 +138,7 @@ func names(p jsonPlan) []string {
 }
 
 func TestStagedUnstagedAndUntrackedAreAllIncluded(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("a/a.go", "package a\n\nfunc Staged() int { return 1 }\n\nfunc Unstaged() int { return 1 }\n")
@@ -154,6 +156,7 @@ func TestStagedUnstagedAndUntrackedAreAllIncluded(t *testing.T) {
 }
 
 func TestSameNamedFunctionsStayDistinct(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	a := "package a\n\ntype T struct{}\n\ntype U struct{}\n\nfunc Run() int { return 1 }\n\nfunc (T) Run() int { return 1 }\n\nfunc (*U) Run() int { return 1 }\n"
@@ -171,6 +174,7 @@ func TestSameNamedFunctionsStayDistinct(t *testing.T) {
 }
 
 func TestSeveralEditsInOneFileAreIndependent(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	src := "package a\n\nconst Rate = 1\n\nfunc One() int { return 1 }\n\nfunc Two() int { return 1 }\n\nfunc Three() int { return 1 }\n"
@@ -190,6 +194,7 @@ func TestSeveralEditsInOneFileAreIndependent(t *testing.T) {
 }
 
 func TestPureDeletionBesideFunctionEditIsAGap(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	src := "package a\n\nfunc One() int {\n\tx := 1\n\ty := 2\n\treturn x + y\n}\n\nfunc Two() int { return 1 }\n"
@@ -210,6 +215,7 @@ func TestPureDeletionBesideFunctionEditIsAGap(t *testing.T) {
 }
 
 func TestRemovedFunctionAndReplacedConstAreGaps(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("a/a.go", "package a\n\nconst K = 1\n\nfunc Gone() {}\n\nfunc Stay() int { return 1 }\n")
@@ -229,6 +235,7 @@ func TestRemovedFunctionAndReplacedConstAreGaps(t *testing.T) {
 }
 
 func TestOtherChangesAreGaps(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("a/a.go", "package a\n")
@@ -263,6 +270,7 @@ func TestOtherChangesAreGaps(t *testing.T) {
 }
 
 func TestEmptyDiffIsExplicitAndExitsZero(t *testing.T) {
+	t.Parallel()
 	r := shop(t)
 	res := r.Run("plan")
 	if res.Code != 0 || !strings.Contains(res.Stdout, "no changes") {
@@ -275,6 +283,7 @@ func TestEmptyDiffIsExplicitAndExitsZero(t *testing.T) {
 }
 
 func TestPlanStatesWhatWasCompared(t *testing.T) {
+	t.Parallel()
 	r := shop(t)
 	head := strings.TrimSpace(r.Git("rev-parse", "HEAD"))
 	p, _ := planJSON(t, r)
@@ -287,6 +296,7 @@ func TestPlanStatesWhatWasCompared(t *testing.T) {
 }
 
 func TestFailuresExitDifferentlyFromGaps(t *testing.T) {
+	t.Parallel()
 	notRepo := testrepo.RunIn(t, t.TempDir(), "plan")
 	if notRepo.Code != 1 || notRepo.Stdout != "" || !strings.Contains(notRepo.Stderr, "Git repository") {
 		t.Fatalf("outside git: %+v", notRepo)
@@ -311,6 +321,7 @@ func TestFailuresExitDifferentlyFromGaps(t *testing.T) {
 }
 
 func TestOnlyThePlanGoesToStdout(t *testing.T) {
+	t.Parallel()
 	r := shop(t)
 	r.Write("pricing/pricing.go", strings.Replace(pricing, "func Round(x int) int { return x }", "func Round(x int) int { return x * 2 }", 1))
 	res := r.Run("plan", "--json")
@@ -320,6 +331,7 @@ func TestOnlyThePlanGoesToStdout(t *testing.T) {
 }
 
 func TestRepeatableAndReadOnly(t *testing.T) {
+	t.Parallel()
 	r := shop(t)
 	r.Write("pricing/pricing.go", strings.Replace(pricing, "{ return x }", "{ return x + 1 }", 1))
 	r.Write("new.go", "package shop\n\nfunc N() {}\n")
@@ -344,6 +356,7 @@ func TestRepeatableAndReadOnly(t *testing.T) {
 }
 
 func TestAwkwardPathsAndUserGitConfig(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("mods/app/go.mod", "module example.com/app\n\ngo 1.25\n")
 	r.Write("mods/app/my+pkg/ünï code.go", "package mypkg\n\nfunc Calc() int { return 1 }\n")
@@ -388,6 +401,7 @@ func TestAwkwardPathsAndUserGitConfig(t *testing.T) {
 }
 
 func TestChangesOutsideEditedLinesAreNeverSilent(t *testing.T) {
+	t.Parallel()
 	src := "package a\n\nimport \"text/template\"\n\nfunc F() string {\n\treturn `x\ny`\n}\n\nvar T = template.New\n"
 	for name, c := range map[string]struct{ old, new, attrs, wantGap, wantFn string }{
 		"import swapped":           {"text/template", "html/template", "", "import template now refers to html/template", ""},

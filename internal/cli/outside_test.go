@@ -48,6 +48,7 @@ func gapFor(t *testing.T, p fullPlan, file string) (kind, reason string) {
 }
 
 func TestModuleFileChangesRecommendFullSuiteWithExactCommand(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("svc/go.mod", goMod)
 	r.Write("svc/a/a.go", "package a\n")
@@ -81,6 +82,7 @@ func TestModuleFileChangesRecommendFullSuiteWithExactCommand(t *testing.T) {
 }
 
 func TestNoRecommendationsWithoutModuleFileChanges(t *testing.T) {
+	t.Parallel()
 	r := shop(t)
 	r.Write("pricing/pricing.go", strings.Replace(pricing, "{ return x }\n\nfunc (c", "{ return x + 1 }\n\nfunc (c", 1))
 	res := r.Run("plan", "--json")
@@ -90,6 +92,7 @@ func TestNoRecommendationsWithoutModuleFileChanges(t *testing.T) {
 }
 
 func TestNonGoFilesTestDataAndEmbeddedFilesAreDistinctGaps(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("web/web.go", "package web\n\nimport _ \"embed\"\n\n//go:embed static\nvar Static string\n")
@@ -181,6 +184,7 @@ func readFile(t *testing.T, r *testrepo.Repo, rel string) string {
 }
 
 func TestOtherModulesAreNamedAndNeverAnalyzed(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("svc/go.mod", goMod)
 	r.Write("svc/inner/go.mod", "module example.com/inner\n\ngo 1.25\n")
@@ -218,6 +222,7 @@ func fullFrom(t *testing.T, r *testrepo.Repo, sub string) (fullPlan, testrepo.Re
 }
 
 func TestCommentsThatCannotChangeBehaviourAreNotGaps(t *testing.T) {
+	t.Parallel()
 	const src = "// Copyright 2020\n\npackage a\n\n// Section.\n\nfunc F() int { return 1 }\n\n// trailing note\n"
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
@@ -266,6 +271,7 @@ func TestDirectivesStillMakeAGap(t *testing.T) {
 }
 
 func TestLineDirectivesDoNotMoveChanges(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	src := "package a\n\n//line gram.y:900\n\n// note\nfunc F() int { return 1 }\n"
