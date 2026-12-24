@@ -245,3 +245,25 @@ func TestManyTestsPutCommandsFirstAndKeepEveryTest(t *testing.T) {
 	}
 	_ = res
 }
+
+// The shortest path ends in store, which the test does not import. A longer one
+// ends in deep, which it does: that change must still target the test.
+func TestLongerPathToAnImportedChangeStillTargets(t *testing.T) {
+	r := testrepo.New(t)
+	r.Write("go.mod", goMod)
+	r.Write("store/store.go", "package store\n\ntype Disk struct{}\n\nfunc (Disk) Save(x int) int { return x }\n")
+	r.Write("deep/deep.go", "package deep\n\nfunc Bottom() int { return 1 }\n\nfunc Mid() int { return Bottom() }\n")
+	r.Write("app/app.go", "package app\n\nimport \"example.com/shop/deep\"\n\ntype Saver interface{ Save(int) int }\n\nvar Default Saver\n\nfunc Run() int { return Default.Save(1) + deep.Mid() }\n")
+	r.Write("app/app_test.go", "package app\n\nimport \"testing\"\n\nfunc TestRun(t *testing.T) { Run() }\n")
+	r.Write("wire/wire.go", "package wire\n\nimport (\n\t\"example.com/shop/app\"\n\t\"example.com/shop/store\"\n)\n\nfunc init() { app.Default = store.Disk{} }\n")
+	r.Commit("init")
+	r.Write("store/store.go", strings.Replace(mustRead(t, r, "store/store.go"), "return x", "return x + 1", 1))
+	r.Write("deep/deep.go", strings.Replace(mustRead(t, r, "deep/deep.go"), "return 1", "return 2", 1))
+	p, res := targetedOf(t, r)
+	if len(p.Targeted.Tests) != 1 || p.Targeted.Tests[0].Name != "TestRun" {
+		t.Fatalf("%+v\n%s", p.Targeted, res.Stdout)
+	}
+	if path := p.Targeted.Tests[0].Path; path[len(path)-1].Name != "Bottom" {
+		t.Fatalf("path must end at the imported change: %+v", path)
+	}
+}

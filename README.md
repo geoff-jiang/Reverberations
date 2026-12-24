@@ -15,6 +15,14 @@ every targeted test with its call path; other affected functions come last. Noth
 `tests`) and, when a non-empty diff targets nothing, `reason`. `run_from` is relative to the repository
 root. The JSON adds `affected_functions` (`is_test`, `path`). Packages that fail to load or type-check,
 dependencies included, and package-level variable initializers that reach a change, become gaps.
+A module package that is unusable for analysis (no type information, so SSA skipped it) is named in a gap
+even when it reports no error itself; each root-cause error is listed once (at most 3 per package),
+positioned relative to the repository root, or by package name when the file is in the module or build
+cache. If the tool was built with an older Go than the module's selected toolchain, or that toolchain is
+unavailable, one gap says which versions are involved and how to fix it.
+`limits` in JSON (and "Standing limits" in text) lists what static analysis never sees (reflection,
+callbacks through external code, linkname and assembly, other build configurations); it is not a gap and
+does not change the exit code.
 Packages are only loaded when a function changed. Anything it cannot map yet (constants, types, deleted
 lines, non-Go files, files outside the module) is listed as a **gap**.
 

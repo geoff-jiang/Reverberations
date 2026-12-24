@@ -27,6 +27,9 @@ type Plan struct {
 	// Targeted is the first tier: tests a call path connects to the change.
 	Targeted Tier  `json:"targeted"`
 	Gaps     []Gap `json:"gaps"`
+	// Limits are standing limits of any static analysis; unlike Gaps they do not
+	// come from this run and do not affect the exit code.
+	Limits []string `json:"limits"`
 	// Recommendations are machine-readable follow-ups, such as the full suite.
 	Recommendations []Recommendation `json:"recommendations"`
 }
@@ -41,6 +44,14 @@ const (
 	KindOutsideModule = "outside_module" // not in any Go module
 	KindOtherModule   = "other_module"   // belongs to a module that was not analyzed
 )
+
+// StandingLimits are what the call graph cannot see, whatever the diff.
+var StandingLimits = []string{
+	"calls through reflection are not followed",
+	"callbacks passed to code outside the module are not followed",
+	"//go:linkname and assembly links between functions are not followed",
+	"only the active build configuration (GOOS, GOARCH, tags, cgo) is analyzed",
+}
 
 // Recommendation is a follow-up action with an exact command.
 type Recommendation struct {

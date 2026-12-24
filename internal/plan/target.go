@@ -112,6 +112,11 @@ func (p *Plan) Target(modRel string, importedBy map[string][]string) {
 		names = compact(names)
 		p.Targeted.Commands = append(p.Targeted.Commands, PackageRun{Run: newRun(runFrom, pkg, names), Tests: names})
 	}
+	defer func() {
+		if p.Targeted.Reason != "" && len(p.Gaps) > 0 && importedBy != nil {
+			p.Targeted.Reason += "; this plan has gaps, so tests may be missing"
+		}
+	}()
 	switch {
 	case len(p.Targeted.Tests) > 0:
 	case importedBy == nil:

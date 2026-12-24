@@ -52,6 +52,7 @@ func Plan(dir string) (*plan.Plan, error) {
 	p := &plan.Plan{
 		SchemaVersion: plan.SchemaVersion,
 		Module:        modPath,
+		Limits:        plan.StandingLimits,
 		Compared:      plan.Compared{Base: "HEAD", BaseCommit: strings.TrimSpace(string(sha)), Head: "working tree"},
 	}
 	ctx, err := goBuildContext(filepath.Join(root, filepath.FromSlash(modRel)))

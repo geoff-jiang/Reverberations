@@ -23,6 +23,9 @@ func (p *Plan) JSON() ([]byte, error) {
 	if p.Targeted.Commands == nil {
 		p.Targeted.Commands = []PackageRun{}
 	}
+	if p.Limits == nil {
+		p.Limits = []string{}
+	}
 	if p.Gaps == nil {
 		p.Gaps = []Gap{}
 	}
@@ -64,6 +67,10 @@ func (p *Plan) Text() []byte {
 		}
 	}
 	p.details(&b)
+	b.WriteString("\nStanding limits (not gaps; always true of this analysis):\n")
+	for _, l := range p.Limits {
+		fmt.Fprintf(&b, "  %s\n", l)
+	}
 	return b.Bytes()
 }
 
