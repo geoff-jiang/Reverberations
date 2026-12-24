@@ -33,18 +33,25 @@ type Result struct {
 	ImportedBy map[string][]string
 	// Gaps are problems that may have hidden callers.
 	Gaps []plan.Gap
+	// Broader lists the test directories whose imports reach a seed's package or
+	// a mark; Package, Chain and Reason are set.
+	Broader []plan.BroaderPackage
 }
 
 // Run loads the module in dir (module path modPath, inside the repository at
 // root) and walks callers of seeds backwards through functions of that module.
 // Callers are found at any distance; each function is visited once, so cycles end.
-func Run(dir, root, modPath string, seeds []Seed) *Result {
+func Run(dir, root, modPath string, seeds []Seed, marks []Mark) *Result {
 	l, gaps := load(dir, root, modPath)
 	res := &Result{Gaps: gaps}
 	if l == nil {
 		return res
 	}
 	res.ImportedBy = l.importedBy
+	if len(seeds) == 0 { // only marks: nothing to trace, the imports are enough
+		res.Broader = l.broader(modPath, marks)
+		return res
+	}
 	prog, _ := ssautil.AllPackages(l.pkgs, ssa.InstantiateGenerics)
 	prog.Build()
 	all := ssautil.AllFunctions(prog)
@@ -54,8 +61,9 @@ func Run(dir, root, modPath string, seeds []Seed) *Result {
 	res.Affected, initPkgs = w.walk(all, seeds)
 	w.preferImported(all, seeds, res.Affected)
 	for _, p := range initPkgs {
-		res.Gaps = append(res.Gaps, plan.Gap{File: p, Reason: "a package-level variable initializer of " + p + " reaches a changed function; tests of any package importing it may be affected"})
+		marks = append(marks, Mark{Package: p, Why: "has a package-level variable initializer that reaches a changed function"})
 	}
+	res.Broader = l.broader(modPath, marks)
 	return res
 }
 

@@ -14,7 +14,20 @@ every targeted test with its call path; other affected functions come last. Noth
 `targeted`: `tests` (each with `path`, `command`, `argv`, `run_from`), `commands` (grouped, with
 `tests`) and, when a non-empty diff targets nothing, `reason`. `run_from` is relative to the repository
 root. The JSON adds `affected_functions` (`is_test`, `path`). Packages that fail to load or type-check,
-dependencies included, and package-level variable initializers that reach a change, become gaps.
+dependencies included, become gaps; their message says import-connected packages may be missing too.
+
+**Broader tier** (text: after the targeted commands; JSON: `broader`): every module directory with tests
+(external `p_test` packages count as their directory) whose imports, test imports included, reach a
+changed package, plus each changed package's own tests. Each entry has `package`, `reason` (one shortest,
+stable import chain; `chain` in JSON), `targeted_tests` (how many of its tests the first tier already
+names) and a `go test ./dir` `command`/`argv`/`run_from`. It is the weaker evidence: no call path, so it
+also covers tests reached only through callbacks given to code outside the module. Changed `init`
+functions, package-level variable initializers that reach a change (also in another package), and
+`//go:embed` files are covered by their package and every test package importing it; a changed
+`TestMain`, any `_test.go` change, and `testdata` files by that package's own tests only. These are no
+longer gaps (testdata and embedded files keep theirs). A Go change that cannot be mapped, such as a
+constant, still keeps its gap and also brings its package's tier. Test imports belong to their own test
+binary only: they do not connect that package's importers.
 A module package that is unusable for analysis (no type information, so SSA skipped it) is named in a gap
 even when it reports no error itself; each root-cause error is listed once (at most 3 per package),
 positioned relative to the repository root, or by package name when the file is in the module or build
@@ -23,7 +36,7 @@ unavailable, one gap says which versions are involved and how to fix it.
 `limits` in JSON (and "Standing limits" in text) lists what static analysis never sees (reflection,
 callbacks through external code, linkname and assembly, other build configurations); it is not a gap and
 does not change the exit code.
-Packages are only loaded when a function changed. Anything it cannot map yet (constants, types, deleted
+Packages are loaded whenever a Go package is involved in a change (not for non-Go changes only). Anything it cannot map yet (constants, types, deleted
 lines, non-Go files, files outside the module) is listed as a **gap**.
 
 Gaps carry a `kind` in JSON (`module_file`, `non_go_file`, `embedded_file`, `test_data`,

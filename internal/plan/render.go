@@ -20,6 +20,9 @@ func (p *Plan) JSON() ([]byte, error) {
 	if p.Targeted.Tests == nil {
 		p.Targeted.Tests = []Test{}
 	}
+	if p.Broader.Packages == nil {
+		p.Broader.Packages = []BroaderPackage{}
+	}
 	if p.Targeted.Commands == nil {
 		p.Targeted.Commands = []PackageRun{}
 	}
@@ -53,6 +56,7 @@ func (p *Plan) Text() []byte {
 	}
 	if p.Result != NoChanges {
 		p.targetedSummary(&b)
+		p.broaderSummary(&b)
 	}
 	if len(p.Gaps) > 0 {
 		fmt.Fprintf(&b, "\nGaps (%d):\n", len(p.Gaps))
@@ -91,6 +95,20 @@ func (p *Plan) targetedSummary(b *bytes.Buffer) {
 	fmt.Fprintf(b, "\nTargeted tests: %d (%d command(s)); recommended, not run\n", len(t.Tests), len(t.Commands))
 	for _, c := range t.Commands {
 		fmt.Fprintf(b, "  run `%s` from %s (%d test(s))\n", c.Command, from(c.RunFrom), len(c.Tests))
+	}
+}
+
+// broaderSummary is the second tier, kept apart from the first: package-level
+// commands justified by imports alone, each in two lines.
+func (p *Plan) broaderSummary(b *bytes.Buffer) {
+	t := p.Broader
+	if len(t.Packages) == 0 {
+		fmt.Fprintf(b, "\nBroader tier (import-connected test packages): none. %s\n", t.Reason)
+		return
+	}
+	fmt.Fprintf(b, "\nBroader tier (import-connected test packages, no call path): %d; recommended, not run\n", len(t.Packages))
+	for _, e := range t.Packages {
+		fmt.Fprintf(b, "  run `%s` from %s (%d test(s) already targeted)\n    %s\n", e.Command, from(e.RunFrom), e.Targeted, e.Reason)
 	}
 }
 

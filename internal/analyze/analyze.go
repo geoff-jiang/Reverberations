@@ -17,6 +17,7 @@ import (
 	"strings"
 
 	"github.com/geoff-jiang/Reverberations/internal/plan"
+	"github.com/geoff-jiang/Reverberations/internal/trace"
 )
 
 // Plan analyzes the Go module containing dir, which must be inside a Git repository.
@@ -106,6 +107,17 @@ type mapper struct {
 	embeds     map[string]string // absolute path of an embedded file -> importing package
 	embedsDone bool
 	fullSuite  *plan.Recommendation
+	marks      []trace.Mark // packages whose tests the broader tier must consider
+}
+
+// mark records that the package in module directory dir (slash path, "" for the
+// module root) is involved in a change.
+func (m *mapper) mark(dir, why string, own bool) {
+	pkg := m.modPath
+	if dir != "" && dir != "." {
+		pkg += "/" + dir
+	}
+	m.marks = append(m.marks, trace.Mark{Package: pkg, Why: why, Own: own})
 }
 
 func (m *mapper) gap(file string, line int, reason string) {
@@ -205,19 +217,25 @@ func (m *mapper) file(f changedFile) {
 	abs := filepath.Join(m.root, filepath.FromSlash(f.path))
 	if !strings.HasSuffix(rel, ".go") {
 		if pkg, ok := m.embedded(abs); ok {
+			m.marks = append(m.marks, trace.Mark{Package: pkg, Why: "embeds a changed file"})
 			m.gapKind(plan.KindEmbeddedFile, f.path, "embedded into package "+pkg+" by //go:embed; it changes the compiled program, run the tests of that package and of packages that import it")
 		} else if dir, ok := testDataOwner(rel); ok {
+			m.mark(strings.TrimPrefix(dir, "./"), "has changed testdata", true)
 			m.gapKind(plan.KindTestData, f.path, "test data file; the tests that read it cannot be traced, run the tests of "+dir+" (go test "+dir+")")
 		} else {
 			m.gapKind(plan.KindNonGoFile, f.path, "not a Go file; the analysis cannot tell which tests depend on it")
 		}
 		return
 	}
+	// Any Go file marks its directory, loaded or not; a directory without
+	// tests never reaches the plan. Test files affect only their own package.
+	m.mark(path.Dir(rel), trace.Generic, strings.HasSuffix(rel, "_test.go"))
 	if f.status == 'D' {
 		m.gap(f.path, 0, "Go file deleted")
 		return
 	}
 	if dir, ok := testDataOwner(rel); ok {
+		m.mark(strings.TrimPrefix(dir, "./"), "has changed testdata", true)
 		m.gapKind(plan.KindTestData, f.path, "Go file under testdata, which the go tool ignores; run the tests of "+dir+" (go test "+dir+")")
 		return
 	}
