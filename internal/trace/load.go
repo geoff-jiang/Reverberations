@@ -4,6 +4,7 @@
 package trace
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -31,27 +32,35 @@ func basePath(p string) string {
 	return p
 }
 
-// toolEnv makes go/packages use the toolchain the module selects: go/packages
-// asks the go on PATH for its version, which ignores toolchain switching
-// (golang/go#68495) and reports spurious type errors for the standard library.
-func toolEnv(dir string) []string {
-	env := os.Environ()
+// useModuleToolchain makes go/packages use the toolchain the module selects:
+// go/packages asks the go on PATH for its version, which ignores toolchain
+// switching (golang/go#68495) and reports spurious type errors for the standard
+// library. It changes this process's environment because go/packages finds the
+// go command through it, not through packages.Config.Env.
+func useModuleToolchain(dir string) error {
 	cmd := exec.Command("go", "env", "GOROOT")
 	cmd.Dir = dir
-	if out, err := cmd.Output(); err == nil {
-		if goroot := strings.TrimSpace(string(out)); goroot != "" {
-			env = append(env, "GOROOT="+goroot,
-				"PATH="+filepath.Join(goroot, "bin")+string(os.PathListSeparator)+os.Getenv("PATH"),
-				"GOTOOLCHAIN=local")
+	out, err := cmd.Output()
+	if err != nil {
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			return fmt.Errorf("go env GOROOT: %s", strings.TrimSpace(string(ee.Stderr)))
 		}
+		return err
 	}
-	return env
+	goroot := strings.TrimSpace(string(out))
+	os.Setenv("GOROOT", goroot)
+	os.Setenv("PATH", filepath.Join(goroot, "bin")+string(os.PathListSeparator)+os.Getenv("PATH"))
+	os.Setenv("GOTOOLCHAIN", "local")
+	return nil
 }
 
 func load(dir, modPath string) (*loaded, []plan.Gap) {
+	if err := useModuleToolchain(dir); err != nil {
+		return nil, []plan.Gap{{File: "go.mod", Reason: "the module's Go toolchain could not be selected, so callers were not traced: " + err.Error()}}
+	}
 	pkgs, err := packages.Load(&packages.Config{
 		Dir:   dir,
-		Env:   toolEnv(dir),
 		Mode:  packages.LoadAllSyntax | packages.NeedModule | packages.NeedForTest,
 		Tests: true,
 	}, "./...")

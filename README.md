@@ -47,6 +47,8 @@ Only the plan goes to standard output; errors go to standard error.
 
 ## Development
 
+Needs Go 1.21 or later, which downloads the Go version named in `go.mod`. The tool can only analyze modules that need the same Go version or an older one.
+
 ```
 gofmt -l . && go vet ./... && go test ./...
 ```
