@@ -1,0 +1,86 @@
+package analyze
+
+import (
+	"bytes"
+	"fmt"
+	"os/exec"
+	"regexp"
+	"sort"
+	"strconv"
+	"strings"
+)
+
+type git struct{ dir string }
+
+// run executes git without ever writing to the repository (no optional locks,
+// no external diff drivers) and with literal pathspecs so odd names are safe.
+func (g git) run(args ...string) ([]byte, error) {
+	full := append([]string{"--no-pager", "--no-optional-locks", "--literal-pathspecs"}, args...)
+	cmd := exec.Command("git", full...)
+	cmd.Dir = g.dir
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	if err := cmd.Run(); err != nil {
+		return nil, fmt.Errorf("git %s: %v: %s", args[0], err, strings.TrimSpace(errb.String()))
+	}
+	return out.Bytes(), nil
+}
+
+// changedFile is one path that differs between HEAD and the working tree.
+type changedFile struct {
+	path      string // slash path relative to the repository root
+	status    byte   // A, M, D, T, ... from git; '?' for untracked
+	untracked bool
+}
+
+func (g git) changedFiles() ([]changedFile, error) {
+	var files []changedFile
+	out, err := g.run("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", "--name-status", "-z", "HEAD", "--")
+	if err != nil {
+		return nil, err
+	}
+	toks := strings.Split(strings.TrimSuffix(string(out), "\x00"), "\x00")
+	for i := 0; len(out) > 0 && i+1 < len(toks); i += 2 {
+		files = append(files, changedFile{path: toks[i+1], status: toks[i][0]})
+	}
+	out, err = g.run("ls-files", "-z", "--others", "--exclude-standard")
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range strings.Split(string(out), "\x00") {
+		if p != "" {
+			files = append(files, changedFile{path: p, status: '?', untracked: true})
+		}
+	}
+	sort.Slice(files, func(i, j int) bool { return files[i].path < files[j].path })
+	return files, nil
+}
+
+type hunk struct{ oldStart, oldCount, newStart, newCount int }
+
+var hunkHeader = regexp.MustCompile(`^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@`)
+
+// hunks returns the zero-context hunks for one tracked file. Only the "@@"
+// headers are read, so diff.noprefix, mnemonicprefix and color cannot matter.
+func (g git) hunks(path string) ([]hunk, error) {
+	out, err := g.run("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", "-U0", "--inter-hunk-context=0", "HEAD", "--", path)
+	if err != nil {
+		return nil, err
+	}
+	num := func(s string, def int) int {
+		if s == "" {
+			return def
+		}
+		n, _ := strconv.Atoi(s)
+		return n
+	}
+	var hs []hunk
+	for _, line := range strings.Split(string(out), "\n") {
+		if m := hunkHeader.FindStringSubmatch(line); m != nil {
+			hs = append(hs, hunk{num(m[1], 1), num(m[2], 1), num(m[3], 1), num(m[4], 1)})
+		}
+	}
+	return hs, nil
+}
+
+func (g git) headBlob(path string) ([]byte, error) { return g.run("cat-file", "blob", "HEAD:"+path) }

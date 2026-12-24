@@ -1,0 +1,33 @@
+# Reverberations
+
+Explains which Go tests to run after a change. See [SPEC.md](SPEC.md) for the full design.
+
+Today `reverberations plan` compares uncommitted work (staged, unstaged and untracked) with `HEAD`
+and lists the changed functions and methods. Anything it cannot map yet (constants, types, deleted
+lines, non-Go files, files outside the module) is listed as a **gap**.
+
+```
+go run ./cmd/reverberations plan          # text
+go run ./cmd/reverberations plan --json   # same plan as JSON (schema_version 1)
+```
+
+Run it anywhere inside a Go module that is inside a Git repository. File paths in the output are
+relative to the repository root. It never modifies the repository.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | complete plan, including an empty diff |
+| 3 | plan with gaps |
+| 1 | no plan: not a Git repository, not a Go module, or no commits yet |
+| 2 | bad usage |
+
+Only the plan goes to standard output; errors go to standard error.
+
+## Development
+
+```
+gofmt -l . && go vet ./... && go test ./...
+```
+
+Tests run the built CLI against temporary Git repositories (`internal/testrepo`). A test package
+must call `testrepo.Main(m)` from `TestMain`.
