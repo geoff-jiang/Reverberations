@@ -43,7 +43,8 @@ func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
 		return nil, err
 	}
 	pkg := m.pkgPath(rel, f.Name.Name)
-	line := func(p token.Pos) int { return fset.Position(p).Line }
+	// Real positions: a //line directive must not move code away from the diff's lines.
+	line := func(p token.Pos) int { return fset.PositionFor(p, false).Line }
 	ps := &parsed{lines: strings.Split(string(src), "\n"), pkgName: f.Name.Name, imports: map[string]string{}}
 	for _, im := range f.Imports {
 		p, _ := strconv.Unquote(im.Path.Value)

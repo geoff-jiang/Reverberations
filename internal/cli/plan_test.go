@@ -315,15 +315,15 @@ func TestRepeatableAndReadOnly(t *testing.T) {
 	r.Git("add", "pricing/stage.go")
 	// Make the index stat-dirty so git would like to refresh it.
 	r.Write("go.mod", goMod)
+	status := r.Git("--no-optional-locks", "status", "--porcelain")
 	before := r.Snapshot()
-	status := r.Git("status", "--porcelain")
 	first := r.Run("plan")
 	for i := 0; i < 3; i++ {
 		if again := r.Run("plan"); again != first {
 			t.Fatalf("output changed between runs:\n%+v\n%+v", first, again)
 		}
 	}
-	if r.Snapshot() != before || r.Git("status", "--porcelain") != status {
+	if r.Snapshot() != before || r.Git("--no-optional-locks", "status", "--porcelain") != status {
 		t.Fatal("repository changed")
 	}
 }
