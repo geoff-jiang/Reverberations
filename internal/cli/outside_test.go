@@ -161,7 +161,8 @@ func TestBuildConfigFromGoEnvDecidesExclusions(t *testing.T) {
 	t.Setenv("CGO_ENABLED", "1")
 	p, _ = full(t, r)
 	for _, g := range p.Gaps {
-		if g.File == "a/tagged.go" || g.File == "a/cgo.go" {
+		// GOOS is still windows, so cgo may fail to load; that is a load gap, not an exclusion.
+		if g.Kind == "build_excluded" && (g.File == "a/tagged.go" || g.File == "a/cgo.go") {
 			t.Errorf("should be analysed under the active configuration: %+v", g)
 		}
 	}

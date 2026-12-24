@@ -38,7 +38,7 @@ type Result struct {
 // root) and walks callers of seeds backwards through functions of that module.
 // Callers are found at any distance; each function is visited once, so cycles end.
 func Run(dir, root, modPath string, seeds []Seed) *Result {
-	l, gaps := load(dir, modPath)
+	l, gaps := load(dir, root, modPath)
 	res := &Result{Gaps: gaps}
 	if l == nil {
 		return res
