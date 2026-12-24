@@ -66,7 +66,7 @@ func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
 	}
 	for _, g := range f.Comments {
 		for _, c := range g.List {
-			s, e := fset.Position(c.Pos()), fset.Position(c.End())
+			s, e := fset.PositionFor(c.Pos(), false), fset.PositionFor(c.End(), false)
 			wholeLines := strings.TrimSpace(ps.lines[s.Line-1][:s.Column-1]) == "" && strings.TrimSpace(ps.lines[e.Line-1][e.Column-1:]) == ""
 			if directive(c.Text) {
 				for n := s.Line; n <= e.Line; n++ {

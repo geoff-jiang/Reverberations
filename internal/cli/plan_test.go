@@ -3,8 +3,11 @@ package cli_test
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/geoff-jiang/Reverberations/internal/testrepo"
 )
@@ -313,8 +316,11 @@ func TestRepeatableAndReadOnly(t *testing.T) {
 	r.Write("new.go", "package shop\n\nfunc N() {}\n")
 	r.Write("pricing/stage.go", "package pricing\n")
 	r.Git("add", "pricing/stage.go")
-	// Make the index stat-dirty so git would like to refresh it.
-	r.Write("go.mod", goMod)
+	// Make the index stat-dirty: git diff would rewrite it to refresh the entry.
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(filepath.Join(r.Dir, "go.mod"), old, old); err != nil {
+		t.Fatal(err)
+	}
 	status := r.Git("--no-optional-locks", "status", "--porcelain")
 	before := r.Snapshot()
 	first := r.Run("plan")

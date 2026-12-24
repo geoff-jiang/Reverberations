@@ -21,7 +21,7 @@ import (
 
 // Plan analyzes the Go module containing dir, which must be inside a Git repository.
 func Plan(dir string) (*plan.Plan, error) {
-	probe := git{dir}
+	probe := git{dir: dir}
 	out, err := probe.run("rev-parse", "--show-toplevel", "--show-prefix")
 	if err != nil {
 		return nil, fmt.Errorf("not inside a Git repository (%v)", err)
@@ -31,7 +31,7 @@ func Plan(dir string) (*plan.Plan, error) {
 	if len(lines) > 1 {
 		prefix = lines[1]
 	}
-	g := git{root}
+	g := git{dir: root}
 	sha, err := g.run("rev-parse", "--verify", "--quiet", "HEAD^{commit}")
 	if err != nil {
 		return nil, fmt.Errorf("the repository has no commits yet, so there is no HEAD to compare against; make an initial commit first")
@@ -40,6 +40,11 @@ func Plan(dir string) (*plan.Plan, error) {
 	if err != nil {
 		return nil, err
 	}
+	g, cleanup, err := g.withPrivateIndex()
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
 	files, err := g.changedFiles()
 	if err != nil {
 		return nil, err

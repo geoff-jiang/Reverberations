@@ -263,3 +263,16 @@ func TestDirectivesStillMakeAGap(t *testing.T) {
 		})
 	}
 }
+
+func TestLineDirectivesDoNotMoveChanges(t *testing.T) {
+	r := testrepo.New(t)
+	r.Write("go.mod", goMod)
+	src := "package a\n\n//line gram.y:900\n\n// note\nfunc F() int { return 1 }\n"
+	r.Write("a/a.go", src)
+	r.Commit("init")
+	r.Write("a/a.go", strings.Replace(src, "return 1", "return 2", 1))
+	p := assertSamePlan(t, r)
+	if got := strings.Join(names(p), ","); got != "example.com/shop/a.F" || p.Functions[0].Line != 6 || len(p.Gaps) != 0 {
+		t.Fatalf("%+v", p)
+	}
+}
