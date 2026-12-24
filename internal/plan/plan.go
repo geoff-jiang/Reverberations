@@ -23,7 +23,10 @@ type Plan struct {
 	Compared         Compared   `json:"compared"`
 	Module           string     `json:"module"`
 	ChangedFunctions []Function `json:"changed_functions"`
-	Affected         []Affected `json:"affected_functions"`
+	// ChangedDeclarations are the constants, variables, types, struct fields and
+	// interface methods whose own declaration changed.
+	ChangedDeclarations []Declaration `json:"changed_declarations"`
+	Affected            []Affected    `json:"affected_functions"`
 	// Targeted is the first tier: tests a call path connects to the change.
 	Targeted Tier `json:"targeted"`
 	// Broader is the second tier: every test package connected by imports.
@@ -81,11 +84,27 @@ type Function struct {
 	Name     string `json:"name"`
 	File     string `json:"file"` // slash path relative to the repository root
 	Line     int    `json:"line"`
+	// Kind is set only on a path frame that is a declaration (const, var, type,
+	// field or method) reached by a reference rather than a call; Name is then
+	// "X", "T.F" or "I.M".
+	Kind string `json:"kind,omitempty"`
+}
+
+// Declaration identifies a changed constant, variable, type, struct field ("T.F")
+// or interface method ("I.M"). Kind is const, var, type, field or method.
+type Declaration struct {
+	Kind    string `json:"kind"`
+	Package string `json:"package"`
+	Name    string `json:"name"`
+	File    string `json:"file"` // slash path relative to the repository root
+	Line    int    `json:"line"`
 }
 
 // Affected is a function that reaches a changed function through calls.
 // Path runs from the affected function itself down to the changed function it reaches;
 // every frame has a file and line, and none is a compiler-generated function.
+// A frame with Kind set is a declaration (const, var, type, field or method): the
+// step into it is a reference, not a call, and the last frame is the changed one.
 type Affected struct {
 	Function
 	IsTest bool       `json:"is_test"`
@@ -102,6 +121,9 @@ type Gap struct {
 
 // Qualified renders pkg.Name, pkg.(T).Name or pkg.(*T).Name.
 func (f Function) Qualified() string {
+	if f.Kind != "" { // a declaration frame: the step into it is a reference, not a call
+		return "refers to " + f.Kind + " " + f.Package + "." + f.Name
+	}
 	if f.Receiver == "" {
 		return f.Package + "." + f.Name
 	}
@@ -139,6 +161,26 @@ func (p *Plan) Finalize(changedFiles int) {
 		}
 	}
 	p.ChangedFunctions = fns
+	sort.Slice(p.ChangedDeclarations, func(i, j int) bool {
+		a, b := p.ChangedDeclarations[i], p.ChangedDeclarations[j]
+		if a.Package != b.Package {
+			return a.Package < b.Package
+		}
+		if a.Name != b.Name {
+			return a.Name < b.Name
+		}
+		if a.Kind != b.Kind {
+			return a.Kind < b.Kind
+		}
+		return a.File < b.File
+	})
+	decls := p.ChangedDeclarations[:0]
+	for i, d := range p.ChangedDeclarations {
+		if i == 0 || d != p.ChangedDeclarations[i-1] {
+			decls = append(decls, d)
+		}
+	}
+	p.ChangedDeclarations = decls
 	sort.Slice(p.Affected, func(i, j int) bool {
 		a, b := p.Affected[i], p.Affected[j]
 		if a.Package != b.Package {

@@ -65,6 +65,7 @@ func changedNames(p rvPlan) string {
 }
 
 func TestBaseComparesWithWorkingTreeAndHeadComparesTwoCommits(t *testing.T) {
+	t.Parallel()
 	r, c1, c2 := rvRepo(t)
 	// uncommitted and untracked work must only count when the working tree is compared
 	r.Write("pricing/pricing.go", strings.Replace(rvPricing, "Round(x int) int { return x }", "Round(x int) int { return x + 1 }", 1)+"\nfunc Round2() int { return 1 }\n")
@@ -93,6 +94,7 @@ func TestBaseComparesWithWorkingTreeAndHeadComparesTwoCommits(t *testing.T) {
 }
 
 func TestComparisonIsDirectNotMergeBase(t *testing.T) {
+	t.Parallel()
 	r, c1, _ := rvRepo(t) // main: c1 -> c2 (Round edited)
 	r.Git("checkout", "-q", "-b", "feature", c1)
 	r.Write("pricing/pricing.go", strings.Replace(rvPricing, "Other(x int) int { return x }", "Other(x int) int { return 5 }", 1))
@@ -105,6 +107,7 @@ func TestComparisonIsDirectNotMergeBase(t *testing.T) {
 }
 
 func TestRevisionErrorsFailClearlyWithoutAPlan(t *testing.T) {
+	t.Parallel()
 	r, _, _ := rvRepo(t)
 	for _, tc := range []struct {
 		args []string
@@ -135,6 +138,7 @@ func TestRevisionErrorsFailClearlyWithoutAPlan(t *testing.T) {
 // The head side is the commit, never the checkout: here the checkout deleted
 // the test and has a broken package, and one package has a type error at head.
 func TestHeadSideIsReadFromTheSnapshotNotTheCheckout(t *testing.T) {
+	t.Parallel()
 	r, c1, _ := rvRepo(t)
 	r.Write("broken/b.go", "package broken\n\nfunc B() int { return \"no\" }\n")
 	r.Commit("c3 broken package")
@@ -177,6 +181,7 @@ func assertEmptyDir(t *testing.T, dir string) {
 // Module discovery reads the head commit: go.mod exists there but not in the
 // checkout, and the reverse.
 func TestModuleDirectoryMayExistOnlyAtHeadOrOnlyInTheCheckout(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("sub/go.mod", "module example.com/atbase\n\ngo 1.25\n")
 	r.Write("sub/a/a.go", "package a\n\nfunc F() int { return 1 }\n")
@@ -208,6 +213,7 @@ func TestModuleDirectoryMayExistOnlyAtHeadOrOnlyInTheCheckout(t *testing.T) {
 // git archive would drop export-ignore files and expand export-subst; checkout
 // would run smudge filters. None of that may touch the analysis.
 func TestSnapshotIgnoresGitattributesAndNeverRunsFilters(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	marker := filepath.Join(t.TempDir(), "filter-ran")
 	r.Git("config", "filter.x.smudge", "touch "+marker+"; cat")
@@ -230,6 +236,7 @@ func TestSnapshotIgnoresGitattributesAndNeverRunsFilters(t *testing.T) {
 }
 
 func TestSubmodulesInTheHeadSnapshotAreGaps(t *testing.T) {
+	t.Parallel()
 	r, c1, _ := rvRepo(t)
 	r.Git("add", "-A")
 	r.Git("update-index", "--add", "--cacheinfo", "160000,"+c1+",vendored")
@@ -245,6 +252,7 @@ func TestSubmodulesInTheHeadSnapshotAreGaps(t *testing.T) {
 }
 
 func TestTemporaryCopiesAreRemovedOnSuccessAndFailure(t *testing.T) {
+	t.Parallel()
 	r, c1, _ := rvRepo(t)
 	r.Write("pricing/pricing.go", strings.Replace(rvPricing, "Other(x int) int { return x }", "Other(x int) int { return 3 }", 1))
 	before := r.Snapshot()
@@ -279,6 +287,7 @@ func TestTemporaryCopiesAreRemovedOnSuccessAndFailure(t *testing.T) {
 // A fake go blocks the tool after the snapshot and the private index exist;
 // the test signals it only once it has seen that, so nothing depends on timing.
 func TestTemporaryCopiesAreRemovedOnInterruption(t *testing.T) {
+	t.Parallel()
 	for _, sig := range []syscall.Signal{syscall.SIGINT, syscall.SIGTERM} {
 		t.Run(sig.String(), func(t *testing.T) {
 			r, c1, _ := rvRepo(t)

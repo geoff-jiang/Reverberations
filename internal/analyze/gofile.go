@@ -22,6 +22,7 @@ type span struct {
 	start, end, declLine int
 	fn                   *funcKey
 	benign               bool // package clause or plain import: goFile compares these separately
+	decl                 bool // constant, variable or type declaration: declItems compares these
 }
 
 type parsed struct {
@@ -34,6 +35,8 @@ type parsed struct {
 	comments map[int]bool
 	// directives holds the lines of tool directives (//go:linkname, //export, ...).
 	directives map[int]bool
+	decls      []declItem
+	fieldOrder map[string][]string // struct type -> its field names in order
 }
 
 func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
@@ -80,6 +83,7 @@ func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
 			}
 		}
 	}
+	ps.decls, ps.fieldOrder = declItems(fset, src, f)
 	ps.spans = append(ps.spans, span{start: line(f.Package), end: line(f.Name.End()), benign: true})
 	for _, d := range f.Decls {
 		switch d := d.(type) {
@@ -94,7 +98,7 @@ func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
 			if d.Doc != nil {
 				start = d.Doc.Pos()
 			}
-			ps.spans = append(ps.spans, span{start: line(start), end: line(d.End()), benign: plainImport(d) && !importsCDecl(d)})
+			ps.spans = append(ps.spans, span{start: line(start), end: line(d.End()), benign: plainImport(d) && !importsCDecl(d), decl: d.Tok != token.IMPORT})
 		}
 	}
 	return ps, nil
@@ -178,11 +182,13 @@ func (ps *parsed) scan(lo, hi int) (fns []span, outside int) {
 		if n < 1 {
 			continue
 		}
-		inFunc, inOther, benign := false, false, false
+		inFunc, inOther, benign, inDecl := false, false, false, false
 		for _, s := range ps.spans {
 			if s.start <= n && n <= s.end {
 				if s.benign {
 					benign = true
+				} else if s.decl && !ps.directives[n] { // a directive line stays a gap: it changes how the declaration is built or linked
+					inDecl = true
 				} else if s.fn == nil {
 					inOther = true
 				} else {
@@ -200,7 +206,7 @@ func (ps *parsed) scan(lo, hi int) (fns []span, outside int) {
 		}
 		// A blank line only matters inside a declaration, where it may be in a raw string.
 		blank := strings.TrimSpace(ps.lines[n-1]) == ""
-		if (benign || blank) && !inFunc && !inOther {
+		if (benign || blank || inDecl) && !inFunc && !inOther {
 			continue
 		}
 		if (!inFunc || inOther) && outside == 0 {
@@ -262,7 +268,7 @@ func (m *mapper) goFile(f changedFile, rel string) {
 					Package: s.fn.pkg, Receiver: s.fn.recv, Name: s.fn.name, File: f.path, Line: s.declLine})
 			}
 			if headOutside = outside; outside > 0 {
-				m.gap(f.path, outside, "change outside any function (constant, variable, type, import, comment or package clause)")
+				m.gap(f.path, outside, "change outside any function (import, directive, comment or package clause)")
 			}
 		}
 		if h.oldCount == 0 || base == nil {
@@ -285,6 +291,7 @@ func (m *mapper) goFile(f changedFile, rel string) {
 			m.gap(f.path, 0, "code outside functions was replaced ("+where+")")
 		}
 	}
+	m.declarations(f, rel, base, head, hunks)
 }
 
 // header reports package clause and import changes that alter the meaning of

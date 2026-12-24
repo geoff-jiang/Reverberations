@@ -75,6 +75,7 @@ func broaderRepo(t *testing.T) *testrepo.Repo {
 }
 
 func TestBroaderTierListsEveryImportConnectedTestPackageWithAChain(t *testing.T) {
+	t.Parallel()
 	r := broaderRepo(t)
 	p, res := broaderOf(t, r)
 	if got := pkgsOf(p); got != "audit,checkout,report" {
@@ -107,8 +108,10 @@ func TestBroaderTierListsEveryImportConnectedTestPackageWithAChain(t *testing.T)
 }
 
 func TestTextShowsTargetedThenBroaderThenGaps(t *testing.T) {
+	t.Parallel()
 	r := broaderRepo(t)
-	r.Write("pricing/pricing.go", "package pricing\n\nconst K = 1\n\nfunc Round(x int) int { return x + 1 }\n")
+	r.Write("pricing/pricing.go", "package pricing\n\nfunc Round(x int) int { return x + 1 }\n")
+	r.Write("pricing/notes.txt", "x\n") // a gap
 	text := r.Run("plan").Stdout
 	i, j, k := strings.Index(text, "Targeted tests: 1"), strings.Index(text, "Broader tier"), strings.Index(text, "Gaps (")
 	if i < 0 || j < i || k < j {
@@ -122,6 +125,7 @@ func TestTextShowsTargetedThenBroaderThenGaps(t *testing.T) {
 }
 
 func TestChangedPackagesOwnTestsAndUnmappedGoChangesAreBroader(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("a/a.go", "package a\n\nconst K = 1\n")
@@ -131,7 +135,7 @@ func TestChangedPackagesOwnTestsAndUnmappedGoChangesAreBroader(t *testing.T) {
 	r.Commit("init")
 	r.Write("a/a.go", "package a\n\nconst K = 2\n") // no function changed
 	p, res := broaderOf(t, r)
-	if res.Code != 3 || pkgsOf(p) != "a,b" {
+	if res.Code != 0 || pkgsOf(p) != "a,b" { // the constant is mapped: nothing refers to it, so its package and importers are listed with that reason
 		t.Fatalf("code %d packages %s\n%s", res.Code, pkgsOf(p), res.Stdout)
 	}
 	if e := entry(t, p, "a"); len(e.Chain) != 1 {
@@ -146,6 +150,7 @@ func TestChangedPackagesOwnTestsAndUnmappedGoChangesAreBroader(t *testing.T) {
 }
 
 func TestInitTestMainAndInitializerChangesAreCoveredNotGaps(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("base/base.go", "package base\n\nvar Names = []string{\"a\"}\n\nfunc init() { Names = append(Names, \"b\") }\n")
@@ -185,6 +190,7 @@ func TestInitTestMainAndInitializerChangesAreCoveredNotGaps(t *testing.T) {
 
 // A changed handler reached only through a callback registered with net/http: the first tier cannot follow it, this tier still lists the package.
 func TestCallbackGivenToExternalCodeIsStillCovered(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("order/order.go", "package order\n\nimport \"net/http\"\n\nfunc Handle(w http.ResponseWriter, r *http.Request) { w.WriteHeader(200) }\n")
@@ -204,6 +210,7 @@ func TestCallbackGivenToExternalCodeIsStillCovered(t *testing.T) {
 }
 
 func TestEmbeddedAndTestDataFilesBringTheirPackagesTests(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("web/web.go", "package web\n\nimport _ \"embed\"\n\n//go:embed static\nvar Static string\n")

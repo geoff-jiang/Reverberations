@@ -69,6 +69,7 @@ const (
 )
 
 func TestDemoPricingPassesCheckoutFailsPlanTargetsIt(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("pricing/pricing.go", pricingBase)
@@ -124,6 +125,7 @@ func TestDemoPricingPassesCheckoutFailsPlanTargetsIt(t *testing.T) {
 }
 
 func TestCommandsAreAnchoredGroupedAndRunFromModule(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("svc/go.mod", goMod)
 	r.Write("svc/lib/lib.go", "package lib\n\nfunc F() int { return 1 }\n\nfunc G() int { return 2 }\n")
@@ -156,6 +158,7 @@ func TestCommandsAreAnchoredGroupedAndRunFromModule(t *testing.T) {
 }
 
 func TestTestOutsideImportsOfChangedPackageIsNotTargeted(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("store/store.go", "package store\n\ntype Disk struct{}\n\nfunc (Disk) Save(x int) int { return x }\n")
@@ -179,6 +182,7 @@ func TestTestOutsideImportsOfChangedPackageIsNotTargeted(t *testing.T) {
 }
 
 func TestNoTargetedTestsAlwaysExplained(t *testing.T) {
+	t.Parallel()
 	base := func(t *testing.T) *testrepo.Repo {
 		r := testrepo.New(t)
 		r.Write("go.mod", goMod)
@@ -190,7 +194,8 @@ func TestNoTargetedTestsAlwaysExplained(t *testing.T) {
 	for name, c := range map[string]struct{ edit, from, to, reason string }{
 		"no callers":      {"a/a.go", "func Lonely() int { return 1 }", "func Lonely() int { return 2 }", "no other function in the module calls the changed function"},
 		"callers no test": {"a/a.go", "func Used() int { return 1 }", "func Used() int { return 2 }", "1 function(s) reach the change through calls, but none of them is a test"},
-		"no function":     {"a/a.go", "const K = 1", "const K = 2", "no function changed"},
+		"no function":     {"a/a.go", "const K = 1", "const K = 1 // note", "no function changed"},
+		"unreferenced":    {"a/a.go", "const K = 1", "const K = 2", "refers to a changed declaration"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := base(t)
@@ -214,6 +219,7 @@ func TestNoTargetedTestsAlwaysExplained(t *testing.T) {
 }
 
 func TestManyTestsPutCommandsFirstAndKeepEveryTest(t *testing.T) {
+	t.Parallel()
 	var tests strings.Builder
 	tests.WriteString("package lib\n\nimport \"testing\"\n\n")
 	const n = 120
@@ -249,6 +255,7 @@ func TestManyTestsPutCommandsFirstAndKeepEveryTest(t *testing.T) {
 // The shortest path ends in store, which the test does not import. A longer one
 // ends in deep, which it does: that change must still target the test.
 func TestLongerPathToAnImportedChangeStillTargets(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("store/store.go", "package store\n\ntype Disk struct{}\n\nfunc (Disk) Save(x int) int { return x }\n")

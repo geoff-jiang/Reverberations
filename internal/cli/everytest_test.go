@@ -48,6 +48,7 @@ func edit(t *testing.T, r *testrepo.Repo, rel, from, to string) {
 }
 
 func TestCallOnlyInsideSubtestTargetsTheTopLevelTestAndItRuns(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("lib/lib.go", "package lib\n\nfunc Core() int { return 1 }\n")
@@ -68,6 +69,7 @@ func TestCallOnlyInsideSubtestTargetsTheTopLevelTestAndItRuns(t *testing.T) {
 // what `go test -list` says go runs, minus benchmarks, and the printed commands
 // must execute each of them.
 func TestTargetsWhatGoTestRunsAndExecutesIt(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("lib/lib.go", "package lib\n\nfunc Core() int { return 1 }\n")
@@ -143,6 +145,7 @@ func ExampleCore_notOutput() {
 // Names the go command rejects: checked against `go test -list`, vet off because
 // vet would fail the build over the malformed names.
 func TestNameAndSignatureRulesMatchTheGoCommand(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("lib/lib.go", "package lib\n\nfunc Core() int { return 1 }\n")
@@ -182,6 +185,7 @@ func libRepo(t *testing.T) *testrepo.Repo {
 }
 
 func TestEditedTestIsTargetedDirectlyWithAOneFramePath(t *testing.T) {
+	t.Parallel()
 	for name, c := range map[string]struct{ file, from, to, test string }{
 		"only inside a t.Run closure": {"lib/lib_test.go", `t.Fatal("bad")`, `t.Fatal("worse")`, "TestTable"},
 		"external test package":       {"lib/lib_x_test.go", `t.Fatal("bad")`, `t.Fatal("worse")`, "TestExternal"},
@@ -207,6 +211,7 @@ func TestEditedTestIsTargetedDirectlyWithAOneFramePath(t *testing.T) {
 }
 
 func TestNewTestFileIsTargetedDirectly(t *testing.T) {
+	t.Parallel()
 	r := libRepo(t)
 	r.Write("lib/new_test.go", "package lib_test\n\nimport \"testing\"\n\nfunc TestBrandNew(t *testing.T) {}\n\nfunc helperOnly(t *testing.T) {}\n")
 	p, res := targetedOf(t, r)
@@ -219,6 +224,7 @@ func TestNewTestFileIsTargetedDirectly(t *testing.T) {
 }
 
 func TestEditedTestHelperTargetsItsTests(t *testing.T) {
+	t.Parallel()
 	r := libRepo(t)
 	r.Write("lib/lib_test.go", mustRead(t, r, "lib/lib_test.go")+"\nfunc check(t *testing.T) { Core() }\n\nfunc TestUsesHelper(t *testing.T) { check(t) }\n")
 	r.Commit("helper")
@@ -233,6 +239,7 @@ func TestEditedTestHelperTargetsItsTests(t *testing.T) {
 }
 
 func TestExampleOutputCommentIsPartOfTheTest(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("lib/lib.go", "package lib\n\nfunc Core() int { return 1 }\n")
@@ -262,6 +269,7 @@ func TestExampleOutputCommentIsPartOfTheTest(t *testing.T) {
 }
 
 func TestDeletedTestIsNeverRecommended(t *testing.T) {
+	t.Parallel()
 	r := libRepo(t)
 	// TestOther goes away while the function it called changes.
 	edit(t, r, "lib/lib_test.go", "\nfunc TestOther(t *testing.T) { Core() }\n", "")
@@ -284,6 +292,7 @@ func TestDeletedTestIsNeverRecommended(t *testing.T) {
 
 // A method called by reflection (testify suites) cannot be traced to its test.
 func TestSuiteMethodWithoutAStaticCallerKeepsTheExplanation(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("lib/lib.go", "package lib\n\nfunc Core() int { return 1 }\n")
@@ -299,6 +308,7 @@ func TestSuiteMethodWithoutAStaticCallerKeepsTheExplanation(t *testing.T) {
 // Shared code calls back into one test's closure. Other tests that use the same
 // shared code must not be linked to the change through that test.
 func TestOtherTestsAreNotReachedThroughATest(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("a/a.go", "package a\n\nfunc Each(f func() int) int { return f() }\n\nfunc Changed() int { return 1 }\n")

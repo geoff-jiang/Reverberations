@@ -65,6 +65,7 @@ func chainRepo(t *testing.T) *testrepo.Repo {
 }
 
 func TestCallerSeveralPackagesAwayHasFullPath(t *testing.T) {
+	t.Parallel()
 	as, res := affectedOf(t, chainRepo(t))
 	a := find(as, "TestPay")
 	if a == nil || !a.IsTest {
@@ -94,6 +95,7 @@ func TestCallerSeveralPackagesAwayHasFullPath(t *testing.T) {
 func r0(t *testing.T, r *testrepo.Repo) string { return r.Run("plan").Stdout }
 
 func TestCallThroughInterfaceIsFound(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("store/store.go", "package store\n\ntype Saver interface{ Save(int) int }\n\ntype Disk struct{}\n\nfunc (Disk) Save(x int) int { return x }\n\nfunc New() Saver { return Disk{} }\n")
@@ -108,6 +110,7 @@ func TestCallThroughInterfaceIsFound(t *testing.T) {
 }
 
 func TestDependencyCyclesTerminate(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("c/c.go", "package c\n\nfunc Even(n int) bool {\n\tif n == 0 {\n\t\treturn true\n\t}\n\treturn Odd(n - 1)\n}\n\nfunc Odd(n int) bool {\n\tif n == 0 {\n\t\treturn false\n\t}\n\treturn Even(n - 1)\n}\n\nfunc Self(n int) int { return Self(n-1) + base() }\n\nfunc base() int { return 1 }\n")
@@ -141,6 +144,7 @@ func mustRead(t *testing.T, r *testrepo.Repo, rel string) string {
 
 // Two equally short routes from the test to the change: the same one must win every run.
 func TestDisplayedPathIsShortestAndStable(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("d/d.go", `package d
@@ -224,10 +228,12 @@ func OnlyFromInitVar() int { return Target() }
 var _ = OnlyFromInitVar()
 
 func TestSub(t *testing.T) {
+	t.Parallel()
 	t.Run("case", func(t *testing.T) { ViaEmbedded() })
 }
 
 func TestTable(t *testing.T) {
+	t.Parallel()
 	for _, c := range []func(){func() { Target() }} {
 		t.Run("x", func(t *testing.T) { c() })
 	}
@@ -235,6 +241,7 @@ func TestTable(t *testing.T) {
 `
 
 func TestCompilerGeneratedFunctionsNeverAppear(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	cut := strings.Index(exoticBase, "func TestSub")
@@ -277,6 +284,7 @@ func TestCompilerGeneratedFunctionsNeverAppear(t *testing.T) {
 }
 
 func TestNoLoadWhenNoGoPackageIsInvolved(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("a/a.go", "package a\n\nconst K = 1\n\nfunc F() int { return undefined }\n") // does not type-check
@@ -295,6 +303,7 @@ func TestNoLoadWhenNoGoPackageIsInvolved(t *testing.T) {
 }
 
 func TestBrokenDependencyIsAGap(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("dep/dep.go", "package dep\n\nfunc D() int { return 1 }\n")
@@ -316,6 +325,7 @@ func TestBrokenDependencyIsAGap(t *testing.T) {
 }
 
 func TestInitializerOnlyCallerRecommendsImportersInsteadOfAGap(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("v/v.go", "package v\n\nvar Rate = compute()\n\nfunc compute() int { return 1 }\n")

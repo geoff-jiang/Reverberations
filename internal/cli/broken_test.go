@@ -33,6 +33,7 @@ func gapsOf(t *testing.T, r *testrepo.Repo) (gapsPlan, testrepo.Result) {
 // A type error in a dependency leaves the analyzed package without type
 // information although its own error list is empty.
 func TestTypeErrorInDependencyIsAGapNamingRootCauseAndAffectedPackages(t *testing.T) {
+	t.Parallel()
 	ext := t.TempDir() // outside the repository, like the module cache
 	if err := os.WriteFile(filepath.Join(ext, "go.mod"), []byte("module example.com/ext\n\ngo 1.25\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -117,6 +118,7 @@ func TestUnavailableToolchainIsClear(t *testing.T) {
 }
 
 func TestStandingLimitsAreSeparateFromGapsAndExitCode(t *testing.T) {
+	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("a/a.go", "package a\n\nfunc F() int { return 1 }\n")
