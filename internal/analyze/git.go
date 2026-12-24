@@ -63,7 +63,7 @@ var hunkHeader = regexp.MustCompile(`^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@
 // hunks returns the zero-context hunks for one tracked file. Only the "@@"
 // headers are read, so diff.noprefix, mnemonicprefix and color cannot matter.
 func (g git) hunks(path string) ([]hunk, error) {
-	out, err := g.run("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", "-U0", "--inter-hunk-context=0", "HEAD", "--", path)
+	out, err := g.run("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", "--text", "-U0", "--inter-hunk-context=0", "HEAD", "--", path)
 	if err != nil {
 		return nil, err
 	}

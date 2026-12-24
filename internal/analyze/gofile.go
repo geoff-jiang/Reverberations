@@ -5,7 +5,9 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"path"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -19,12 +21,14 @@ type funcKey struct{ pkg, recv, name string }
 type span struct {
 	start, end, declLine int
 	fn                   *funcKey
-	benign               bool // package clause or plain import: cannot change behaviour alone
+	benign               bool // package clause or plain import: goFile compares these separately
 }
 
 type parsed struct {
-	lines []string
-	spans []span
+	lines   []string
+	spans   []span
+	pkgName string
+	imports map[string]string // local name -> import path, blank and dot imports excluded
 }
 
 func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
@@ -35,7 +39,18 @@ func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
 	}
 	pkg := m.pkgPath(rel, f.Name.Name)
 	line := func(p token.Pos) int { return fset.Position(p).Line }
-	ps := &parsed{lines: strings.Split(string(src), "\n")}
+	ps := &parsed{lines: strings.Split(string(src), "\n"), pkgName: f.Name.Name, imports: map[string]string{}}
+	for _, im := range f.Imports {
+		p, _ := strconv.Unquote(im.Path.Value)
+		name := importName(p)
+		if im.Name != nil {
+			name = im.Name.Name
+		}
+		if name == "_" || name == "." {
+			continue // these lines are never benign, so scan reports them
+		}
+		ps.imports[name] = p
+	}
 	ps.spans = append(ps.spans, span{start: line(f.Package), end: line(f.Name.End()), benign: true})
 	for _, d := range f.Decls {
 		switch d := d.(type) {
@@ -70,6 +85,16 @@ func plainImport(d *ast.GenDecl) bool {
 	return true
 }
 
+var majorVersion = regexp.MustCompile(`^v[0-9]+$`)
+
+// importName guesses the local name of an unnamed import from its path.
+func importName(p string) string {
+	if d, b := path.Split(p); d != "" && majorVersion.MatchString(b) {
+		return path.Base(d)
+	}
+	return path.Base(p)
+}
+
 func recvName(d *ast.FuncDecl) string {
 	if d.Recv == nil || len(d.Recv.List) == 0 {
 		return ""
@@ -97,7 +122,7 @@ func recvName(d *ast.FuncDecl) string {
 // line that is not wholly inside a function (0 if none).
 func (ps *parsed) scan(lo, hi int) (fns []span, outside int) {
 	for n := lo; n <= hi && n <= len(ps.lines); n++ {
-		if n < 1 || strings.TrimSpace(ps.lines[n-1]) == "" {
+		if n < 1 {
 			continue
 		}
 		inFunc, inOther, benign := false, false, false
@@ -113,7 +138,9 @@ func (ps *parsed) scan(lo, hi int) (fns []span, outside int) {
 				}
 			}
 		}
-		if benign && !inFunc && !inOther {
+		// A blank line only matters inside a declaration, where it may be in a raw string.
+		blank := strings.TrimSpace(ps.lines[n-1]) == ""
+		if (benign || blank) && !inFunc && !inOther {
 			continue
 		}
 		if (!inFunc || inOther) && outside == 0 {
@@ -141,7 +168,22 @@ func (m *mapper) goFile(f changedFile, rel string) {
 		m.gap(f.path, 0, "cannot diff: "+err.Error())
 		return
 	}
+	if len(hunks) == 0 {
+		m.gap(f.path, 0, "changed without any line difference (for example its mode)")
+		return
+	}
 	var base *parsed
+	if !f.untracked && f.status != 'A' {
+		blob, err := m.g.headBlob(f.path)
+		if err == nil {
+			base, err = m.parse(blob, rel)
+		}
+		if err != nil {
+			m.gap(f.path, 0, "cannot parse the HEAD version: "+err.Error())
+		} else {
+			m.header(f.path, base, head)
+		}
+	}
 	for _, h := range hunks {
 		touched := map[funcKey]bool{}
 		headOutside := 0
@@ -160,19 +202,8 @@ func (m *mapper) goFile(f changedFile, rel string) {
 				m.gap(f.path, outside, "change outside any function (constant, variable, type, import, comment or package clause)")
 			}
 		}
-		if h.oldCount == 0 || f.untracked || f.status == 'A' {
+		if h.oldCount == 0 || base == nil {
 			continue
-		}
-		if base == nil {
-			blob, err := m.g.headBlob(f.path)
-			if err == nil {
-				base, err = m.parse(blob, rel)
-			}
-			if err != nil {
-				m.gap(f.path, 0, "cannot parse the HEAD version: "+err.Error())
-				base = &parsed{}
-				continue
-			}
 		}
 		fns, outside := base.scan(h.oldStart, h.oldStart+h.oldCount-1)
 		where := "HEAD version lines " + itoa(h.oldStart) + "-" + itoa(h.oldStart+h.oldCount-1)
@@ -189,6 +220,19 @@ func (m *mapper) goFile(f changedFile, rel string) {
 		}
 		if outside > 0 && headOutside == 0 {
 			m.gap(f.path, 0, "code outside functions was replaced ("+where+")")
+		}
+	}
+}
+
+// header reports package clause and import changes that alter the meaning of
+// code whose own lines did not change.
+func (m *mapper) header(file string, base, head *parsed) {
+	if base.pkgName != head.pkgName {
+		m.gap(file, 0, "package renamed from "+base.pkgName+" to "+head.pkgName)
+	}
+	for name, p := range head.imports {
+		if old, ok := base.imports[name]; ok && old != p {
+			m.gap(file, 0, "import "+name+" now refers to "+p+" instead of "+old)
 		}
 	}
 }
