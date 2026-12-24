@@ -1,63 +1,230 @@
-# Reverberations — Explain which Go tests to run after a diff
+# Reverberations — Explain which Go tests to run after a change
 
 ## Problem Statement
 
-When I change a function in a Go repository, its own package tests can pass while a caller in another package breaks. Running the entire suite gives me broader feedback, but it can slow down iteration. I want a quick first pass that tells me which checks to run, why they matter, and where the analysis has gaps.
+When I change a function in a Go repository, its own package tests can pass while a caller in another package breaks. I, or a coding agent working for me, want to know which tests are connected to the change, why each one matters, and what the analysis could not see.
+
+Existing tools can select tests from a diff, but a plain list hides its own mistakes. If a tool drops a changed constant or a deleted line, the result still looks complete.
 
 ## Solution
 
-Build a local CLI that compares two Git revisions in a single Go module. It maps edited lines to Go declarations, follows dependencies to affected callers and tests, and prints commands with reasons. A developer can use that plan for fast feedback and still run the full suite as their final check.
+Build a local, read-only CLI that compares two versions of a Go module, maps the changes to declarations, traces them to tests, and prints a plan. By default it compares uncommitted work with `HEAD`.
 
-The first demo changes discount rounding in a pricing package. The pricing package tests pass, but a checkout test fails because the invoice total changes. Reverberations should recommend that checkout test and show the chain from the test to the edited function.
+A plan has three parts:
+
+- **Targeted tests:** tests with a traced path to the change. Each shows that path and an exact command.
+- **Broader packages:** test packages connected to the change by imports. Each shows why it is listed and a package-level command.
+- **Gaps:** anything changed or loaded that the analysis could not account for.
+
+The first demo changes discount rounding in a pricing package. The pricing tests pass, but a checkout test fails because the invoice total changes. Reverberations must target that checkout test and show the chain from the test to the edited function.
+
+### Goals
+
+- Learn static analysis, Git internals, and evaluation by building something explainable.
+- Produce a portfolio project with honest, reproducible results.
+- Be useful day to day to both developers and coding agents.
+
+Trustworthy selection comes first. Saving time is not a goal or a claim of phase 1.
+
+## Phases
+
+- **Phase 1, this spec:** the Go CLI, human-readable and JSON output, and a measured evaluation.
+- **Phase 2, to investigate later:** MCP, OpenTelemetry, and TypeScript. See "Phase 2 Candidates". None of them should shape phase 1 code in advance.
 
 ## User Stories
 
-1. As a developer, I want to choose a base and head revision, so that I can analyze the exact change I intend to review.
-2. As a developer, I want the report to identify the revisions analyzed, so that I can reproduce a plan.
-3. As a developer, I want changed lines mapped to named Go declarations, so that I can understand the change at the level of functions, methods, and types.
-4. As a developer, I want removed declarations identified from the base revision, so that deletions can still explain downstream impact.
-5. As a developer, I want newly added declarations identified from the head revision, so that new behavior can appear in the plan.
-6. As a developer, I want calls resolved to their actual declarations, so that unrelated functions with the same name do not appear as affected.
-7. As a developer, I want caller chains to cross package boundaries, so that changes to shared code surface downstream checks.
-8. As a developer, I want the report to distinguish edited declarations from affected callers, so that I can see where the change started.
-9. As a developer, I want a specific test command when the analysis links a test to my change, so that I can get quick feedback.
-10. As a developer, I want a dependency chain beside each targeted check, so that I can see why it was selected.
-11. As a developer, I want a test recommended once even when several paths lead to it, so that I can read and execute the plan easily.
-12. As a developer, I want a package-level check when the analysis lacks a specific test link, so that I still have a useful starting point.
-13. As a developer, I want unresolved analysis called out, so that I can decide when to run broader checks.
-14. As a developer, I want changed tests recommended directly when they still exist, so that I can verify edits to test behavior.
-15. As a developer, I want an explicit result for an empty diff, so that I can tell the command completed.
-16. As a developer, I want invalid revisions and analysis failures reported clearly, so that I can fix the input before relying on the plan.
-17. As a developer, I want repeatable output for the same revisions and build configuration, so that I can compare plans.
-18. As a learner building Reverberations, I want a small, reproducible regression demo, so that I can explain each step from edited line to failing downstream test.
-19. As a maintainer evaluating the tool, I want to compare selected checks with changed-package checks and the full suite, so that I can measure missed failures and the cost of analysis.
+### Choosing the change
+
+1. As a developer, I want my uncommitted work compared with `HEAD` by default, including new untracked files, so that I can plan tests before committing.
+2. As a developer, I want to compare two chosen revisions, so that I can analyze the exact change I intend to review.
+3. As a developer, I want the plan to identify what was compared, so that I can reproduce it.
+4. As a developer, I want an explicit result for an empty diff, so that I can tell the command completed.
+
+### Understanding the change
+
+5. As a developer, I want edited lines mapped to functions, methods, types, constants, and variables, so that no kind of declaration is ignored.
+6. As a developer, I want deleted lines and removed declarations included, so that deletions still explain downstream impact.
+7. As a developer, I want every change in a file tracked independently, so that one edit never hides another.
+8. As a developer, I want declarations identified by package and receiver, so that unrelated functions with the same name do not appear as affected.
+
+### Trusting the plan
+
+9. As a developer, I want paths to cross package boundaries at any distance, so that changes to shared code surface downstream tests.
+10. As a developer, I want calls through interfaces followed, so that common Go designs do not break the trace.
+11. As a developer, I want a path beside each targeted test, so that I can see why it was selected.
+12. As a developer, I want import-connected packages listed separately from targeted tests, so that weaker evidence is visible and not discarded.
+13. As a developer, I want changed tests targeted directly when they still exist, so that I can verify edits to test behavior.
+14. As a developer, I want each test listed once even when several paths reach it, so that the plan is easy to read.
+15. As a developer, I want gaps called out, so that I can decide when to run the full suite.
+16. As a developer, I want repeatable output for the same input and build configuration, so that I can compare plans.
+
+### Using the plan
+
+17. As a developer, I want commands that run exactly the tests they name, so that a passing command means those tests ran.
+18. As a coding agent, I want the same plan as structured JSON, so that I can act on it without parsing prose.
+19. As a script author, I want exit codes that separate a complete plan, an incomplete plan, and a failure, so that I do not mistake one for another.
+
+### Learning and evaluating
+
+20. As a learner, I want a small regression demo, so that I can explain each step from edited line to failing test.
+21. As a maintainer, I want to know how many failing tests the plan missed on real repositories, so that every accuracy claim has evidence.
 
 ## Implementation Decisions
 
-- Start with committed revisions in one Go module. Resolve the supplied revisions to commits and analyze those snapshots without modifying the user's checkout.
-- Use Go syntax and type information. Syntax provides declaration locations. Type information connects statically resolvable calls to the correct function or method and resolves direct references to changed types.
-- Keep the revision indexes in memory. Use both sides of the diff to map added, edited, and removed lines. Follow reverse dependency links transitively, stopping at already visited declarations so cycles terminate.
-- Use head-revision tests for runnable recommendations. Use base-side links as evidence when edits remove declarations or dependencies, then check whether the corresponding test or package still exists at head.
-- Print each selected check once with at least one evidence path or a package-level fallback reason. Keep output ordering deterministic.
-- Use package-level checks for affected packages with no specific test link. For changes with no meaningful package mapping or analysis gaps that prevent a reliable package selection, explain the gap and suggest broader verification. Describe checks as recommendations and never infer that tests ran.
-- Start with the active Go build configuration. Surface unsupported or unresolved cases such as interface dispatch and files outside that configuration when encountered. Analysis errors must be visible even if a broader check can still be suggested.
+### Inputs
+
+- Analyze one Go module, using the active Go build configuration. In a repository with nested modules, analyze only the selected one and report changes in the others as gaps.
+- Support three comparisons: `HEAD` to the working tree (default), a chosen base to the working tree, and a chosen base to a chosen head.
+- Never modify the user's files, index, or branches. Export committed revisions to a temporary directory and remove it afterwards.
+
+### Mapping changes to declarations
+
+- Use both sides of the diff. Map added and edited lines at head, and removed and edited lines at base.
+- Identify a declaration by package, receiver, and name, never by name alone.
+- For a changed function or method, start tracing from that function. For a changed type, constant, or variable, start from the functions that refer to it.
+- When a change cannot be tied to a function, such as a package-level initializer, `init`, or `TestMain`, recommend affected packages with the reason.
+- Treat changes to non-Go files, `go.mod`, `go.sum`, and Go files excluded by the build configuration as gaps. Recommend the full suite when `go.mod` or `go.sum` changes.
+
+### Tracing to tests
+
+- Load packages with full type information and build an interface-aware call graph with Variable Type Analysis (VTA), from `golang.org/x/tools`.
+- Walk callers backwards at any distance, stopping at visited functions so that cycles terminate.
+- Target a test only when both conditions hold: a call path connects it to the change, and its package reaches the changed package through imports, including test imports.
+- Follow targeted paths only through functions in the analyzed module. Paths through the standard library connect unrelated code. This can miss callbacks passed to external code, so the broader tier must still cover those packages.
+- List every import-connected test package in the broader tier, whether or not some of its tests are targeted.
+- Trace removed code in the base version, then recommend only tests and packages that still exist at head.
+- Report the top-level test that contains a traced subtest or closure. Never emit compiler-generated names such as `TestTable$1`.
+- Include tests, examples, and fuzz tests that a normal `go test` runs. Exclude benchmarks.
+
+### Output
+
+- Build one plan and render it as text or JSON, so that the two cannot disagree.
+- Print only the plan on standard output. Send progress and diagnostics to standard error.
+- Give each targeted test at least one path, naming each function with its file and line.
+- Anchor test names in commands, for example `-run '^(TestCheckout)$'`, so that similarly named tests do not run by accident.
+- Describe checks as recommendations. Never imply that tests ran.
+- Keep ordering deterministic.
+
+### Reporting problems honestly
+
+- Check every loaded package, including dependencies, for load and type errors. An error in a dependency can leave the analyzed packages unusable even though they report no errors themselves.
+- Compare the Go version the tool was built with against the toolchain selected for the target module. Make the analysis use the target's selected toolchain, and report a clear problem when that is not possible.
+- State standing limits, such as reflection, separately from gaps found in this run.
+- Never return an empty plan for a non-empty diff without an explanation.
+
+### Assumptions to revisit
+
+These are defaults chosen for this spec. They can change during implementation.
+
+- Command: `reverberations plan [--base REV] [--head REV] [--json]`. `--head` requires `--base`.
+- Exit codes: `0` for a plan with no gaps, including an empty diff; `3` for a plan with gaps; any other nonzero code when no plan was produced.
+- JSON includes a schema version, the compared inputs, changed declarations, targeted tests, broader packages, gaps, limits, and analysis time.
+- No cache. Each run analyzes from scratch.
+
+## Technology Decisions
+
+| Piece | Phase 1 | Reason |
+|---|---|---|
+| Go | Yes | Its type information and call-graph libraries leave room to focus on selection, evidence, and measurement |
+| Docker | Evaluation only | Isolates other projects' test suites. Users of the CLI never need it |
+| MCP | Phase 2 | Agents with a shell can already use `--json` |
+| OpenTelemetry | Phase 2 | Useful as runtime evidence across services. One local command does not need it |
+| Tree-sitter | No | It parses structure but does not resolve types. It fits a tool that covers many languages roughly |
+| PostgreSQL | No | It fits a shared service that stores history. A local tool should not require a database |
 
 ## Testing Decisions
 
-- Use one primary seam, the public CLI, against temporary Git repositories. This exercises revision handling, declaration mapping, dependency analysis, and planning together. Assert observable output, commands, evidence, and exit behavior. The empty workspace has no existing test conventions.
-- For the main acceptance case, verify that the base passes the full suite, the changed pricing package still passes at head, and the CLI recommends a checkout test that fails at head. Assert that the plan explains the chain from checkout to pricing.
-- Cover additions and deletions, same-named declarations in different packages, callers several steps away, dependency cycles, changed tests, duplicate paths, package fallback, empty diffs, invalid revisions, and incomplete analysis. Check repeatability and confirm the checkout stays intact.
-- Evaluate a small sample of real changes after the demo works. Compare failures found by the plan, changed-package checks, and the full suite. Record missed failures, selected scope, and elapsed time including analysis. Treat results as evidence for the sampled changes.
+Use one primary seam: the public CLI, run against temporary Git repositories. Assert output, commands, paths, gaps, and exit codes.
 
-## Out of Scope
+**Main acceptance case.** The base passes the full suite. After the pricing change, pricing tests still pass and a checkout test fails. The plan targets that test, shows the chain from checkout to pricing, and its command reproduces the failure.
 
-- Editing source, running recommended checks from the CLI, Docker execution, and CI integration.
-- Persistent PostgreSQL indexing, Tree-sitter integration, OpenTelemetry tracing, and MCP exposure.
-- Other languages, multi-module workspaces, and uncommitted changes.
-- Complete dependency inference through runtime dispatch or reflection, and any guarantee that the plan replaces the full suite.
+**Known failure modes.** Each of these was reproduced in, or prompted by, an existing tool, and needs its own case:
 
-## Further Notes
+- A test two or more packages away from the change.
+- A constant or type change in the same file as an unrelated function change.
+- A pure line deletion in the same file as an unrelated function change.
+- A new, untracked file.
+- A call made only inside a `t.Run` subtest. The printed command must actually run the test.
+- A type error in a dependency, or a Go version mismatch, that would otherwise leave the plan silently incomplete.
 
-Go is the proposed first language because its type information lets the project focus early on dependency resolution. A second language would give Tree-sitter a clear use case. Measure indexing cost before deciding whether persistence is worth adding.
+**Also cover:** interface calls, same-named declarations in different packages, additions, removed declarations, dependency cycles, changed and deleted tests, multiple paths to one test, packages with no targeted test, non-Go file changes, empty diffs, invalid revisions, repeatable output, agreement between text and JSON, and an untouched checkout.
 
-Build the demo in three increments. First identify the edited declaration, then show a cross-package caller, then connect that caller to a test the developer can run.
+## Evaluation
+
+### Repositories
+
+| Repository | Purpose | Started | Go lines | Tests | Pinned commit |
+|---|---|---|---|---|---|
+| [chi](https://github.com/go-chi/chi) | HTTP router library | 2015 | 14k | 151 | `7a71d40` |
+| [restic](https://github.com/restic/restic) | Backup tool | 2014 | 92k | 758 | `c1812b9f` |
+| [GitHub CLI](https://github.com/cli/cli) | Command-line API client | 2019 | 352k | 2,146 | `0c8853fe5` |
+
+Sizes are approximate and cover the whole repository. Analyze only the root module of chi and GitHub CLI. [Caddy](https://github.com/caddyserver/caddy) is the spare.
+
+### Method
+
+1. Run each unchanged suite several times in Docker. Exclude tests that fail or change result.
+2. Make small deliberate breakages that still compile, sampled with a recorded seed. Cover functions, constants, types, and deletions. Start with about 30 per repository and adjust after a trial run.
+3. For each breakage, generate the plan, then run the full suite to find which tests fail. Record breakages that no test catches, but leave them out of the miss rate.
+4. Compare targeted tests, targeted plus broader, tests in changed packages only, and [ripple](https://github.com/urechandro/ripple) with full dependency depth.
+
+### Metrics
+
+- **Missed failures, the main score:** failing tests the plan did not include, reported for the targeted tier alone and for both tiers together.
+- **Breakages with any miss:** how often a plan was incomplete.
+- **Tests selected:** the share of the suite in each tier. This guards against scoring well by selecting everything.
+- **Unexplained misses:** misses in a plan that reported no gap.
+- **Analysis time and memory:** recorded for context, not as a success criterion.
+
+Deliberate breakages may not resemble real bugs. Limit claims to the sampled repositories and breakages.
+
+### Early measurements
+
+A prototype sampled up to 200 functions per repository and measured how many tests each method selects. It did not measure whether they were the right tests.
+
+| Repository | Median share of tests: imports only | Direct calls only | VTA within the module |
+|---|---|---|---|
+| chi | 62% | 1% | 23% |
+| restic | 38% | 0.4% | 15% |
+| Caddy | 70% | 0% | 21% |
+| GitHub CLI | 4% | 0.2% | 0.3% |
+
+Direct calls found no test for 30–55% of functions, compared with 17–22% for VTA. This is why the design uses VTA and why it needs a broader tier. On the three larger repositories, loading and building the graph took about 8–21 seconds and reserved 3–4 GB of memory.
+
+## Build Order
+
+1. **Identify:** map a working-tree change to declarations.
+2. **Trace:** show cross-package callers with a path.
+3. **Recommend:** connect callers to tests and print working commands. This completes the main demo.
+4. **Harden:** cover the known failure modes, the broader tier, gaps, deletions, revision comparisons, and JSON.
+5. **Measure:** run the evaluation and publish the results, including misses.
+
+## Phase 1 Is Done When
+
+- The main acceptance case and every known failure mode pass.
+- Output is deterministic, and the user's checkout is never modified.
+- The evaluation is reproducible and published with misses, selection size, and limits.
+- Every missed failure found has a cause written down.
+
+Set numerical targets after the first evaluation provides a baseline.
+
+## Phase 2 Candidates
+
+Investigate each separately, after phase 1 has results.
+
+- **MCP:** expose one tool that returns the same plan as `--json`. Question: do agents choose better tests with it than with the CLI alone? General code search is out of scope because [gopls](https://go.dev/gopls/features/mcp) already offers it.
+- **OpenTelemetry:** use recorded traces to link tests to code across service boundaries, which static analysis cannot easily follow. This needs a multi-service demo application. Question: which failures missed in phase 1 would runtime evidence catch? Try per-test coverage first, since it is a simpler source of similar evidence within one repository.
+- **TypeScript:** apply the same plan format to a second language. Question: can function-level paths improve on the file-level selection already built into [Vitest](https://github.com/vitest-dev/vitest/blob/main/docs/guide/recipes/affected-tests.md)? Check the state of the TypeScript 7 compiler API first.
+
+## Out of Scope for Phase 1
+
+- Running the recommended tests or editing source.
+- Everything listed under "Phase 2 Candidates".
+- A terminal interface, file watching, a background service, an editor extension, and CI integration.
+- PostgreSQL, Tree-sitter, and caching.
+- Analyzing several modules together.
+- Any guarantee that the plan replaces the full suite. Reflection and other runtime behavior can hide dependencies.
+
+## Prior Art
+
+[ripple](https://github.com/urechandro/ripple) (MIT) also combines an import graph with a call graph to select Go tests, and inspired this design. Reverberations is a separate implementation that focuses on evidence, visible gaps, and measured misses. Credit ripple if any of its code is reused.
