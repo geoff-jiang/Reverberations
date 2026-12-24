@@ -276,17 +276,21 @@ func TestCompilerGeneratedFunctionsNeverAppear(t *testing.T) {
 	}
 }
 
-func TestNoLoadWhenNoFunctionChanged(t *testing.T) {
+func TestNoLoadWhenNoGoPackageIsInvolved(t *testing.T) {
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("a/a.go", "package a\n\nconst K = 1\n\nfunc F() int { return undefined }\n") // does not type-check
 	r.Write("README.md", "x\n")
 	r.Commit("init")
 	r.Write("README.md", "y\n")
-	r.Write("a/a.go", strings.Replace(mustRead(t, r, "a/a.go"), "K = 1", "K = 2", 1))
 	res := r.Run("plan")
 	if strings.Contains(res.Stdout, "type-check") || strings.Contains(res.Stdout, "failed to load") {
-		t.Fatalf("loaded packages although no function changed:\n%s", res.Stdout)
+		t.Fatalf("loaded packages although no Go package is involved:\n%s", res.Stdout)
+	}
+	// A constant is not a function, but its package is involved, so loading happens.
+	r.Write("a/a.go", strings.Replace(mustRead(t, r, "a/a.go"), "K = 1", "K = 2", 1))
+	if res := r.Run("plan"); !strings.Contains(res.Stdout, "failed to load or type-check") {
+		t.Fatalf("a Go change without a changed function should still load:\n%s", res.Stdout)
 	}
 }
 
@@ -311,15 +315,20 @@ func TestBrokenDependencyIsAGap(t *testing.T) {
 	}
 }
 
-func TestInitializerOnlyCallerIsAGapNotSilence(t *testing.T) {
+func TestInitializerOnlyCallerRecommendsImportersInsteadOfAGap(t *testing.T) {
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("v/v.go", "package v\n\nvar Rate = compute()\n\nfunc compute() int { return 1 }\n")
+	r.Write("w/w.go", "package w\n\nimport \"example.com/shop/v\"\n\nfunc Rate() int { return v.Rate }\n")
+	r.Write("w/w_test.go", "package w\n\nimport \"testing\"\n\nfunc TestRate(t *testing.T) { Rate() }\n")
 	r.Commit("init")
 	r.Write("v/v.go", strings.Replace(mustRead(t, r, "v/v.go"), "return 1", "return 2", 1))
-	p, res := planJSON(t, r)
-	if res.Code != 3 || len(p.Gaps) != 1 || !strings.Contains(p.Gaps[0].Reason, "variable initializer") {
-		t.Fatalf("code %d gaps %+v", res.Code, p.Gaps)
+	p, res := broaderOf(t, r)
+	if res.Code != 0 || len(p.Gaps) != 0 {
+		t.Fatalf("code %d gaps %+v\n%s", res.Code, p.Gaps, res.Stdout)
+	}
+	if len(p.Broader.Packages) != 1 || p.Broader.Packages[0].Package != "example.com/shop/w" || !strings.Contains(p.Broader.Packages[0].Reason, "package-level variable initializer") {
+		t.Fatalf("want w with the initializer reason:\n%s", res.Stdout)
 	}
 	if strings.Contains(res.Stdout, "init") && strings.Contains(res.Stdout, "$") {
 		t.Fatalf("generated name leaked:\n%s", res.Stdout)
