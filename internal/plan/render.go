@@ -17,6 +17,12 @@ func (p *Plan) JSON() ([]byte, error) {
 	if p.Recommendations == nil {
 		p.Recommendations = []Recommendation{}
 	}
+	if p.Targeted.Tests == nil {
+		p.Targeted.Tests = []Test{}
+	}
+	if p.Targeted.Commands == nil {
+		p.Targeted.Commands = []PackageRun{}
+	}
 	if p.Gaps == nil {
 		p.Gaps = []Gap{}
 	}
@@ -42,18 +48,8 @@ func (p *Plan) Text() []byte {
 			fmt.Fprintf(&b, "  %s  %s:%d\n", f.Qualified(), f.File, f.Line)
 		}
 	}
-	if len(p.Affected) > 0 {
-		fmt.Fprintf(&b, "\nAffected callers (%d):\n", len(p.Affected))
-		for _, a := range p.Affected {
-			kind := ""
-			if a.IsTest {
-				kind = "  [test]"
-			}
-			fmt.Fprintf(&b, "  %s  %s:%d%s\n", a.Qualified(), a.File, a.Line, kind)
-			for _, f := range a.Path[1:] {
-				fmt.Fprintf(&b, "    -> %s  %s:%d\n", f.Qualified(), f.File, f.Line)
-			}
-		}
+	if p.Result != NoChanges {
+		p.targetedSummary(&b)
 	}
 	if len(p.Gaps) > 0 {
 		fmt.Fprintf(&b, "\nGaps (%d):\n", len(p.Gaps))
@@ -64,12 +60,67 @@ func (p *Plan) Text() []byte {
 	if len(p.Recommendations) > 0 {
 		fmt.Fprintf(&b, "\nRecommendations (%d):\n", len(p.Recommendations))
 		for _, r := range p.Recommendations {
-			from := "directory " + r.RunFrom
-			if r.RunFrom == "." {
-				from = "the repository root"
-			}
-			fmt.Fprintf(&b, "  %s\n    run `%s` from %s\n", r.Reason, r.Command, from)
+			fmt.Fprintf(&b, "  %s\n    run `%s` from %s\n", r.Reason, r.Command, from(r.RunFrom))
 		}
 	}
+	p.details(&b)
 	return b.Bytes()
+}
+
+func from(runFrom string) string {
+	if runFrom == "." {
+		return "the repository root"
+	}
+	return "directory " + runFrom
+}
+
+// targetedSummary prints the commands first, however many tests there are.
+func (p *Plan) targetedSummary(b *bytes.Buffer) {
+	t := p.Targeted
+	if len(t.Tests) == 0 {
+		fmt.Fprintf(b, "\nTargeted tests: none. %s\n", t.Reason)
+		return
+	}
+	fmt.Fprintf(b, "\nTargeted tests: %d (%d command(s)); recommended, not run\n", len(t.Tests), len(t.Commands))
+	for _, c := range t.Commands {
+		fmt.Fprintf(b, "  run `%s` from %s (%d test(s))\n", c.Command, from(c.RunFrom), len(c.Tests))
+	}
+}
+
+// details lists every targeted test with its call path, then the other affected
+// functions, after everything a reader needs first.
+func (p *Plan) details(b *bytes.Buffer) {
+	if len(p.Targeted.Tests) > 0 {
+		fmt.Fprintf(b, "\nTargeted tests (%d), with call paths:\n", len(p.Targeted.Tests))
+		for _, t := range p.Targeted.Tests {
+			fmt.Fprintf(b, "  %s  %s:%d\n", t.Qualified(), t.File, t.Line)
+			for _, f := range t.Path[1:] {
+				fmt.Fprintf(b, "    -> %s  %s:%d\n", f.Qualified(), f.File, f.Line)
+			}
+		}
+	}
+	targeted := map[Function]bool{}
+	for _, t := range p.Targeted.Tests {
+		targeted[t.Function] = true
+	}
+	var rest []Affected
+	for _, a := range p.Affected {
+		if !targeted[a.Function] {
+			rest = append(rest, a)
+		}
+	}
+	if len(rest) == 0 {
+		return
+	}
+	fmt.Fprintf(b, "\nOther affected functions (%d):\n", len(rest))
+	for _, a := range rest {
+		kind := ""
+		if a.IsTest {
+			kind = "  [test, not targeted]"
+		}
+		fmt.Fprintf(b, "  %s  %s:%d%s\n", a.Qualified(), a.File, a.Line, kind)
+		for _, f := range a.Path[1:] {
+			fmt.Fprintf(b, "    -> %s  %s:%d\n", f.Qualified(), f.File, f.Line)
+		}
+	}
 }

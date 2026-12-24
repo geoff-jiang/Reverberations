@@ -7,7 +7,13 @@ and lists the changed functions and methods, then the **affected callers**: ever
 module that reaches a changed function through calls, at any distance and across packages, each with
 its shortest call path (file and line per function; tests are flagged). Calls through interfaces are
 followed (Variable Type Analysis); paths run only through module code, never the standard library.
-The JSON adds `affected_functions` (`is_test`, `path`). Packages that fail to load or type-check,
+**Targeted tests**: an affected test is targeted when its package imports (test imports included) the
+package of the changed function it reaches. The plan prints one `go test <dir> -run '^(TestA|TestB)$'`
+command per package directory (an external `p_test` package shares `p`'s) with names anchored, then
+every targeted test with its call path; other affected functions come last. Nothing is run. JSON has
+`targeted`: `tests` (each with `path`, `command`, `argv`, `run_from`), `commands` (grouped, with
+`tests`) and, when a non-empty diff targets nothing, `reason`. `run_from` is relative to the repository
+root. The JSON adds `affected_functions` (`is_test`, `path`). Packages that fail to load or type-check,
 dependencies included, and package-level variable initializers that reach a change, become gaps.
 Packages are only loaded when a function changed. Anything it cannot map yet (constants, types, deleted
 lines, non-Go files, files outside the module) is listed as a **gap**.

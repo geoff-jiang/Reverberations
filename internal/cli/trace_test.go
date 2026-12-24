@@ -84,7 +84,7 @@ func TestCallerSeveralPackagesAwayHasFullPath(t *testing.T) {
 		t.Fatalf("changed function or same-named function in other package listed: %+v", as)
 	}
 	text := r0(t, chainRepo(t))
-	for _, want := range []string{"Affected callers (", "checkout.TestPay  checkout/checkout_test.go:5  [test]", "-> example.com/shop/pricing.Round  pricing/pricing.go:3"} {
+	for _, want := range []string{"Targeted tests (", "checkout.TestPay  checkout/checkout_test.go:5", "-> example.com/shop/pricing.Round  pricing/pricing.go:3"} {
 		if !strings.Contains(text, want) {
 			t.Fatalf("text lacks %q:\n%s", want, text)
 		}
@@ -243,7 +243,7 @@ func TestCompilerGeneratedFunctionsNeverAppear(t *testing.T) {
 	r.Commit("init")
 	r.Write("e/e.go", strings.Replace(mustRead(t, r, "e/e.go"), "func Target() int { return 0 }", "func Target() int { return 1 }", 1))
 	as, res := affectedOf(t, r)
-	for _, bad := range []string{"$", "init#", "bound", "thunk", "wrapper", "instance of", "(*Wrapper)"} {
+	for _, bad := range []string{"$1", "init#", "bound", "thunk", "wrapper", "instance of", "(*Wrapper)"} {
 		if strings.Contains(res.Stdout, bad) {
 			t.Fatalf("output contains %q:\n%s", bad, res.Stdout)
 		}

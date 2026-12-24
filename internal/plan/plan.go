@@ -24,7 +24,9 @@ type Plan struct {
 	Module           string     `json:"module"`
 	ChangedFunctions []Function `json:"changed_functions"`
 	Affected         []Affected `json:"affected_functions"`
-	Gaps             []Gap      `json:"gaps"`
+	// Targeted is the first tier: tests a call path connects to the change.
+	Targeted Tier  `json:"targeted"`
+	Gaps     []Gap `json:"gaps"`
 	// Recommendations are machine-readable follow-ups, such as the full suite.
 	Recommendations []Recommendation `json:"recommendations"`
 }
@@ -152,6 +154,9 @@ func (p *Plan) Finalize(changedFiles int) {
 	sort.Slice(p.Recommendations, func(i, j int) bool { return p.Recommendations[i].Kind < p.Recommendations[j].Kind })
 	for _, r := range p.Recommendations {
 		sort.Strings(r.Files)
+	}
+	if p.Targeted.Reason == "" && len(p.Targeted.Tests) == 0 && changedFiles > 0 {
+		p.Targeted.Reason = "no function changed, so there was nothing to trace to a test"
 	}
 	switch {
 	case changedFiles == 0:

@@ -17,5 +17,6 @@ func (m *mapper) trace() {
 	}
 	res := trace.Run(filepath.Join(m.root, filepath.FromSlash(m.modRel)), m.root, m.modPath, seeds)
 	m.plan.Affected = res.Affected
+	m.plan.Target(m.modRel, res.ImportedBy)
 	m.plan.Gaps = append(m.plan.Gaps, res.Gaps...)
 }
