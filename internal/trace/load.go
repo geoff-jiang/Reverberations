@@ -6,9 +6,11 @@ package trace
 import (
 	"errors"
 	"fmt"
+	"go/version"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -32,32 +34,119 @@ func basePath(p string) string {
 	return p
 }
 
+// builtWith is the Go version this tool was compiled with: its go/types cannot
+// check code of a newer Go.
+var builtWith = runtime.Version()
+
+// goErr is go's own message, without the go/packages or exec wrapping.
+func goErr(err error) string {
+	var ee *exec.ExitError
+	if errors.As(err, &ee) {
+		return strings.TrimSpace(string(ee.Stderr))
+	}
+	msg := err.Error()
+	if i := strings.Index(msg, "stderr: "); i >= 0 {
+		msg = msg[i+len("stderr: "):]
+	}
+	return strings.TrimSpace(msg)
+}
+
+const noToolchain = "the Go toolchain this module selects is not available, so callers were not traced: %s. Install that Go version, or allow go to download it (GOTOOLCHAIN=auto with network access), then run again"
+
 // useModuleToolchain makes go/packages use the toolchain the module selects:
 // go/packages asks the go on PATH for its version, which ignores toolchain
 // switching (golang/go#68495) and reports spurious type errors for the standard
 // library. It changes this process's environment because go/packages finds the
-// go command through it, not through packages.Config.Env.
-func useModuleToolchain(dir string) error {
-	cmd := exec.Command("go", "env", "GOROOT")
+// go command through it, not through packages.Config.Env. A non-empty gap
+// reason means the analysis must not go on.
+func useModuleToolchain(dir string) string {
+	cmd := exec.Command("go", "env", "GOROOT", "GOVERSION")
 	cmd.Dir = dir
 	out, err := cmd.Output()
 	if err != nil {
-		var ee *exec.ExitError
-		if errors.As(err, &ee) {
-			return fmt.Errorf("go env GOROOT: %s", strings.TrimSpace(string(ee.Stderr)))
-		}
-		return err
+		return fmt.Sprintf(noToolchain, goErr(err))
 	}
-	goroot := strings.TrimSpace(string(out))
+	lines := strings.Fields(string(out))
+	if len(lines) != 2 {
+		return "go env did not report GOROOT and GOVERSION, so callers were not traced: " + strings.TrimSpace(string(out))
+	}
+	goroot, selected := lines[0], lines[1]
+	// patch releases share a language version, so only a newer major.minor matters
+	if version.IsValid(builtWith) && version.Compare(version.Lang(builtWith), version.Lang(selected)) < 0 {
+		return fmt.Sprintf("this tool was built with %[1]s but the module selects %[2]s (go.mod or GOTOOLCHAIN), whose standard library it cannot type-check, so callers were not traced. Rebuild the tool with %[2]s or newer (for example GOTOOLCHAIN=%[2]s go install ./cmd/reverberations) and run again", builtWith, selected)
+	}
 	os.Setenv("GOROOT", goroot)
 	os.Setenv("PATH", filepath.Join(goroot, "bin")+string(os.PathListSeparator)+os.Getenv("PATH"))
 	os.Setenv("GOTOOLCHAIN", "local")
-	return nil
+	return ""
 }
 
-func load(dir, modPath string) (*loaded, []plan.Gap) {
-	if err := useModuleToolchain(dir); err != nil {
-		return nil, []plan.Gap{{File: "go.mod", Reason: "the module's Go toolchain could not be selected, so callers were not traced: " + err.Error()}}
+// maxErrors and maxNames keep one broken dependency from flooding the plan.
+const (
+	maxErrors = 3
+	maxNames  = 5
+)
+
+// where renders an error position relative to the repository root, or the
+// package when the file is outside it (module cache, build cache, GOROOT).
+func where(pos, dir, root, pkg string) (string, int) {
+	file, line := splitPos(pos)
+	if file == "" {
+		return pkg, 0
+	}
+	if !filepath.IsAbs(file) {
+		file = filepath.Join(dir, file)
+	}
+	if rel, err := filepath.Rel(root, realPath(file)); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return filepath.ToSlash(rel), line
+	}
+	return pkg, 0
+}
+
+// brokenGaps reports packages that cannot be analyzed: each root cause (a
+// package with errors, dependencies included) once, then the module packages
+// the analysis lost, which may have no errors of their own.
+func brokenGaps(pkgs []*packages.Package, dir, root, modPath string) []plan.Gap {
+	var gaps []plan.Gap
+	unusable := map[string]bool{}
+	packages.Visit(pkgs, nil, func(p *packages.Package) {
+		pkg := basePath(p.PkgPath)
+		if p.Module != nil && p.Module.Path == modPath && (p.IllTyped || p.Types == nil) && !(strings.HasSuffix(p.PkgPath, ".test") && p.Name == "main") {
+			unusable[pkg] = true
+		}
+		for i, e := range p.Errors {
+			if i == maxErrors {
+				gaps = append(gaps, plan.Gap{File: pkg, Reason: fmt.Sprintf("%d more error(s) in package %s not shown", len(p.Errors)-maxErrors, pkg)})
+				break
+			}
+			file, line := where(e.Pos, dir, root, pkg)
+			msg := strings.ReplaceAll(e.Msg, root+string(filepath.Separator), "")
+			gaps = append(gaps, plan.Gap{File: file, Line: line, Reason: fmt.Sprintf("package %s failed to load or type-check, so callers may be missing: %s", pkg, msg)})
+		}
+	})
+	if len(unusable) > 0 {
+		names := make([]string, 0, len(unusable))
+		for n := range unusable {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		shown := names
+		more := ""
+		if len(shown) > maxNames {
+			shown, more = shown[:maxNames], fmt.Sprintf(" and %d more", len(names)-maxNames)
+		}
+		reason := fmt.Sprintf("%d module package(s) have no usable type information and were skipped, so callers in or through them are missing: %s%s", len(names), strings.Join(shown, ", "), more)
+		if len(gaps) == 0 {
+			reason += ". The loader reported no error for them; check that the Go version and build environment match the module"
+		}
+		gaps = append(gaps, plan.Gap{File: names[0], Reason: reason})
+	}
+	return gaps
+}
+
+func load(dir, root, modPath string) (*loaded, []plan.Gap) {
+	if reason := useModuleToolchain(dir); reason != "" {
+		return nil, []plan.Gap{{File: "go.mod", Reason: reason}}
 	}
 	pkgs, err := packages.Load(&packages.Config{
 		Dir:   dir,
@@ -65,25 +154,10 @@ func load(dir, modPath string) (*loaded, []plan.Gap) {
 		Tests: true,
 	}, "./...")
 	if err != nil {
-		return nil, []plan.Gap{{File: "go.mod", Reason: "packages could not be loaded, so callers were not traced: " + err.Error()}}
+		return nil, []plan.Gap{{File: "go.mod", Reason: "packages could not be loaded, so callers were not traced: " + goErr(err) + ". If go.mod needs a newer Go than is installed, install it or allow go to download it (GOTOOLCHAIN=auto with network access)"}}
 	}
 	l := &loaded{pkgs: pkgs, inModule: map[string]bool{}}
-	// Errors anywhere, dependencies included, can leave the call graph incomplete.
-	var gaps []plan.Gap
-	seen := map[string]bool{}
-	packages.Visit(pkgs, nil, func(p *packages.Package) {
-		for _, e := range p.Errors {
-			file, line := splitPos(e.Pos)
-			if file == "" {
-				file = basePath(p.PkgPath)
-			}
-			reason := fmt.Sprintf("package %s failed to load or type-check, so callers may be missing: %s", basePath(p.PkgPath), e.Msg)
-			if k := file + reason; !seen[k] {
-				seen[k] = true
-				gaps = append(gaps, plan.Gap{File: file, Line: line, Reason: reason})
-			}
-		}
-	})
+	gaps := brokenGaps(pkgs, dir, realPath(root), modPath)
 	direct := map[string]map[string]bool{}
 	for _, p := range pkgs {
 		if p.Module == nil || p.Module.Path != modPath || strings.HasSuffix(p.PkgPath, ".test") && p.Name == "main" {
