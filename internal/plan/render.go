@@ -11,6 +11,9 @@ func (p *Plan) JSON() ([]byte, error) {
 	if p.ChangedFunctions == nil {
 		p.ChangedFunctions = []Function{}
 	}
+	if p.Affected == nil {
+		p.Affected = []Affected{}
+	}
 	if p.Recommendations == nil {
 		p.Recommendations = []Recommendation{}
 	}
@@ -37,6 +40,19 @@ func (p *Plan) Text() []byte {
 		fmt.Fprintf(&b, "\nChanged functions (%d):\n", len(p.ChangedFunctions))
 		for _, f := range p.ChangedFunctions {
 			fmt.Fprintf(&b, "  %s  %s:%d\n", f.Qualified(), f.File, f.Line)
+		}
+	}
+	if len(p.Affected) > 0 {
+		fmt.Fprintf(&b, "\nAffected callers (%d):\n", len(p.Affected))
+		for _, a := range p.Affected {
+			kind := ""
+			if a.IsTest {
+				kind = "  [test]"
+			}
+			fmt.Fprintf(&b, "  %s  %s:%d%s\n", a.Qualified(), a.File, a.Line, kind)
+			for _, f := range a.Path[1:] {
+				fmt.Fprintf(&b, "    -> %s  %s:%d\n", f.Qualified(), f.File, f.Line)
+			}
 		}
 	}
 	if len(p.Gaps) > 0 {

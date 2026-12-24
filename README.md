@@ -3,7 +3,13 @@
 Explains which Go tests to run after a change. See [SPEC.md](SPEC.md) for the full design.
 
 Today `reverberations plan` compares uncommitted work (staged, unstaged and untracked) with `HEAD`
-and lists the changed functions and methods. Anything it cannot map yet (constants, types, deleted
+and lists the changed functions and methods, then the **affected callers**: every function in the
+module that reaches a changed function through calls, at any distance and across packages, each with
+its shortest call path (file and line per function; tests are flagged). Calls through interfaces are
+followed (Variable Type Analysis); paths run only through module code, never the standard library.
+The JSON adds `affected_functions` (`is_test`, `path`). Packages that fail to load or type-check,
+dependencies included, and package-level variable initializers that reach a change, become gaps.
+Packages are only loaded when a function changed. Anything it cannot map yet (constants, types, deleted
 lines, non-Go files, files outside the module) is listed as a **gap**.
 
 Gaps carry a `kind` in JSON (`module_file`, `non_go_file`, `embedded_file`, `test_data`,
@@ -40,6 +46,8 @@ relative to the repository root. It never modifies the repository.
 Only the plan goes to standard output; errors go to standard error.
 
 ## Development
+
+Needs Go 1.21 or later, which downloads the Go version named in `go.mod`. The tool can only analyze modules that need the same Go version or an older one.
 
 ```
 gofmt -l . && go vet ./... && go test ./...

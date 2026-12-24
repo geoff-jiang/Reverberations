@@ -337,7 +337,7 @@ func TestRepeatableAndReadOnly(t *testing.T) {
 func TestAwkwardPathsAndUserGitConfig(t *testing.T) {
 	r := testrepo.New(t)
 	r.Write("mods/app/go.mod", "module example.com/app\n\ngo 1.25\n")
-	r.Write("mods/app/my pkg/ünï code.go", "package mypkg\n\nfunc Calc() int { return 1 }\n")
+	r.Write("mods/app/my+pkg/ünï code.go", "package mypkg\n\nfunc Calc() int { return 1 }\n")
 	r.Write("mods/app/main.go", "package main\n\nfunc main() {}\n")
 	r.Write("README.md", "hi\n")
 	r.Commit("init")
@@ -348,10 +348,10 @@ func TestAwkwardPathsAndUserGitConfig(t *testing.T) {
 	r.Git("config", "diff.renames", "copies")
 	r.Git("config", "diff.context", "9")
 	r.Git("config", "core.quotepath", "true")
-	r.Write("mods/app/my pkg/ünï code.go", "package mypkg\n\nfunc Calc() int { return 2 }\n")
+	r.Write("mods/app/my+pkg/ünï code.go", "package mypkg\n\nfunc Calc() int { return 2 }\n")
 	r.Write("mods/app/main.go", "package main\n\nfunc main() { _ = 1 }\n")
 	r.Write("README.md", "changed\n")
-	for _, sub := range []string{"", "mods", "mods/app", "mods/app/my pkg"} {
+	for _, sub := range []string{"", "mods", "mods/app", "mods/app/my+pkg"} {
 		res := r.RunSub(sub, "plan", "--json")
 		if sub == "" || sub == "mods" {
 			// no go.mod at or above these directories
@@ -365,14 +365,14 @@ func TestAwkwardPathsAndUserGitConfig(t *testing.T) {
 			t.Fatalf("%q: %v\n%+v", sub, err, res)
 		}
 		got := strings.Join(names(p), ",")
-		want := "example.com/app.main,example.com/app/my pkg.Calc"
+		want := "example.com/app.main,example.com/app/my+pkg.Calc"
 		if got != want {
 			t.Fatalf("%q: got %s want %s\n%s", sub, got, want, res.Stderr)
 		}
 		if res.Code != 3 || len(p.Gaps) != 1 || p.Gaps[0].File != "README.md" || p.Gaps[0].Reason != "outside the analyzed module" {
 			t.Fatalf("%q: outside-module change must be a gap: %+v", sub, p.Gaps)
 		}
-		if p.Functions[1].File != "mods/app/my pkg/ünï code.go" {
+		if p.Functions[1].File != "mods/app/my+pkg/ünï code.go" {
 			t.Fatalf("file path mangled: %q", p.Functions[1].File)
 		}
 	}

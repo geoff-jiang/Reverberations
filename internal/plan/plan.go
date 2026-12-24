@@ -23,6 +23,7 @@ type Plan struct {
 	Compared         Compared   `json:"compared"`
 	Module           string     `json:"module"`
 	ChangedFunctions []Function `json:"changed_functions"`
+	Affected         []Affected `json:"affected_functions"`
 	Gaps             []Gap      `json:"gaps"`
 	// Recommendations are machine-readable follow-ups, such as the full suite.
 	Recommendations []Recommendation `json:"recommendations"`
@@ -63,6 +64,15 @@ type Function struct {
 	Name     string `json:"name"`
 	File     string `json:"file"` // slash path relative to the repository root
 	Line     int    `json:"line"`
+}
+
+// Affected is a function that reaches a changed function through calls.
+// Path runs from the affected function itself down to the changed function it reaches;
+// every frame has a file and line, and none is a compiler-generated function.
+type Affected struct {
+	Function
+	IsTest bool       `json:"is_test"`
+	Path   []Function `json:"path"`
 }
 
 // Gap is a change the analysis could not map to a function.
@@ -112,6 +122,16 @@ func (p *Plan) Finalize(changedFiles int) {
 		}
 	}
 	p.ChangedFunctions = fns
+	sort.Slice(p.Affected, func(i, j int) bool {
+		a, b := p.Affected[i], p.Affected[j]
+		if a.Package != b.Package {
+			return a.Package < b.Package
+		}
+		if a.File != b.File {
+			return a.File < b.File
+		}
+		return a.Line < b.Line
+	})
 	sort.Slice(p.Gaps, func(i, j int) bool {
 		a, b := p.Gaps[i], p.Gaps[j]
 		if a.File != b.File {
