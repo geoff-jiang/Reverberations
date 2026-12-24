@@ -48,6 +48,7 @@ func Plan(dir string) (*plan.Plan, error) {
 	for _, f := range files {
 		m.file(f)
 	}
+	m.trace()
 	p.Finalize(len(files))
 	return p, nil
 }
