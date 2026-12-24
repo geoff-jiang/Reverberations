@@ -3,9 +3,14 @@ package analyze
 
 import (
 	"bufio"
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"go/build"
+	"go/parser"
+	"go/token"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"strconv"
@@ -44,7 +49,11 @@ func Plan(dir string) (*plan.Plan, error) {
 		Module:        modPath,
 		Compared:      plan.Compared{Base: "HEAD", BaseCommit: strings.TrimSpace(string(sha)), Head: "working tree"},
 	}
-	m := &mapper{g: g, root: root, modRel: modRel, modPath: modPath, plan: p}
+	ctx, err := goBuildContext(filepath.Join(root, filepath.FromSlash(modRel)))
+	if err != nil {
+		return nil, err
+	}
+	m := &mapper{g: g, root: root, modRel: modRel, modPath: modPath, plan: p, ctx: ctx}
 	for _, f := range files {
 		m.file(f)
 	}
@@ -81,56 +90,205 @@ func findModule(root, rel string) (modRel, modPath string, err error) {
 }
 
 type mapper struct {
-	g       git
-	root    string
-	modRel  string
-	modPath string
-	plan    *plan.Plan
+	g          git
+	root       string
+	modRel     string
+	modPath    string
+	plan       *plan.Plan
+	ctx        build.Context
+	embeds     map[string]string // absolute path of an embedded file -> importing package
+	embedsDone bool
+	fullSuite  *plan.Recommendation
 }
 
 func (m *mapper) gap(file string, line int, reason string) {
 	m.plan.Gaps = append(m.plan.Gaps, plan.Gap{File: file, Line: line, Reason: reason})
 }
 
+func (m *mapper) gapKind(kind, file, reason string) {
+	m.plan.Gaps = append(m.plan.Gaps, plan.Gap{File: file, Reason: reason, Kind: kind})
+}
+
+// modFile reports a change to a file that affects how the whole module builds
+// and recommends the full suite, with the exact command and where to run it.
+func (m *mapper) modFile(file, what string) {
+	m.gapKind(plan.KindModuleFile, file, what+" changed; dependencies or the build may differ for every package, run the full test suite")
+	if m.fullSuite == nil {
+		runFrom := m.modRel
+		if runFrom == "" {
+			runFrom = "."
+		}
+		m.plan.Recommendations = append(m.plan.Recommendations, plan.Recommendation{
+			Kind:    "full_suite",
+			Reason:  "module files changed (go.mod, go.sum, go.work or vendor); run the full test suite of module " + m.modPath,
+			Command: "go test ./...",
+			Argv:    []string{"go", "test", "./..."},
+			RunFrom: runFrom,
+		})
+		m.fullSuite = &m.plan.Recommendations[len(m.plan.Recommendations)-1]
+	}
+	m.fullSuite.Files = append(m.fullSuite.Files, file)
+}
+
+// embedded returns the package that embeds abs through //go:embed, using the go
+// command so patterns, build tags and hidden-file rules are resolved exactly.
+func (m *mapper) embedded(abs string) (string, bool) {
+	if !m.embedsDone {
+		m.embedsDone = true
+		m.embeds = map[string]string{}
+		cmd := exec.Command("go", "list", "-e", "-json=ImportPath,Dir,EmbedFiles,TestEmbedFiles,XTestEmbedFiles", "./...")
+		cmd.Dir = filepath.Join(m.root, filepath.FromSlash(m.modRel))
+		if out, err := cmd.Output(); err == nil {
+			dec := json.NewDecoder(bytes.NewReader(out))
+			for {
+				var p struct {
+					ImportPath, Dir                             string
+					EmbedFiles, TestEmbedFiles, XTestEmbedFiles []string
+				}
+				if dec.Decode(&p) != nil {
+					break
+				}
+				for _, l := range [][]string{p.EmbedFiles, p.TestEmbedFiles, p.XTestEmbedFiles} {
+					for _, f := range l {
+						m.embeds[filepath.Join(p.Dir, filepath.FromSlash(f))] = p.ImportPath
+					}
+				}
+			}
+		}
+	}
+	pkg, ok := m.embeds[abs]
+	return pkg, ok
+}
+
+// isWorkFile reports whether p is a go.work or go.work.sum at or above the module directory.
+func (m *mapper) isWorkFile(p string) bool {
+	base := path.Base(p)
+	if base != "go.work" && base != "go.work.sum" {
+		return false
+	}
+	d := path.Dir(p)
+	return d == "." || m.modRel == d || strings.HasPrefix(m.modRel+"/", d+"/")
+}
+
 // file classifies one changed path; anything it cannot map becomes a gap.
 func (m *mapper) file(f changedFile) {
+	if m.isWorkFile(f.path) {
+		m.modFile(f.path, path.Base(f.path))
+		return
+	}
 	rel := f.path
 	if m.modRel != "" {
 		var ok bool
 		if rel, ok = strings.CutPrefix(f.path, m.modRel+"/"); !ok {
-			m.gap(f.path, 0, "outside the analyzed module")
-			return
-		}
-	}
-	for d := path.Dir(rel); d != "."; d = path.Dir(d) {
-		if _, err := os.Stat(filepath.Join(m.root, filepath.FromSlash(m.modRel), filepath.FromSlash(d), "go.mod")); err == nil {
-			m.gap(f.path, 0, "inside a nested module, which is not analyzed")
+			m.outside(f.path)
 			return
 		}
 	}
 	switch {
 	case rel == "go.mod" || rel == "go.sum":
-		m.gap(f.path, 0, rel+" changed; dependencies may differ, consider the full test suite")
+		m.modFile(f.path, rel)
 		return
-	case !strings.HasSuffix(rel, ".go"):
-		m.gap(f.path, 0, "not a Go file")
+	case strings.HasPrefix(rel, "vendor/"):
+		m.modFile(f.path, "vendor directory")
 		return
-	case f.status == 'D':
+	}
+	if !m.outside(f.path) {
+		return
+	}
+	abs := filepath.Join(m.root, filepath.FromSlash(f.path))
+	if !strings.HasSuffix(rel, ".go") {
+		if pkg, ok := m.embedded(abs); ok {
+			m.gapKind(plan.KindEmbeddedFile, f.path, "embedded into package "+pkg+" by //go:embed; it changes the compiled program, run the tests of that package and of packages that import it")
+		} else if dir, ok := testDataOwner(rel); ok {
+			m.gapKind(plan.KindTestData, f.path, "test data file; the tests that read it cannot be traced, run the tests of "+dir+" (go test "+dir+")")
+		} else {
+			m.gapKind(plan.KindNonGoFile, f.path, "not a Go file; the analysis cannot tell which tests depend on it")
+		}
+		return
+	}
+	if f.status == 'D' {
 		m.gap(f.path, 0, "Go file deleted")
 		return
 	}
+	if dir, ok := testDataOwner(rel); ok {
+		m.gapKind(plan.KindTestData, f.path, "Go file under testdata, which the go tool ignores; run the tests of "+dir+" (go test "+dir+")")
+		return
+	}
 	for _, seg := range strings.Split(path.Dir(rel), "/") {
-		if seg == "testdata" || strings.HasPrefix(seg, "_") || (seg != "." && strings.HasPrefix(seg, ".")) {
+		if strings.HasPrefix(seg, "_") || (seg != "." && strings.HasPrefix(seg, ".")) {
 			m.gap(f.path, 0, "in a directory the go tool ignores")
 			return
 		}
 	}
-	abs := filepath.Join(m.root, filepath.FromSlash(f.path))
-	if ok, err := build.Default.MatchFile(filepath.Dir(abs), filepath.Base(abs)); err != nil || !ok {
-		m.gap(f.path, 0, "excluded by the build configuration (or unreadable)")
+	if ok, err := m.ctx.MatchFile(filepath.Dir(abs), filepath.Base(abs)); err != nil || !ok {
+		reason := "cannot be read"
+		if err == nil {
+			reason = excludedReason(m.ctx, abs)
+		}
+		m.gapKind(plan.KindBuildExcluded, f.path, reason)
+		return
+	}
+	if !m.ctx.CgoEnabled && importsC(abs) {
+		m.gapKind(plan.KindBuildExcluded, f.path, "excluded by the active build configuration: requires cgo; CGO_ENABLED=0 (the file imports \"C\")")
 		return
 	}
 	m.goFile(f, rel)
+}
+
+// importsC reports whether the Go file imports "C", which the go command skips when cgo is off.
+func importsC(abs string) bool {
+	f, err := parser.ParseFile(token.NewFileSet(), abs, nil, parser.ImportsOnly)
+	if err != nil {
+		return false
+	}
+	for _, im := range f.Imports {
+		if im.Path.Value == `"C"` {
+			return true
+		}
+	}
+	return false
+}
+
+// outside reports whether p belongs to the analyzed module (true), or records a
+// gap naming the other module, or the absence of one, that it belongs to.
+func (m *mapper) outside(p string) bool {
+	dir := path.Dir(p)
+	if dir == "." {
+		dir = ""
+	}
+	owner, ownerPath, err := findModule(m.root, dir)
+	if err == nil && owner == m.modRel {
+		return true
+	}
+	if err != nil {
+		m.gapKind(plan.KindOutsideModule, p, "outside the analyzed module")
+		return false
+	}
+	where := owner
+	if where == "" {
+		where = "repository root"
+	}
+	kind := "module"
+	if m.modRel == "" || strings.HasPrefix(owner, m.modRel+"/") {
+		kind = "nested module"
+	}
+	m.gapKind(plan.KindOtherModule, p, "belongs to "+kind+" "+ownerPath+" ("+where+"), which was not analyzed; run its tests separately")
+	return false
+}
+
+// testDataOwner returns the package directory (./dir) whose tests own the
+// testdata directory that rel is under.
+func testDataOwner(rel string) (string, bool) {
+	segs := strings.Split(rel, "/")
+	for i, s := range segs[:len(segs)-1] {
+		if s == "testdata" {
+			if i == 0 {
+				return "./", true
+			}
+			return "./" + strings.Join(segs[:i], "/"), true
+		}
+	}
+	return "", false
 }
 
 func (m *mapper) pkgPath(rel, pkgName string) string {

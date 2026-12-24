@@ -102,7 +102,8 @@ func assertSamePlan(t *testing.T, r *testrepo.Repo) jsonPlan {
 		want = append(want, fmt.Sprintf("  %s: %s", loc, g.Reason))
 	}
 	var got []string
-	for _, l := range strings.Split(tres.Stdout, "\n") {
+	listing, _, _ := strings.Cut(tres.Stdout, "\nRecommendations")
+	for _, l := range strings.Split(listing, "\n") {
 		if strings.HasPrefix(l, "  ") {
 			got = append(got, l)
 		}
