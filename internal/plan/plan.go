@@ -25,8 +25,10 @@ type Plan struct {
 	ChangedFunctions []Function `json:"changed_functions"`
 	Affected         []Affected `json:"affected_functions"`
 	// Targeted is the first tier: tests a call path connects to the change.
-	Targeted Tier  `json:"targeted"`
-	Gaps     []Gap `json:"gaps"`
+	Targeted Tier `json:"targeted"`
+	// Broader is the second tier: every test package connected by imports.
+	Broader Broader `json:"broader"`
+	Gaps    []Gap   `json:"gaps"`
 	// Limits are standing limits of any static analysis; unlike Gaps they do not
 	// come from this run and do not affect the exit code.
 	Limits []string `json:"limits"`
@@ -43,6 +45,7 @@ const (
 	KindBuildExcluded = "build_excluded" // Go file not built by the active configuration
 	KindOutsideModule = "outside_module" // not in any Go module
 	KindOtherModule   = "other_module"   // belongs to a module that was not analyzed
+	KindCompileOnly   = "compile_only"   // an Example without an Output comment: go test compiles but never runs it
 )
 
 // StandingLimits are what the call graph cannot see, whatever the diff.
@@ -169,6 +172,9 @@ func (p *Plan) Finalize(changedFiles int) {
 	}
 	if p.Targeted.Reason == "" && len(p.Targeted.Tests) == 0 && changedFiles > 0 {
 		p.Targeted.Reason = "no function changed, so there was nothing to trace to a test"
+	}
+	if len(p.Broader.Packages) == 0 && p.Broader.Reason == "" && changedFiles > 0 {
+		p.Broader.Reason = "no Go package changed, so no import-connected test package was looked up"
 	}
 	switch {
 	case changedFiles == 0:

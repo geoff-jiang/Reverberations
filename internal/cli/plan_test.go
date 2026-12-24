@@ -196,7 +196,8 @@ func TestPureDeletionBesideFunctionEditIsAGap(t *testing.T) {
 	// A line deletion with nothing else changing must be a gap too.
 	r.Git("checkout", "--", "a/a.go")
 	r.Write("a/a.go", strings.Replace(src, "\ty := 2\n", "", 1))
-	if p, res = planJSON(t, r); res.Code != 3 || len(p.Gaps) != 1 || !strings.Contains(p.Gaps[0].Reason, "removed") {
+	// The edit leaves y undefined, so packages are loaded too and add their own gaps.
+	if p, res = planJSON(t, r); res.Code != 3 || !strings.Contains(p.Gaps[0].Reason, "removed") {
 		t.Fatalf("deletion-only: code %d %+v", res.Code, p)
 	}
 }
@@ -241,7 +242,7 @@ func TestOtherChangesAreGaps(t *testing.T) {
 	}
 	reasons := map[string]string{}
 	for _, g := range p.Gaps {
-		reasons[g.File] = g.Reason
+		reasons[g.File] += g.Reason + "; "
 	}
 	for file, frag := range map[string]string{
 		"a/data.txt": "not a Go file", "go.mod": "go.mod changed", "a/gone.go": "deleted",

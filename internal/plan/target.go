@@ -119,6 +119,8 @@ func (p *Plan) Target(modRel string, importedBy map[string][]string) {
 	}()
 	switch {
 	case len(p.Targeted.Tests) > 0:
+	case len(p.ChangedFunctions) == 0:
+		p.Targeted.Reason = "no function changed, so there was nothing to trace to a test"
 	case importedBy == nil:
 		p.Targeted.Reason = "the module could not be loaded, so no test could be traced to the change; see the gaps"
 	case len(p.Affected) == 0:

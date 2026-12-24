@@ -252,8 +252,11 @@ func (m *mapper) goFile(f changedFile, rel string) {
 			for _, s := range fns {
 				touched[*s.fn] = true
 				if s.fn.name == "init" && s.fn.recv == "" {
-					m.gap(f.path, s.declLine, "init function changed; it cannot be mapped to a single function")
+					m.mark(path.Dir(rel), "has a changed init function", strings.HasSuffix(rel, "_test.go"))
 					continue
+				}
+				if s.fn.name == "TestMain" && s.fn.recv == "" && strings.HasSuffix(rel, "_test.go") {
+					m.mark(path.Dir(rel), "has a changed TestMain", true)
 				}
 				m.plan.ChangedFunctions = append(m.plan.ChangedFunctions, plan.Function{
 					Package: s.fn.pkg, Receiver: s.fn.recv, Name: s.fn.name, File: f.path, Line: s.declLine})

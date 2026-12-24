@@ -11,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 
@@ -24,6 +25,8 @@ type loaded struct {
 	pkgs       []*packages.Package
 	inModule   map[string]bool     // package paths (test variants merged, _test kept) in the module
 	importedBy map[string][]string // package -> module packages whose imports reach it, itself included
+	edges      map[string][]string // package -> module packages its non-test files import (sorted)
+	testEdges  map[string][]string // test directory -> module packages its test variants import (sorted)
 }
 
 // basePath drops the " [x.test]" suffix go list gives test variants.
@@ -121,7 +124,7 @@ func brokenGaps(pkgs []*packages.Package, dir, root, modPath string) []plan.Gap 
 			}
 			file, line := where(e.Pos, dir, root, pkg)
 			msg := strings.ReplaceAll(e.Msg, root+string(filepath.Separator), "")
-			gaps = append(gaps, plan.Gap{File: file, Line: line, Reason: fmt.Sprintf("package %s failed to load or type-check, so callers may be missing: %s", pkg, msg)})
+			gaps = append(gaps, plan.Gap{File: file, Line: line, Reason: fmt.Sprintf("package %s failed to load or type-check, so callers and import-connected test packages may be missing: %s", pkg, msg)})
 		}
 	})
 	if len(unusable) > 0 {
@@ -135,7 +138,7 @@ func brokenGaps(pkgs []*packages.Package, dir, root, modPath string) []plan.Gap 
 		if len(shown) > maxNames {
 			shown, more = shown[:maxNames], fmt.Sprintf(" and %d more", len(names)-maxNames)
 		}
-		reason := fmt.Sprintf("%d module package(s) have no usable type information and were skipped, so callers in or through them are missing: %s%s", len(names), strings.Join(shown, ", "), more)
+		reason := fmt.Sprintf("%d module package(s) have no usable type information and were skipped, so callers in or through them, and packages importing them, are missing: %s%s", len(names), strings.Join(shown, ", "), more)
 		if len(gaps) == 0 {
 			reason += ". The loader reported no error for them; check that the Go version and build environment match the module"
 		}
@@ -156,7 +159,7 @@ func load(dir, root, modPath string) (*loaded, []plan.Gap) {
 	if err != nil {
 		return nil, []plan.Gap{{File: "go.mod", Reason: "packages could not be loaded, so callers were not traced: " + goErr(err) + ". If go.mod needs a newer Go than is installed, install it or allow go to download it (GOTOOLCHAIN=auto with network access)"}}
 	}
-	l := &loaded{pkgs: pkgs, inModule: map[string]bool{}}
+	l := &loaded{pkgs: pkgs, inModule: map[string]bool{}, edges: map[string][]string{}, testEdges: map[string][]string{}}
 	gaps := brokenGaps(pkgs, dir, realPath(root), modPath)
 	direct := map[string]map[string]bool{}
 	for _, p := range pkgs {
@@ -170,6 +173,27 @@ func load(dir, root, modPath string) (*loaded, []plan.Gap) {
 		}
 		for _, i := range p.Imports {
 			direct[a][basePath(i.PkgPath)] = true
+		}
+	}
+	// The broader tier needs the real edges: test imports belong to their own
+	// test binary only, so they must not connect the package's importers.
+	for _, p := range pkgs {
+		if p.Module == nil || p.Module.Path != modPath || strings.HasSuffix(p.PkgPath, ".test") && p.Name == "main" {
+			continue
+		}
+		m, key := l.edges, p.PkgPath
+		if d := strings.TrimSuffix(p.PkgPath, "_test"); strings.HasSuffix(p.ID, " ["+d+".test]") {
+			m, key = l.testEdges, d // "p [p.test]" or "p_test [p.test]", not a dependency rebuilt for another test
+		}
+		m[key] = m[key] // creates the key: a directory with tests counts even without imports
+		for _, i := range p.Imports {
+			m[key] = append(m[key], basePath(i.PkgPath))
+		}
+	}
+	for _, m := range []map[string][]string{l.edges, l.testEdges} {
+		for k, v := range m {
+			sort.Strings(v)
+			m[k] = slices.Compact(v)
 		}
 	}
 	rev := map[string]map[string]bool{}
