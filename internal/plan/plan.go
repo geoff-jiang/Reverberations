@@ -48,7 +48,7 @@ const (
 // StandingLimits are what the call graph cannot see, whatever the diff.
 var StandingLimits = []string{
 	"calls through reflection are not followed",
-	"callbacks passed to code outside the module are not followed",
+	"callbacks given to code outside the module are not followed",
 	"//go:linkname and assembly links between functions are not followed",
 	"only the active build configuration (GOOS, GOARCH, tags, cgo) is analyzed",
 }
