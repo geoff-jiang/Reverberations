@@ -232,8 +232,8 @@ func TestCommentsThatCannotChangeBehaviourAreNotGaps(t *testing.T) {
 	r.Write("a/a.go", "// Copyright 2020\n\npackage a\n\nvar V = 1 // note\n")
 	r.Commit("var")
 	r.Write("a/a.go", "// Copyright 2020\n\npackage a\n\nvar V = 2 // note\n")
-	if _, res = full(t, r); res.Code != 3 {
-		t.Fatalf("code change with trailing comment: code %d", res.Code)
+	if _, res = full(t, r); res.Code != 0 || !strings.Contains(res.Stdout, `"name": "V"`) {
+		t.Fatalf("code change with trailing comment must name the variable: code %d\n%s", res.Code, res.Stdout)
 	}
 }
 

@@ -16,6 +16,25 @@ every targeted test with its call path; other affected functions come last. Noth
 root. The JSON adds `affected_functions` (`is_test`, `path`). Packages that fail to load or type-check,
 dependencies included, become gaps; their message says import-connected packages may be missing too.
 
+**Constants, variables, types, struct fields and interface methods.** These are compared one declaration
+at a time between base and head (their tokens, so comments and gofmt alignment do not count; struct tags,
+values and `//go:` directives do), and each changed one is listed in `changed_declarations` (`kind`
+`const`, `var`, `type`, `field` or `method`; fields and methods are named `T.F` and `I.M`). Editing one
+constant in a block names that one; in a group that uses `iota` or repeats the previous value, a constant
+changes when its effective value does, so inserting a line names the constants after it. `changed_functions`
+is unchanged, and the text header counts both. Tracing starts from the functions that refer to the
+declaration (one reverse index of every identifier use in the module, built once) and follows references
+between declarations: a constant defined from another, a type that embeds or holds another, a variable
+initialised from another. A path ends in the changed declaration, shown as a reference rather than a call
+(`TestPay -> Total -> refers to const Rate`); in JSON that frame has `kind`. A changed struct field reaches
+the code that selects it, uses it as a literal key or builds an unkeyed literal, and code that treats a
+value of the type as a whole (conversion, `==`, passed as an interface, so `encoding/json` reads the tags),
+but not every function that merely mentions the type. A changed type reaches every function whose
+expressions have that type, including type switches, conversions and constraints. A declaration that no
+function refers to is not a gap: its package goes to the broader tier with that reason. A removed
+declaration is still a gap. `var _ I = T{}` is a compile-time check and names nothing; a `//go:embed` or
+`//go:linkname` directive that changes keeps its gap beside the changed variable.
+
 **Broader tier** (text: after the targeted commands; JSON: `broader`): every module directory with tests
 (external `p_test` packages count as their directory) whose imports, test imports included, reach a
 changed package, plus each changed package's own tests. Each entry has `package`, `reason` (one shortest,
@@ -25,8 +44,8 @@ also covers tests reached only through callbacks given to code outside the modul
 functions, package-level variable initializers that reach a change (also in another package), and
 `//go:embed` files are covered by their package and every test package importing it; a changed
 `TestMain`, any `_test.go` change, and `testdata` files by that package's own tests only. These are no
-longer gaps (testdata and embedded files keep theirs). A Go change that cannot be mapped, such as a
-constant, still keeps its gap and also brings its package's tier. Test imports belong to their own test
+longer gaps (testdata and embedded files keep theirs). A Go change that cannot be mapped still keeps
+its gap and also brings its package's tier. Test imports belong to their own test
 binary only: they do not connect that package's importers.
 A module package that is unusable for analysis (no type information, so SSA skipped it) is named in a gap
 even when it reports no error itself; each root-cause error is listed once (at most 3 per package),
@@ -43,7 +62,7 @@ path), including an edit inside a `t.Run` closure or an Example's output comment
 output comment is only compiled by `go test`, so it is not targeted: one that is reached is listed with the
 other affected functions, and one that is changed is a `compile_only` gap. A deleted test is never recommended. Suite methods run by reflection
 (testify) are not traced to the method.
-Packages are loaded whenever a Go package is involved in a change (not for non-Go changes only). Anything it cannot map yet (constants, types, deleted
+Packages are loaded whenever a Go package is involved in a change (not for non-Go changes only). Anything it cannot map yet (removed declarations, deleted
 lines, non-Go files, files outside the module) is listed as a **gap**.
 
 Gaps carry a `kind` in JSON (`module_file`, `non_go_file`, `embedded_file`, `test_data`,

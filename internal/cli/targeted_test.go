@@ -190,7 +190,8 @@ func TestNoTargetedTestsAlwaysExplained(t *testing.T) {
 	for name, c := range map[string]struct{ edit, from, to, reason string }{
 		"no callers":      {"a/a.go", "func Lonely() int { return 1 }", "func Lonely() int { return 2 }", "no other function in the module calls the changed function"},
 		"callers no test": {"a/a.go", "func Used() int { return 1 }", "func Used() int { return 2 }", "1 function(s) reach the change through calls, but none of them is a test"},
-		"no function":     {"a/a.go", "const K = 1", "const K = 2", "no function changed"},
+		"no function":     {"a/a.go", "const K = 1", "const K = 1 // note", "no function changed"},
+		"unreferenced":    {"a/a.go", "const K = 1", "const K = 2", "refers to a changed declaration"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := base(t)

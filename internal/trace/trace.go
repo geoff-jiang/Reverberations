@@ -1,7 +1,6 @@
 package trace
 
 import (
-	"go/types"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -39,14 +38,26 @@ type Result struct {
 // Run loads the module in dir (module path modPath, inside the repository at
 // root) and walks callers of seeds backwards through functions of that module.
 // Callers are found at any distance; each function is visited once, so cycles end.
-func Run(dir, root, modPath string, seeds []Seed, marks []Mark) *Result {
+// decls are changed constants, variables, types, fields and interface methods:
+// the functions that refer to them are traced like seeds, and a declaration
+// nothing refers to becomes a mark with the reason.
+func Run(dir, root, modPath string, seeds []Seed, decls []Decl, marks []Mark) *Result {
 	l, gaps := load(dir, root, modPath)
 	res := &Result{Gaps: gaps}
 	if l == nil {
 		return res
 	}
 	res.ImportedBy = l.importedBy
-	if len(seeds) == 0 { // only marks: nothing to trace, the imports are enough
+	var best chains
+	var perRoot map[string]chains
+	if len(decls) > 0 {
+		var unref []Decl
+		best, perRoot, unref = buildRefs(l).reach(decls, relFile(realPath(root)))
+		for _, d := range unref {
+			marks = append(marks, Mark{Package: d.Package, Why: "has a changed " + d.Kind + " " + d.Name + " that no function in the module refers to (or that is not in the loaded program), so no test could be traced to it"})
+		}
+	}
+	if len(seeds) == 0 && len(best) == 0 { // only marks: nothing to trace, the imports are enough
 		res.Broader = l.broader(modPath, marks)
 		return res
 	}
@@ -56,8 +67,8 @@ func Run(dir, root, modPath string, seeds []Seed, marks []Mark) *Result {
 	g := vta.CallGraph(all, cha.CallGraph(prog))
 	var initPkgs []string
 	w := &walker{prog: prog, g: g, l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}, tests: testKinds(l.pkgs, l.inModule)}
-	res.Affected, initPkgs = w.walk(all, seeds)
-	w.preferImported(all, seeds, res.Affected)
+	res.Affected, initPkgs = w.walk(all, seeds, best)
+	w.preferImported(all, seeds, perRoot, res.Affected)
 	w.changedTests(all, seeds, res)
 	for _, p := range initPkgs {
 		marks = append(marks, Mark{Package: p, Why: "has a package-level variable initializer that reaches a changed function"})
@@ -114,16 +125,7 @@ func (w *walker) describe(c *ssa.Function) plan.Function {
 	if strings.HasPrefix(name, "init#") {
 		name = "init"
 	}
-	recv := ""
-	if r := c.Signature.Recv(); r != nil {
-		t := types.Unalias(r.Type())
-		if p, ok := t.(*types.Pointer); ok {
-			recv, t = "*", types.Unalias(p.Elem())
-		}
-		if n, ok := t.(*types.Named); ok {
-			recv += n.Obj().Name()
-		}
-	}
+	recv := recvOf(c.Signature)
 	file := pos.Filename
 	if rel, err := filepath.Rel(w.root, realPath(file)); err == nil {
 		file = filepath.ToSlash(rel)
@@ -181,7 +183,7 @@ func (w *walker) callers(n *ssa.Function) []*ssa.Function {
 // preferImported re-walks from one changed package at a time for tests whose
 // shortest path ends in a package they do not import: a longer path may reach
 // another changed package that they do import, and that one connects them.
-func (w *walker) preferImported(all map[*ssa.Function]bool, seeds []Seed, affected []plan.Affected) {
+func (w *walker) preferImported(all map[*ssa.Function]bool, seeds []Seed, perRoot map[string]chains, affected []plan.Affected) {
 	imported := func(a plan.Affected) bool {
 		return slices.Contains(w.l.importedBy[a.Path[len(a.Path)-1].Package], a.Package)
 	}
@@ -195,12 +197,19 @@ func (w *walker) preferImported(all map[*ssa.Function]bool, seeds []Seed, affect
 	for _, s := range seeds {
 		byPkg[s.Package] = append(byPkg[s.Package], s)
 	}
-	if len(todo) == 0 || len(byPkg) < 2 {
+	pkgs := map[string]bool{}
+	for k := range byPkg {
+		pkgs[k] = true
+	}
+	for k := range perRoot {
+		pkgs[k] = true
+	}
+	if len(todo) == 0 || len(pkgs) < 2 {
 		return
 	}
 	best := map[plan.Function][]plan.Function{}
-	for _, pkg := range slices.Sorted(maps.Keys(byPkg)) {
-		found, _ := w.walk(all, byPkg[pkg])
+	for _, pkg := range slices.Sorted(maps.Keys(pkgs)) {
+		found, _ := w.walk(all, byPkg[pkg], perRoot[pkg])
 		for _, a := range found {
 			if old, ok := best[a.Function]; todo[a.Function] != nil && imported(a) && (!ok || len(a.Path) < len(old)) {
 				best[a.Function] = a.Path
@@ -212,7 +221,10 @@ func (w *walker) preferImported(all map[*ssa.Function]bool, seeds []Seed, affect
 	}
 }
 
-func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed) ([]plan.Affected, []string) {
+// walk traces callers of seeds (changed functions) and of refs: functions that
+// refer to a changed declaration, which are affected themselves and carry the
+// declaration frames to append to their path.
+func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed, refs chains) ([]plan.Affected, []string) {
 	isSeed := map[Seed]bool{}
 	for _, s := range seeds {
 		isSeed[s] = true
@@ -224,6 +236,15 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed) ([]plan.Affected
 		}
 		d := w.fn(c)
 		return isSeed[Seed{d.Package, d.Receiver, d.Name}]
+	}
+	refOf := func(f *ssa.Function) ([]plan.Function, bool) {
+		c := canon(f)
+		if hidden(c) || seedOf(c) {
+			return nil, false
+		}
+		d := w.fn(c)
+		ch, ok := refs[Seed{d.Package, d.Receiver, d.Name}]
+		return ch, ok
 	}
 	// order is by declared function so the result never depends on map or pointer order
 	order := func(fs []*ssa.Function) {
@@ -239,18 +260,22 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed) ([]plan.Affected
 		})
 	}
 	var level []*ssa.Function
+	var found []*ssa.Function
 	for f := range all {
 		if seedOf(f) {
 			level = append(level, f)
+		} else if _, ok := refOf(f); ok {
+			level = append(level, f)
+			found = append(found, f) // refers to the change itself: affected, not only a path
 		}
 	}
 	order(level)
+	order(found)
 	toward := map[*ssa.Function]*ssa.Function{} // next node on the way to a seed
 	visited := map[*ssa.Function]bool{}
 	for _, f := range level {
 		visited[f] = true
 	}
-	var found []*ssa.Function
 	for len(level) > 0 {
 		var next []*ssa.Function
 		for _, n := range level {
@@ -288,12 +313,17 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed) ([]plan.Affected
 		}
 		done[head] = true
 		var path []plan.Function
+		end := f
 		for n := f; n != nil; n = toward[n] {
+			end = n
 			if c := canon(n); !hidden(c) {
 				if fr := w.fn(c); len(path) == 0 || path[len(path)-1] != fr {
 					path = append(path, fr)
 				}
 			}
+		}
+		if ch, ok := refOf(end); ok {
+			path = append(path, ch...)
 		}
 		out = append(out, plan.Affected{Function: head, IsTest: w.kind(head) == runs, Path: path})
 	}

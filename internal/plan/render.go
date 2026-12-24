@@ -11,6 +11,9 @@ func (p *Plan) JSON() ([]byte, error) {
 	if p.ChangedFunctions == nil {
 		p.ChangedFunctions = []Function{}
 	}
+	if p.ChangedDeclarations == nil {
+		p.ChangedDeclarations = []Declaration{}
+	}
 	if p.Affected == nil {
 		p.Affected = []Affected{}
 	}
@@ -44,18 +47,28 @@ func (p *Plan) Text() []byte {
 		head += " (" + p.Compared.HeadCommit + ")"
 	}
 	fmt.Fprintf(&b, "Reverberations plan\nCompared: %s (%s) with %s\nModule: %s\n\n", p.Compared.Base, p.Compared.BaseCommit, head, p.Module)
+	counts := fmt.Sprintf("%d changed function(s)", len(p.ChangedFunctions))
+	if len(p.ChangedDeclarations) > 0 {
+		counts += fmt.Sprintf(", %d changed declaration(s)", len(p.ChangedDeclarations))
+	}
 	switch p.Result {
 	case NoChanges:
 		b.WriteString("Result: no changes between the compared inputs\n")
 	case Complete:
-		fmt.Fprintf(&b, "Result: %d changed function(s), no gaps\n", len(p.ChangedFunctions))
+		fmt.Fprintf(&b, "Result: %s, no gaps\n", counts)
 	default:
-		fmt.Fprintf(&b, "Result: %d changed function(s), %d gap(s); this plan is incomplete\n", len(p.ChangedFunctions), len(p.Gaps))
+		fmt.Fprintf(&b, "Result: %s, %d gap(s); this plan is incomplete\n", counts, len(p.Gaps))
 	}
 	if len(p.ChangedFunctions) > 0 {
 		fmt.Fprintf(&b, "\nChanged functions (%d):\n", len(p.ChangedFunctions))
 		for _, f := range p.ChangedFunctions {
 			fmt.Fprintf(&b, "  %s  %s:%d\n", f.Qualified(), f.File, f.Line)
+		}
+	}
+	if len(p.ChangedDeclarations) > 0 {
+		fmt.Fprintf(&b, "\nChanged declarations (%d):\n", len(p.ChangedDeclarations))
+		for _, d := range p.ChangedDeclarations {
+			fmt.Fprintf(&b, "  %s %s.%s  %s:%d\n", d.Kind, d.Package, d.Name, d.File, d.Line)
 		}
 	}
 	if p.Result != NoChanges {

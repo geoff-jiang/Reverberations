@@ -61,6 +61,10 @@ type jsonPlan struct {
 		Package, Receiver, Name, File string
 		Line                          int
 	} `json:"changed_functions"`
+	Declarations []struct {
+		Kind, Package, Name, File string
+		Line                      int
+	} `json:"changed_declarations"`
 	Gaps []struct {
 		File   string
 		Line   int
@@ -96,6 +100,9 @@ func assertSamePlan(t *testing.T, r *testrepo.Repo) jsonPlan {
 	var want []string
 	for _, f := range p.Functions {
 		want = append(want, fmt.Sprintf("  %s  %s:%d", qualified(f.Package, f.Receiver, f.Name), f.File, f.Line))
+	}
+	for _, d := range p.Declarations {
+		want = append(want, fmt.Sprintf("  %s %s.%s  %s:%d", d.Kind, d.Package, d.Name, d.File, d.Line))
 	}
 	for _, g := range p.Gaps {
 		loc := g.File
@@ -174,11 +181,11 @@ func TestSeveralEditsInOneFileAreIndependent(t *testing.T) {
 	if got := strings.Join(names(p), ","); got != "example.com/shop/a.One,example.com/shop/a.Three" {
 		t.Fatalf("got %s", got)
 	}
-	if len(p.Gaps) != 1 || p.Gaps[0].Line != 3 || p.Result != "gaps" {
-		t.Fatalf("constant edit must be a gap at line 3: %+v", p.Gaps)
+	if len(p.Gaps) != 0 || len(p.Declarations) != 1 || p.Declarations[0].Name != "Rate" || p.Declarations[0].Line != 3 || p.Result != "complete" {
+		t.Fatalf("constant edit must be a changed declaration at line 3, not a gap: %+v", p)
 	}
-	if res := r.Run("plan"); res.Code != 3 {
-		t.Fatalf("exit %d, want 3", res.Code)
+	if res := r.Run("plan"); res.Code != 0 {
+		t.Fatalf("exit %d, want 0", res.Code)
 	}
 }
 

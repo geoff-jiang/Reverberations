@@ -108,7 +108,8 @@ func TestBroaderTierListsEveryImportConnectedTestPackageWithAChain(t *testing.T)
 
 func TestTextShowsTargetedThenBroaderThenGaps(t *testing.T) {
 	r := broaderRepo(t)
-	r.Write("pricing/pricing.go", "package pricing\n\nconst K = 1\n\nfunc Round(x int) int { return x + 1 }\n")
+	r.Write("pricing/pricing.go", "package pricing\n\nfunc Round(x int) int { return x + 1 }\n")
+	r.Write("pricing/notes.txt", "x\n") // a gap
 	text := r.Run("plan").Stdout
 	i, j, k := strings.Index(text, "Targeted tests: 1"), strings.Index(text, "Broader tier"), strings.Index(text, "Gaps (")
 	if i < 0 || j < i || k < j {
@@ -131,7 +132,7 @@ func TestChangedPackagesOwnTestsAndUnmappedGoChangesAreBroader(t *testing.T) {
 	r.Commit("init")
 	r.Write("a/a.go", "package a\n\nconst K = 2\n") // no function changed
 	p, res := broaderOf(t, r)
-	if res.Code != 3 || pkgsOf(p) != "a,b" {
+	if res.Code != 0 || pkgsOf(p) != "a,b" { // the constant is mapped: nothing refers to it, so its package and importers are listed with that reason
 		t.Fatalf("code %d packages %s\n%s", res.Code, pkgsOf(p), res.Stdout)
 	}
 	if e := entry(t, p, "a"); len(e.Chain) != 1 {
