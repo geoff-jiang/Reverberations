@@ -36,11 +36,18 @@ unavailable, one gap says which versions are involved and how to fix it.
 `limits` in JSON (and "Standing limits" in text) lists what static analysis never sees (reflection,
 callbacks through external code, linkname and assembly, other build configurations); it is not a gap and
 does not change the exit code.
+Tests are what `go test` runs, by the go command's own rules: `Test*`, `Fuzz*` (seed corpus) and `Example*`
+with an `// Output:` or `// Unordered output:` comment; benchmarks are never targeted. A call inside a
+`t.Run` closure targets the top-level test. A changed or new test function is targeted itself (a one-frame
+path), including an edit inside a `t.Run` closure or an Example's output comment. An Example without an
+output comment is only compiled by `go test`, so it is not targeted: one that is reached is listed with the
+other affected functions, and one that is changed is a `compile_only` gap. A deleted test is never recommended. Suite methods run by reflection
+(testify) are not traced to the method.
 Packages are loaded whenever a Go package is involved in a change (not for non-Go changes only). Anything it cannot map yet (constants, types, deleted
 lines, non-Go files, files outside the module) is listed as a **gap**.
 
 Gaps carry a `kind` in JSON (`module_file`, `non_go_file`, `embedded_file`, `test_data`,
-`build_excluded`, `other_module`, `outside_module`) and a reason with advice:
+`build_excluded`, `other_module`, `outside_module`, `compile_only`) and a reason with advice:
 
 - Non-Go files are gaps. A file matched by a `//go:embed` pattern (resolved by `go list`) is
   reported as embedded into its package; files under `testdata` name the package whose tests own them.
