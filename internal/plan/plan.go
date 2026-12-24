@@ -43,6 +43,7 @@ const (
 	KindBuildExcluded = "build_excluded" // Go file not built by the active configuration
 	KindOutsideModule = "outside_module" // not in any Go module
 	KindOtherModule   = "other_module"   // belongs to a module that was not analyzed
+	KindCompileOnly   = "compile_only"   // an Example without an Output comment: go test compiles but never runs it
 )
 
 // StandingLimits are what the call graph cannot see, whatever the diff.
