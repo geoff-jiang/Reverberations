@@ -11,6 +11,9 @@ func (p *Plan) JSON() ([]byte, error) {
 	if p.ChangedFunctions == nil {
 		p.ChangedFunctions = []Function{}
 	}
+	if p.Recommendations == nil {
+		p.Recommendations = []Recommendation{}
+	}
 	if p.Gaps == nil {
 		p.Gaps = []Gap{}
 	}
@@ -40,6 +43,16 @@ func (p *Plan) Text() []byte {
 		fmt.Fprintf(&b, "\nGaps (%d):\n", len(p.Gaps))
 		for _, g := range p.Gaps {
 			fmt.Fprintf(&b, "  %s: %s\n", g.Location(), g.Reason)
+		}
+	}
+	if len(p.Recommendations) > 0 {
+		fmt.Fprintf(&b, "\nRecommendations (%d):\n", len(p.Recommendations))
+		for _, r := range p.Recommendations {
+			from := "directory " + r.RunFrom
+			if r.RunFrom == "." {
+				from = "the repository root"
+			}
+			fmt.Fprintf(&b, "  %s\n    run `%s` from %s\n", r.Reason, r.Command, from)
 		}
 	}
 	return b.Bytes()

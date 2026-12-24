@@ -29,6 +29,11 @@ type parsed struct {
 	spans   []span
 	pkgName string
 	imports map[string]string // local name -> import path, blank and dot imports excluded
+	// comments holds the lines that contain only an ordinary comment: one that
+	// cannot affect behaviour (not a directive or cgo preamble).
+	comments map[int]bool
+	// directives holds the lines of tool directives (//go:linkname, //export, ...).
+	directives map[int]bool
 }
 
 func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
@@ -38,7 +43,8 @@ func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
 		return nil, err
 	}
 	pkg := m.pkgPath(rel, f.Name.Name)
-	line := func(p token.Pos) int { return fset.Position(p).Line }
+	// Real positions: a //line directive must not move code away from the diff's lines.
+	line := func(p token.Pos) int { return fset.PositionFor(p, false).Line }
 	ps := &parsed{lines: strings.Split(string(src), "\n"), pkgName: f.Name.Name, imports: map[string]string{}}
 	for _, im := range f.Imports {
 		p, _ := strconv.Unquote(im.Path.Value)
@@ -50,6 +56,29 @@ func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
 			continue // these lines are never benign, so scan reports them
 		}
 		ps.imports[name] = p
+	}
+	ps.comments, ps.directives = map[int]bool{}, map[int]bool{}
+	preamble := map[*ast.CommentGroup]bool{}
+	for _, d := range f.Decls {
+		if g, ok := d.(*ast.GenDecl); ok && importsCDecl(g) {
+			preamble[g.Doc] = true
+		}
+	}
+	for _, g := range f.Comments {
+		for _, c := range g.List {
+			s, e := fset.PositionFor(c.Pos(), false), fset.PositionFor(c.End(), false)
+			wholeLines := strings.TrimSpace(ps.lines[s.Line-1][:s.Column-1]) == "" && strings.TrimSpace(ps.lines[e.Line-1][e.Column-1:]) == ""
+			if directive(c.Text) {
+				for n := s.Line; n <= e.Line; n++ {
+					ps.directives[n] = true
+				}
+			}
+			if wholeLines && !preamble[g] && !directive(c.Text) {
+				for n := s.Line; n <= e.Line; n++ {
+					ps.comments[n] = true
+				}
+			}
+		}
 	}
 	ps.spans = append(ps.spans, span{start: line(f.Package), end: line(f.Name.End()), benign: true})
 	for _, d := range f.Decls {
@@ -65,7 +94,7 @@ func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
 			if d.Doc != nil {
 				start = d.Doc.Pos()
 			}
-			ps.spans = append(ps.spans, span{start: line(start), end: line(d.End()), benign: plainImport(d)})
+			ps.spans = append(ps.spans, span{start: line(start), end: line(d.End()), benign: plainImport(d) && !importsCDecl(d)})
 		}
 	}
 	return ps, nil
@@ -83,6 +112,30 @@ func plainImport(d *ast.GenDecl) bool {
 		}
 	}
 	return true
+}
+
+// importsCDecl reports whether d imports "C"; the comment above it is a cgo preamble.
+func importsCDecl(d *ast.GenDecl) bool {
+	if d.Tok != token.IMPORT {
+		return false
+	}
+	for _, sp := range d.Specs {
+		if sp.(*ast.ImportSpec).Path.Value == `"C"` {
+			return true
+		}
+	}
+	return false
+}
+
+// directive reports whether a comment is read by a tool: build constraints,
+// //go: pragmas (embed, generate, linkname, ...), //line and //export.
+func directive(text string) bool {
+	if body, ok := strings.CutPrefix(text, "/*"); ok {
+		return strings.HasPrefix(body, "line ")
+	}
+	body := strings.TrimPrefix(text, "//")
+	return strings.HasPrefix(body, "go:") || strings.HasPrefix(body, "line ") || strings.HasPrefix(body, "export ") ||
+		strings.HasPrefix(strings.TrimSpace(body), "+build")
 }
 
 var majorVersion = regexp.MustCompile(`^v[0-9]+$`)
@@ -135,8 +188,15 @@ func (ps *parsed) scan(lo, hi int) (fns []span, outside int) {
 				} else {
 					inFunc = true
 					fns = append(fns, s)
+					// A directive in the doc comment changes how the function is built or linked.
+					if ps.directives[n] && n < s.declLine {
+						inOther = true
+					}
 				}
 			}
+		}
+		if ps.comments[n] && !inFunc {
+			continue // an ordinary comment cannot change behaviour
 		}
 		// A blank line only matters inside a declaration, where it may be in a raw string.
 		blank := strings.TrimSpace(ps.lines[n-1]) == ""

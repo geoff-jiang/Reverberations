@@ -2,22 +2,68 @@ package analyze
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strconv"
 	"strings"
 )
 
-type git struct{ dir string }
+type git struct {
+	dir   string
+	index string // private index copy, see withPrivateIndex
+}
 
-// run executes git without ever writing to the repository (no optional locks,
-// no external diff drivers) and with literal pathspecs so odd names are safe.
+// withPrivateIndex returns g reading a temporary copy of the index. git diff
+// refreshes the index file even with --no-optional-locks, and the user's own
+// index must never change. The caller must call cleanup.
+func (g git) withPrivateIndex() (_ git, cleanup func(), err error) {
+	out, err := g.run("rev-parse", "--path-format=absolute", "--git-path", "index")
+	if err != nil {
+		return g, nil, err
+	}
+	src := strings.TrimSuffix(string(out), "\n")
+	dir, err := os.MkdirTemp("", "reverberations-index-")
+	if err != nil {
+		return g, nil, err
+	}
+	cleanup = func() { os.RemoveAll(dir) }
+	g.index = filepath.Join(dir, "index")
+	b, err := os.ReadFile(src)
+	if errors.Is(err, os.ErrNotExist) {
+		return g, cleanup, nil // no index: git treats the missing copy the same way
+	}
+	var st os.FileInfo
+	if err == nil {
+		st, err = os.Stat(src)
+	}
+	if err == nil {
+		err = os.WriteFile(g.index, b, 0o600)
+	}
+	if err == nil {
+		// git compares file times with the index's own time to spot racy edits.
+		err = os.Chtimes(g.index, st.ModTime(), st.ModTime())
+	}
+	if err != nil {
+		cleanup()
+		return g, nil, fmt.Errorf("copying the git index: %w", err)
+	}
+	return g, cleanup, nil
+}
+
+// run executes git without external diff drivers and with literal pathspecs so
+// odd names are safe.
 func (g git) run(args ...string) ([]byte, error) {
 	full := append([]string{"--no-pager", "--no-optional-locks", "--literal-pathspecs"}, args...)
 	cmd := exec.Command("git", full...)
 	cmd.Dir = g.dir
+	if g.index != "" {
+		cmd.Env = append(os.Environ(), "GIT_INDEX_FILE="+g.index)
+	}
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
