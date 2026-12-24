@@ -76,9 +76,8 @@ head side (Go files, module discovery, build configuration, embeds, package load
 snapshot of the head commit, never your checkout; output paths stay relative to the repository root.
 The snapshot is written from the raw committed blobs, not by `git archive` or `checkout`, so
 `export-ignore`, `export-subst`, line-ending conversion and smudge filters (which run configured commands)
-have no effect. Symlinks and executable bits are kept. Submodules and Git LFS files cannot be exported:
-inside the analyzed module they are reported as gaps (the snapshot has an empty place or the LFS pointer
-text). A submodule outside the module directory that the module reaches through `replace` is not detected.
+have no effect. Symlinks and executable bits are kept. Submodules cannot be exported:
+inside the analyzed module they are reported as gaps. Git LFS files stay pointers, which does not affect tracing. A submodule outside the module directory that the module reaches through `replace` is not detected.
 Temporary copies, including the private index copy, are removed on success, failure, SIGINT and SIGTERM
 (exit 130 or 143); a `go` or `git` subprocess already running when SIGTERM arrives is not stopped.
 

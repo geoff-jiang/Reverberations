@@ -84,11 +84,6 @@ func Plan(dir, base string, head *string) (*plan.Plan, error) {
 				m.gap(l, 0, "submodule: its files are not part of the head snapshot, so code that uses them was analyzed without them")
 			}
 		}
-		for _, l := range snap.lfs {
-			if m.inModule(l) {
-				m.gap(l, 0, "Git LFS pointer: the head snapshot holds the pointer, not the file content")
-			}
-		}
 	}
 	for _, f := range files {
 		m.file(f)

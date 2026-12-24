@@ -229,20 +229,18 @@ func TestSnapshotIgnoresGitattributesAndNeverRunsFilters(t *testing.T) {
 	}
 }
 
-func TestSubmodulesAndLFSPointersInTheHeadSnapshotAreGaps(t *testing.T) {
+func TestSubmodulesInTheHeadSnapshotAreGaps(t *testing.T) {
 	r, c1, _ := rvRepo(t)
-	r.Write("assets/big.bin", "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 12345\n")
 	r.Git("add", "-A")
 	r.Git("update-index", "--add", "--cacheinfo", "160000,"+c1+",vendored")
 	r.Git("commit", "-q", "-m", "c3")
 	p, _ := rvJSON(t, r, "--base", "HEAD~1", "--head", "HEAD")
-	var lfs, sub bool
+	var sub bool
 	for _, g := range p.Gaps {
-		lfs = lfs || g.File == "assets/big.bin" && strings.Contains(g.Reason, "LFS")
 		sub = sub || g.File == "vendored" && strings.Contains(g.Reason, "submodule")
 	}
-	if !lfs || !sub {
-		t.Fatalf("lfs %v submodule %v: %+v", lfs, sub, p.Gaps)
+	if !sub {
+		t.Fatalf("%+v", p.Gaps)
 	}
 }
 

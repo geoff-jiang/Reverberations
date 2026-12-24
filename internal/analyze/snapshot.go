@@ -16,7 +16,6 @@ type snapshot struct {
 	dir      string
 	cleanup  func()
 	gitlinks []string // submodule paths: only an empty place in the snapshot
-	lfs      []string // Git LFS pointer files: the pointer text, not the content
 }
 
 // snapshot writes the tree of commit to a new temporary directory. The
@@ -27,10 +26,9 @@ type snapshot struct {
 // conversion, and run user-configured smudge filters (arbitrary commands, and
 // for LFS network downloads), so the analysis could see something other than
 // the committed bytes that `git diff` numbers its lines against. Running
-// configured filters from a read-only analysis is not acceptable; the cost is
-// that LFS files stay pointers, which are reported.
+// configured filters from a read-only analysis is not acceptable. LFS files stay
+// pointers, which is fine: no tracing depends on the content of non-Go files.
 // Symlinks and the executable bit are kept; submodules cannot be exported.
-// Ticket #9 reuses this for the base revision.
 func (g git) snapshot(commit string) (*snapshot, error) {
 	out, err := g.run("ls-tree", "-r", "-z", "--full-tree", commit)
 	if err != nil {
@@ -72,9 +70,6 @@ func (g git) snapshot(commit string) (*snapshot, error) {
 		perm := os.FileMode(0o644)
 		if e.mode == "100755" {
 			perm = 0o755
-		}
-		if len(b) < 1024 && bytes.HasPrefix(b, []byte("version https://git-lfs.github.com/spec/v1")) {
-			s.lfs = append(s.lfs, e.path)
 		}
 		if err := os.WriteFile(dst, b, perm); err != nil {
 			return err
