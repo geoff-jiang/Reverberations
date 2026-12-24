@@ -16,6 +16,8 @@ import (
 type git struct {
 	dir   string
 	index string // private index copy, see withPrivateIndex
+	base  string // commit the changes are measured from
+	head  string // commit they are measured to; "" means the working tree
 }
 
 // withPrivateIndex returns g reading a temporary copy of the index. git diff
@@ -27,11 +29,10 @@ func (g git) withPrivateIndex() (_ git, cleanup func(), err error) {
 		return g, nil, err
 	}
 	src := strings.TrimSuffix(string(out), "\n")
-	dir, err := os.MkdirTemp("", "reverberations-index-")
+	dir, cleanup, err := mkTemp("reverberations-index-")
 	if err != nil {
 		return g, nil, err
 	}
-	cleanup = func() { os.RemoveAll(dir) }
 	g.index = filepath.Join(dir, "index")
 	b, err := os.ReadFile(src)
 	if errors.Is(err, os.ErrNotExist) {
@@ -58,12 +59,7 @@ func (g git) withPrivateIndex() (_ git, cleanup func(), err error) {
 // run executes git without external diff drivers and with literal pathspecs so
 // odd names are safe.
 func (g git) run(args ...string) ([]byte, error) {
-	full := append([]string{"--no-pager", "--no-optional-locks", "--literal-pathspecs"}, args...)
-	cmd := exec.Command("git", full...)
-	cmd.Dir = g.dir
-	if g.index != "" {
-		cmd.Env = append(os.Environ(), "GIT_INDEX_FILE="+g.index)
-	}
+	cmd := g.cmd(args...)
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
@@ -72,7 +68,24 @@ func (g git) run(args ...string) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// changedFile is one path that differs between HEAD and the working tree.
+func (g git) cmd(args ...string) *exec.Cmd {
+	cmd := exec.Command("git", append([]string{"--no-pager", "--no-optional-locks", "--literal-pathspecs"}, args...)...)
+	cmd.Dir = g.dir
+	if g.index != "" {
+		cmd.Env = append(os.Environ(), "GIT_INDEX_FILE="+g.index)
+	}
+	return cmd
+}
+
+// diffArgs are the revisions to diff: base alone compares with the working tree.
+func (g git) diffArgs() []string {
+	if g.head == "" {
+		return []string{g.base}
+	}
+	return []string{g.base, g.head}
+}
+
+// changedFile is one path that differs between base and head.
 type changedFile struct {
 	path      string // slash path relative to the repository root
 	status    byte   // A, M, D, T, ... from git; '?' for untracked
@@ -81,7 +94,7 @@ type changedFile struct {
 
 func (g git) changedFiles() ([]changedFile, error) {
 	var files []changedFile
-	out, err := g.run("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", "--name-status", "-z", "HEAD", "--")
+	out, err := g.run(append([]string{"diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", "--name-status", "-z"}, append(g.diffArgs(), "--")...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -89,13 +102,14 @@ func (g git) changedFiles() ([]changedFile, error) {
 	for i := 0; len(out) > 0 && i+1 < len(toks); i += 2 {
 		files = append(files, changedFile{path: toks[i+1], status: toks[i][0]})
 	}
-	out, err = g.run("ls-files", "-z", "--others", "--exclude-standard")
-	if err != nil {
-		return nil, err
-	}
-	for _, p := range strings.Split(string(out), "\x00") {
-		if p != "" {
-			files = append(files, changedFile{path: p, status: '?', untracked: true})
+	if g.head == "" { // untracked files belong to no commit
+		if out, err = g.run("ls-files", "-z", "--others", "--exclude-standard"); err != nil {
+			return nil, err
+		}
+		for _, p := range strings.Split(string(out), "\x00") {
+			if p != "" {
+				files = append(files, changedFile{path: p, status: '?', untracked: true})
+			}
 		}
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].path < files[j].path })
@@ -109,7 +123,7 @@ var hunkHeader = regexp.MustCompile(`^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@
 // hunks returns the zero-context hunks for one tracked file. Only the "@@"
 // headers are read, so diff.noprefix, mnemonicprefix and color cannot matter.
 func (g git) hunks(path string) ([]hunk, error) {
-	out, err := g.run("diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", "--text", "-U0", "--inter-hunk-context=0", "HEAD", "--", path)
+	out, err := g.run(append([]string{"diff", "--no-ext-diff", "--no-textconv", "--no-renames", "--no-color", "--text", "-U0", "--inter-hunk-context=0"}, append(g.diffArgs(), "--", path)...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -129,4 +143,4 @@ func (g git) hunks(path string) ([]hunk, error) {
 	return hs, nil
 }
 
-func (g git) headBlob(path string) ([]byte, error) { return g.run("cat-file", "blob", "HEAD:"+path) }
+func (g git) baseBlob(path string) ([]byte, error) { return g.run("cat-file", "blob", g.base+":"+path) }

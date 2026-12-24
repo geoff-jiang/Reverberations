@@ -22,12 +22,14 @@ const (
 // Run executes the command in dir. Only the plan goes to stdout.
 func Run(args []string, stdout, stderr io.Writer, dir string) int {
 	if len(args) == 0 || args[0] != "plan" {
-		fmt.Fprintln(stderr, "usage: reverberations plan [--json]")
+		fmt.Fprintln(stderr, "usage: reverberations plan [--base REV [--head REV]] [--json]")
 		return ExitUsage
 	}
 	fs := flag.NewFlagSet("reverberations plan", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	asJSON := fs.Bool("json", false, "render the plan as JSON")
+	base := fs.String("base", "HEAD", "revision to compare from")
+	headFlag := fs.String("head", "", "revision to compare to (default: the working tree); requires --base")
 	if err := fs.Parse(args[1:]); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return ExitOK
@@ -38,7 +40,17 @@ func Run(args []string, stdout, stderr io.Writer, dir string) int {
 		fmt.Fprintf(stderr, "reverberations: unexpected argument %q\n", fs.Arg(0))
 		return ExitUsage
 	}
-	p, err := analyze.Plan(dir)
+	set := map[string]bool{}
+	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
+	var head *string
+	if set["head"] {
+		if !set["base"] {
+			fmt.Fprintln(stderr, "reverberations: --head requires --base")
+			return ExitUsage
+		}
+		head = headFlag
+	}
+	p, err := analyze.Plan(dir, *base, head)
 	if err != nil {
 		fmt.Fprintf(stderr, "reverberations: %v\n", err)
 		return ExitFailure

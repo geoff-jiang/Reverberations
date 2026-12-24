@@ -71,6 +71,7 @@ type Compared struct {
 	Base       string `json:"base"`
 	BaseCommit string `json:"base_commit"`
 	Head       string `json:"head"`
+	HeadCommit string `json:"head_commit,omitempty"` // empty when head is the working tree
 }
 
 // Function identifies an edited function or method by package, receiver and name.
