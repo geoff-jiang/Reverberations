@@ -66,11 +66,11 @@ func useModuleToolchain(dir string) string {
 	if err != nil {
 		return fmt.Sprintf(noToolchain, goErr(err))
 	}
-	lines := strings.Fields(string(out))
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n") // GOROOT may contain spaces
 	if len(lines) != 2 {
 		return "go env did not report GOROOT and GOVERSION, so callers were not traced: " + strings.TrimSpace(string(out))
 	}
-	goroot, selected := lines[0], lines[1]
+	goroot, selected := strings.TrimSpace(lines[0]), strings.TrimSpace(lines[1])
 	// patch releases share a language version, so only a newer major.minor matters
 	if version.IsValid(builtWith) && version.Compare(version.Lang(builtWith), version.Lang(selected)) < 0 {
 		return fmt.Sprintf("this tool was built with %[1]s but the module selects %[2]s (go.mod or GOTOOLCHAIN), whose standard library it cannot type-check, so callers were not traced. Rebuild the tool with %[2]s or newer (for example GOTOOLCHAIN=%[2]s go install ./cmd/reverberations) and run again", builtWith, selected)
