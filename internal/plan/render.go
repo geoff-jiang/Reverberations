@@ -1,0 +1,46 @@
+package plan
+
+import (
+	"bytes"
+	"encoding/json"
+	"fmt"
+)
+
+// JSON renders the plan as indented JSON with a trailing newline.
+func (p *Plan) JSON() ([]byte, error) {
+	if p.ChangedFunctions == nil {
+		p.ChangedFunctions = []Function{}
+	}
+	if p.Gaps == nil {
+		p.Gaps = []Gap{}
+	}
+	b, err := json.MarshalIndent(p, "", "  ")
+	return append(b, '\n'), err
+}
+
+// Text renders the plan for people. It only recommends; it never claims tests ran.
+func (p *Plan) Text() []byte {
+	var b bytes.Buffer
+	fmt.Fprintf(&b, "Reverberations plan\nCompared: %s (%s) with %s\nModule: %s\n\n", p.Compared.Base, p.Compared.BaseCommit, p.Compared.Head, p.Module)
+	switch p.Result {
+	case NoChanges:
+		b.WriteString("Result: no changes between the compared inputs\n")
+	case Complete:
+		fmt.Fprintf(&b, "Result: %d changed function(s), no gaps\n", len(p.ChangedFunctions))
+	default:
+		fmt.Fprintf(&b, "Result: %d changed function(s), %d gap(s); this plan is incomplete\n", len(p.ChangedFunctions), len(p.Gaps))
+	}
+	if len(p.ChangedFunctions) > 0 {
+		fmt.Fprintf(&b, "\nChanged functions (%d):\n", len(p.ChangedFunctions))
+		for _, f := range p.ChangedFunctions {
+			fmt.Fprintf(&b, "  %s  %s:%d\n", f.Qualified(), f.File, f.Line)
+		}
+	}
+	if len(p.Gaps) > 0 {
+		fmt.Fprintf(&b, "\nGaps (%d):\n", len(p.Gaps))
+		for _, g := range p.Gaps {
+			fmt.Fprintf(&b, "  %s: %s\n", g.Location(), g.Reason)
+		}
+	}
+	return b.Bytes()
+}
