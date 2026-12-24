@@ -24,7 +24,9 @@ type Plan struct {
 	Module           string     `json:"module"`
 	ChangedFunctions []Function `json:"changed_functions"`
 	Affected         []Affected `json:"affected_functions"`
-	Gaps             []Gap      `json:"gaps"`
+	// Targeted is the first tier: tests a call path connects to the change.
+	Targeted Tier  `json:"targeted"`
+	Gaps     []Gap `json:"gaps"`
 	// Limits are standing limits of any static analysis; unlike Gaps they do not
 	// come from this run and do not affect the exit code.
 	Limits []string `json:"limits"`
@@ -46,7 +48,7 @@ const (
 // StandingLimits are what the call graph cannot see, whatever the diff.
 var StandingLimits = []string{
 	"calls through reflection are not followed",
-	"callbacks passed to code outside the module are not followed",
+	"callbacks given to code outside the module are not followed",
 	"//go:linkname and assembly links between functions are not followed",
 	"only the active build configuration (GOOS, GOARCH, tags, cgo) is analyzed",
 }
@@ -163,6 +165,9 @@ func (p *Plan) Finalize(changedFiles int) {
 	sort.Slice(p.Recommendations, func(i, j int) bool { return p.Recommendations[i].Kind < p.Recommendations[j].Kind })
 	for _, r := range p.Recommendations {
 		sort.Strings(r.Files)
+	}
+	if p.Targeted.Reason == "" && len(p.Targeted.Tests) == 0 && changedFiles > 0 {
+		p.Targeted.Reason = "no function changed, so there was nothing to trace to a test"
 	}
 	switch {
 	case changedFiles == 0:

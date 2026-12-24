@@ -2,6 +2,7 @@ package trace
 
 import (
 	"go/types"
+	"maps"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -51,6 +52,7 @@ func Run(dir, root, modPath string, seeds []Seed) *Result {
 	var initPkgs []string
 	w := &walker{prog: prog, g: g, l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}}
 	res.Affected, initPkgs = w.walk(all, seeds)
+	w.preferImported(all, seeds, res.Affected)
 	for _, p := range initPkgs {
 		res.Gaps = append(res.Gaps, plan.Gap{File: p, Reason: "a package-level variable initializer of " + p + " reaches a changed function; tests of any package importing it may be affected"})
 	}
@@ -158,6 +160,40 @@ func (w *walker) callers(n *ssa.Function) []*ssa.Function {
 		out = append(out, n.Parent())
 	}
 	return out
+}
+
+// preferImported re-walks from one changed package at a time for tests whose
+// shortest path ends in a package they do not import: a longer path may reach
+// another changed package that they do import, and that one connects them.
+func (w *walker) preferImported(all map[*ssa.Function]bool, seeds []Seed, affected []plan.Affected) {
+	imported := func(a plan.Affected) bool {
+		return slices.Contains(w.l.importedBy[a.Path[len(a.Path)-1].Package], a.Package)
+	}
+	todo := map[plan.Function]*plan.Affected{}
+	for i := range affected {
+		if a := &affected[i]; a.IsTest && !imported(*a) {
+			todo[a.Function] = a
+		}
+	}
+	byPkg := map[string][]Seed{}
+	for _, s := range seeds {
+		byPkg[s.Package] = append(byPkg[s.Package], s)
+	}
+	if len(todo) == 0 || len(byPkg) < 2 {
+		return
+	}
+	best := map[plan.Function][]plan.Function{}
+	for _, pkg := range slices.Sorted(maps.Keys(byPkg)) {
+		found, _ := w.walk(all, byPkg[pkg])
+		for _, a := range found {
+			if old, ok := best[a.Function]; todo[a.Function] != nil && imported(a) && (!ok || len(a.Path) < len(old)) {
+				best[a.Function] = a.Path
+			}
+		}
+	}
+	for f, path := range best {
+		todo[f].Path = path
+	}
 }
 
 func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed) ([]plan.Affected, []string) {
