@@ -1,6 +1,7 @@
 package trace
 
 import (
+	"cmp"
 	"go/ast"
 	"go/token"
 	"maps"
@@ -187,8 +188,11 @@ func newWalker(l *loaded, root string, tests map[testKey]testDecl) (*walker, map
 	prog, _ := ssautil.AllPackages(l.pkgs, ssa.InstantiateGenerics)
 	prog.Build()
 	all := ssautil.AllFunctions(prog)
-	g := vta.CallGraph(all, cha.CallGraph(prog))
-	return &walker{prog: prog, g: g, l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}, tests: tests}, all
+	return &walker{prog: prog, g: callGraph(prog, all), l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}, tests: tests}, all
+}
+
+func callGraph(prog *ssa.Program, all map[*ssa.Function]bool) *callgraph.Graph {
+	return vta.CallGraph(all, cha.CallGraph(prog))
 }
 
 func realPath(p string) string {
@@ -375,6 +379,72 @@ func (w *walker) preferImported(all map[*ssa.Function]bool, seeds []Seed, perRoo
 	}
 }
 
+// ranker orders the nodes of one breadth-first level at a time, so that the
+// result never depends on map or pointer order. A node's key is not unique (a
+// function, its closures and its generic instances share one, and so do the
+// variants of a package built for tests), so no order of single keys is enough.
+// Nodes are ranked by the rank of the next node toward a seed, then by their own
+// key. Nodes that tie have the same keys all the way to a seed, hence print the
+// same path, and it does not matter which of them is taken first.
+//
+// shortcut: shortest counts call-graph nodes, so a call through a closure counts
+// one more than the printed path shows, and a tie between nodes can print more
+// frames than the other choice would. Count printed frames when that matters.
+type ranker struct {
+	w      *walker
+	toward map[*ssa.Function]*ssa.Function
+	rank   map[*ssa.Function]int // shared by ties, increasing from level to level
+	last   int
+}
+
+// order sorts one level, whose next nodes are already ranked, and ranks it.
+func (r *ranker) order(level []*ssa.Function) {
+	// Every key is made first: describing a function resolves symlinks, which
+	// a comparator must not do (it runs many times, and the file system may change).
+	type key struct {
+		next   int // 0 for the nodes the walk starts from
+		hidden bool
+		name   string
+		fn     plan.Function
+	}
+	keys := make(map[*ssa.Function]key, len(level))
+	for _, f := range level {
+		k := key{next: r.rank[r.toward[f]]}
+		if c := canon(f); hidden(c) {
+			k.hidden, k.name = true, c.String()
+		} else {
+			k.fn = r.w.fn(c)
+		}
+		keys[f] = k
+	}
+	compare := func(x, y *ssa.Function) int {
+		a, b := keys[x], keys[y]
+		switch {
+		case a.next != b.next:
+			return cmp.Compare(a.next, b.next)
+		case a.hidden != b.hidden:
+			if a.hidden {
+				return 1
+			}
+			return -1
+		case a.hidden:
+			return strings.Compare(a.name, b.name)
+		case less(a.fn, b.fn):
+			return -1
+		case less(b.fn, a.fn):
+			return 1
+		}
+		return 0
+	}
+	slices.SortFunc(level, compare)
+	for i, f := range level {
+		if i == 0 || compare(level[i-1], f) != 0 {
+			r.last++
+		}
+		r.rank[f] = r.last
+	}
+}
+
 // walk traces callers of seeds (changed functions) and of refs: functions that
 // refer to a changed declaration, which are affected themselves and carry the
 // declaration frames to append to their path.
@@ -404,47 +474,21 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed, refs chains) ([]
 		ch, ok := refs[Seed{d.Package, d.Receiver, d.Name}]
 		return ch, ok
 	}
-	// order is by declared function so the result never depends on map or pointer order
-	order := func(fs []*ssa.Function) {
-		// Every key is made first: describing a function resolves symlinks, which
-		// a comparator must not do (it runs many times, and the file system may change).
-		type key struct {
-			hidden bool
-			name   string
-			fn     plan.Function
-		}
-		keys := make(map[*ssa.Function]key, len(fs))
-		for _, f := range fs {
-			if c := canon(f); hidden(c) {
-				keys[f] = key{hidden: true, name: c.String()}
-			} else {
-				keys[f] = key{fn: w.fn(c)}
-			}
-		}
-		sort.SliceStable(fs, func(i, j int) bool {
-			a, b := keys[fs[i]], keys[fs[j]]
-			switch {
-			case a.hidden != b.hidden:
-				return b.hidden
-			case a.hidden:
-				return a.name < b.name
-			}
-			return less(a.fn, b.fn)
-		})
-	}
 	var level []*ssa.Function
 	var found []*ssa.Function
 	for f := range all {
-		if seedOf(f) {
+		if _, ok := refOf(f); ok || seedOf(f) {
 			level = append(level, f)
-		} else if _, ok := refOf(f); ok {
-			level = append(level, f)
+		}
+	}
+	toward := map[*ssa.Function]*ssa.Function{} // next node on the way to a seed
+	r := ranker{w: w, toward: toward, rank: map[*ssa.Function]int{}}
+	r.order(level)
+	for _, f := range level {
+		if _, ok := refOf(f); ok {
 			found = append(found, f) // refers to the change itself: affected, not only a path
 		}
 	}
-	order(level)
-	order(found)
-	toward := map[*ssa.Function]*ssa.Function{} // next node on the way to a seed
 	visited := map[*ssa.Function]bool{}
 	for _, f := range level {
 		visited[f] = true
@@ -455,18 +499,18 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed, refs chains) ([]
 			if canon(n).Synthetic == initializer {
 				continue // its callers are only the initializers of importing packages
 			}
-			cs := w.callers(n)
-			order(cs)
-			for _, c := range cs {
+			// level is in rank order, so the first n to reach c is its best next node
+			for _, c := range w.callers(n) {
 				if visited[c] || !w.walkable(c) {
 					continue
 				}
 				visited[c] = true
 				toward[c] = n
 				next = append(next, c)
-				found = append(found, c)
 			}
 		}
+		r.order(next)
+		found = append(found, next...)
 		level = next
 	}
 	var out []plan.Affected
