@@ -18,11 +18,11 @@ import (
 // host: it compiles the analyzed module to read its types but never runs it.
 const (
 	// golang:1.26-bookworm, pinned by digest.
-	image      = "golang@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0"
-	dockerCPUs = "4"
-	dockerMem  = "6g"
-	suiteLimit = 15 * time.Minute // docker time limit for one full suite run
-	cliLimit   = 45 * time.Minute
+	defaultImage = "golang@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0"
+	dockerCPUs   = "4"
+	dockerMem    = "6g"
+	suiteLimit   = 15 * time.Minute // docker time limit for one full suite run
+	cliLimit     = 45 * time.Minute
 )
 
 type evaluator struct {
@@ -37,6 +37,11 @@ type evaluator struct {
 	commit string // full hash of the pinned commit
 	info   Environment
 	cliEnv []string
+	ripple string    // the built ripple
+	cur    int       // the breakage being measured
+	nested *[]string // directories of the nested modules, once known
+	anDir  string    // the analyses of this version of the CLI, see analysisDir
+	image  string    // Docker image of this repository's tests
 	uid    string
 	seq    atomic.Int64
 }
@@ -85,7 +90,7 @@ func (e *evaluator) docker(timeout time.Duration, network bool, argv ...string) 
 	} else {
 		args = append(args, "--network", "none", "-e", "GOPROXY=off")
 	}
-	args = append(args, image)
+	args = append(args, e.image)
 	args = append(args, argv...)
 	ctx, cancel := context.WithTimeout(e.ctx, timeout)
 	defer cancel()

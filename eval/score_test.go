@@ -133,6 +133,7 @@ func TestScoreBreakage(t *testing.T) {
 		inconclusive bool
 		status       string
 		want         map[string]ApproachScore
+		failedNames  []string // approaches that must be named as failed (besides those of a failed CLI)
 	}{
 		{
 			name:    "exit 0, no gap",
@@ -171,8 +172,20 @@ func TestScoreBreakage(t *testing.T) {
 				ChangedOnly: {Selected: 4, Share: .4, Missed: []string{}},
 			},
 		},
-		{name: "exit 1 is a failed analysis", plan: Plan{Exit: 1}, failing: failing3, status: "analysis_failed"},
-		{name: "exit 2 is a failed analysis", plan: Plan{Exit: 2}, failing: failing3, status: "analysis_failed"},
+		// the CLI's two approaches have no plan; changed-packages needs none and is still scored
+		{name: "exit 1 is a failed analysis", plan: Plan{Exit: 1}, failing: failing3, status: "analysis_failed",
+			want: map[string]ApproachScore{ChangedOnly: {Selected: 0, Share: 0, Missed: []string{".::T2", "a::T5", "b::T9"}}}},
+		{name: "exit 2 is a failed analysis", plan: Plan{Exit: 2}, failing: failing3, changed: []string{"a"}, status: "analysis_failed",
+			want: map[string]ApproachScore{ChangedOnly: {Selected: 3, Share: .3, Missed: []string{".::T2", "b::T9"}}}},
+		{
+			name: "ripple modes are scored by the tests they select; a failed mode has no selection",
+			plan: Plan{Exit: 0,
+				Ripple: map[string]map[Test]bool{RippleCHA: {tt(".", "T2"): true, tt("a", "T5"): true, tt("b", "NotInSuite"): true}},
+				Failed: map[string]bool{RippleRTA: true}},
+			failing: failing3, changed: []string{"."}, status: "scored",
+			want:        map[string]ApproachScore{RippleCHA: {Selected: 2, Share: .2, Missed: []string{"b::T9"}}},
+			failedNames: []string{RippleRTA},
+		},
 		{name: "suite timed out", plan: Plan{Exit: 0}, failing: failing3, inconclusive: true, status: "inconclusive"},
 	}
 	for _, c := range cases {
@@ -183,6 +196,11 @@ func TestScoreBreakage(t *testing.T) {
 			}
 			if len(c.want) == 0 && len(s.Approaches) != 0 {
 				t.Fatalf("approaches = %v, want none", s.Approaches)
+			}
+			for _, name := range c.failedNames {
+				if _, ok := s.Approaches[name]; ok || !contains(s.Failed, name) {
+					t.Errorf("%s should have no score and be named in Failed %v; approaches %v", name, s.Failed, s.Approaches)
+				}
 			}
 			for name, w := range c.want {
 				got := s.Approaches[name]
@@ -206,16 +224,20 @@ func TestAggregate(t *testing.T) {
 	}
 	want := map[string]ApproachTotals{
 		// failing 3+3; missed 1+2; both breakages miss; plan 1 had no gap, plan 2 had one.
-		Targeted: {Missed: 3, Failing: 6, MissShare: .5, BreakagesWithMiss: 2, SelectedMedian: .1, SelectedMean: .1, HasPlan: true, Unexplained: 1},
-		// missed 1+1; shares .5, .7, .4
-		WithBroader: {Missed: 2, Failing: 6, MissShare: 2.0 / 6, BreakagesWithMiss: 2, SelectedMedian: .5, SelectedMean: (.5 + .7 + .4) / 3, HasPlan: true, Unexplained: 1},
-		// missed 2+2; shares .4, .3, .4; no plan, so nothing is unexplained
-		ChangedOnly: {Missed: 4, Failing: 6, MissShare: 4.0 / 6, BreakagesWithMiss: 2, SelectedMedian: .4, SelectedMean: (.4 + .3 + .4) / 3},
+		Targeted: {Missed: 3, Failing: 6, MissShare: .5, BreakagesWithMiss: 2, Scored: 2, Selections: 3, AnalysisFailed: 1, FailedFailing: 3, SelectedMedian: .1, SelectedMean: .1, HasPlan: true, Unexplained: 1},
+		// missed 1+1; shares .5, .7, .4 (s4 is uncaught: a share, no failing test)
+		WithBroader: {Missed: 2, Failing: 6, MissShare: 2.0 / 6, BreakagesWithMiss: 2, Scored: 2, Selections: 3, AnalysisFailed: 1, FailedFailing: 3, SelectedMedian: .5, SelectedMean: (.5 + .7 + .4) / 3, HasPlan: true, Unexplained: 1},
+		// the failed CLI analysis (s3, "." changed) still counts here: missed 2+2+2 of 9; shares .4, .3, .4, .4; no plan, so nothing is unexplained
+		ChangedOnly: {Missed: 6, Failing: 9, MissShare: 6.0 / 9, BreakagesWithMiss: 3, Scored: 3, Selections: 4, SelectedMedian: .4, SelectedMean: (.4 + .3 + .4 + .4) / 4},
+	}
+	if len(tot.Approaches) != 3 {
+		t.Errorf("approaches that were not run are listed: %+v", tot.Approaches)
 	}
 	for _, a := range tot.Approaches {
 		w := want[a.Name]
 		w.Name = a.Name
 		if a.Missed != w.Missed || a.Failing != w.Failing || a.BreakagesWithMiss != w.BreakagesWithMiss || a.HasPlan != w.HasPlan || a.Unexplained != w.Unexplained ||
+			a.Scored != w.Scored || a.Selections != w.Selections || a.AnalysisFailed != w.AnalysisFailed || a.FailedFailing != w.FailedFailing ||
 			math.Abs(a.MissShare-w.MissShare) > 1e-9 || math.Abs(a.SelectedMedian-w.SelectedMedian) > 1e-9 || math.Abs(a.SelectedMean-w.SelectedMean) > 1e-9 {
 			t.Errorf("%s = %+v, want %+v", a.Name, a, w)
 		}
@@ -258,9 +280,10 @@ func TestStableTests(t *testing.T) {
 }
 
 func TestSavedDeterminismBelongsToItsRun(t *testing.T) {
-	e := &evaluator{work: t.TempDir()}
+	e := &evaluator{anDir: t.TempDir()}
 	smp := &Sampling{Breakages: []Breakage{{ID: 1}}}
-	recs := []Record{{Breakage: Breakage{ID: 1}, PlanSHA256: "aa"}}
+	recs := []Record{{Breakage: Breakage{ID: 1}}}
+	recs[0].PlanSHA256 = "aa"
 	id := runID(smp, recs)
 	if e.loadDeterminism(id) != nil {
 		t.Fatal("found a check that was never saved")

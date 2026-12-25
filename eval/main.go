@@ -31,12 +31,15 @@ import (
 	"time"
 )
 
-type repoSpec struct{ Name, URL, Commit string }
+type repoSpec struct{ Name, URL, Commit, Image string } // Image: Docker image by digest, "" for the default
 
-// shortcut: only chi is known; #13 adds restic and GitHub CLI here, with the
-// root-module subdirectory if it is not the repository root.
+// The three evaluated repositories (SPEC.md, "Evaluation"). Only the root module
+// of each is analyzed; the module is at the repository root in all three.
 var repos = map[string]repoSpec{
-	"chi": {"chi", "https://github.com/go-chi/chi.git", "7a71d40"},
+	"chi":    {"chi", "https://github.com/go-chi/chi.git", "7a71d40", ""},
+	"restic": {"restic", "https://github.com/restic/restic.git", "c1812b9f", ""},
+	// cli's go.mod needs Go 1.27.3, newer than the default image: golang:1.27.3-bookworm, by digest.
+	"cli": {"cli", "https://github.com/cli/cli.git", "0c8853fe5", "golang@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0"},
 }
 
 const baselineRuns = 5
@@ -50,7 +53,19 @@ func run() int {
 	work := flag.String("work", "eval-work", "work directory (checkouts, caches, saved results)")
 	out := flag.String("out", "eval/results", "directory for the results JSON and Markdown")
 	verify := flag.Bool("verify", false, "also sample and plan a second time and compare (determinism)")
+	stages := flag.String("stages", "suite,ripple,plan", "stages to run (comma list): suite = the unchanged-vs-broken test outcome of each breakage, ripple = the ripple selections, plan = the Reverberations plans. Results are written when all three are complete")
+	verifyN := flag.Int("verify-n", 0, "with -verify: plan again only the first N breakages (0 = all)")
+	summary := flag.String("summary", "", "write the combined tables of these repositories (comma list, e.g. chi,restic,cli) from the results in -out to standard output, and exit")
 	flag.Parse()
+	if *summary != "" {
+		text, err := summarize(*out, strings.Split(*summary, ","), *seed)
+		if err != nil {
+			log.Printf("error: %v", err)
+			return 1
+		}
+		fmt.Print(text)
+		return 0
+	}
 	repo, ok := repos[*repoName]
 	if !ok {
 		log.Printf("unknown repo %q", *repoName)
@@ -58,8 +73,13 @@ func run() int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	log.SetFlags(log.Ltime)
-	if err := evaluate(ctx, repo, *seed, *n, *work, *out, *verify); err != nil {
+	log.SetFlags(log.Ldate | log.Ltime)
+	st, err := parseStages(*stages)
+	if err != nil {
+		log.Printf("%v", err)
+		return 2
+	}
+	if err := evaluate(ctx, repo, *seed, *n, *work, *out, *verify, *verifyN, st); err != nil {
 		log.Printf("error: %v", err)
 		return 1
 	}
@@ -115,19 +135,62 @@ type SuiteInfo struct {
 	Reruns   int     `json:"tests_rerun_alone"` // not observed in the full run, then run one by one
 }
 
-// Record is everything about one breakage; it is the saved unit of progress.
-type Record struct {
-	Breakage
-	Analysis    CLIRun        `json:"analysis"`
-	PlanSHA256  string        `json:"plan_sha256"`
-	Plan        *PlanSummary  `json:"plan,omitempty"`
-	Suite       SuiteInfo     `json:"suite"`
-	Failing     []string      `json:"failing_tests"`
-	NotObserved []string      `json:"not_observed_tests"`
-	Score       BreakageScore `json:"score"`
+// SuiteRecord is what the full suite said about one breakage. It does not depend
+// on the CLI, so it stays valid when the CLI changes.
+type SuiteRecord struct {
+	Failing     []string  `json:"failing_tests"`
+	NotObserved []string  `json:"not_observed_tests"`
+	Suite       SuiteInfo `json:"suite"`
 }
 
-func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outDir string, verify bool) error {
+// AnalysisRecord is the CLI's plan for one breakage. It is saved per version of
+// the CLI (see analysisDir).
+type AnalysisRecord struct {
+	Analysis   CLIRun       `json:"analysis"`
+	PlanSHA256 string       `json:"plan_sha256"`
+	Plan       *PlanSummary `json:"plan,omitempty"`
+}
+
+// RippleFile is the saved ripple analysis of one breakage and one method; the
+// selection (tests of the suite its commands run) is kept in the work directory only.
+type RippleFile struct {
+	RippleRun
+	Selected []string `json:"selected,omitempty"`
+}
+
+// Record is everything about one breakage; it is assembled from the saved stages.
+type Record struct {
+	Breakage
+	AnalysisRecord
+	SuiteRecord
+	Ripple map[string]*RippleRun `json:"ripple"`
+	Score  BreakageScore         `json:"score"`
+}
+
+// Stages says which stages of the evaluation run.
+type Stages struct{ Suite, Ripple, Plan bool }
+
+func (s Stages) All() bool { return s.Suite && s.Ripple && s.Plan }
+
+func parseStages(list string) (Stages, error) {
+	var s Stages
+	for _, x := range strings.Split(list, ",") {
+		switch strings.TrimSpace(x) {
+		case "suite":
+			s.Suite = true
+		case "ripple":
+			s.Ripple = true
+		case "plan":
+			s.Plan = true
+		case "":
+		default:
+			return s, fmt.Errorf("unknown stage %q (suite, ripple, plan)", x)
+		}
+	}
+	return s, nil
+}
+
+func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outDir string, verify bool, verifyN int, st Stages) error {
 	e, err := setup(ctx, repo, work)
 	if err != nil {
 		return err
@@ -137,12 +200,12 @@ func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outD
 			log.Printf("restoring the checkout: %v", err)
 		}
 	}()
-	meta := Meta{repo.Name, e.commit, seed, n, image}
+	meta := Meta{repo.Name, e.commit, seed, n, e.image}
 	var old Meta
-	if readJSON(filepath.Join(work, "meta.json"), &old) == nil && old != meta {
-		return fmt.Errorf("%s holds another run (%+v); use another -work", work, old)
+	if readJSON(filepath.Join(e.work, "meta.json"), &old) == nil && old != meta {
+		return fmt.Errorf("%s holds another run (%+v); use another -work", e.work, old)
 	}
-	if err := writeJSON(filepath.Join(work, "meta.json"), meta); err != nil {
+	if err := writeJSON(filepath.Join(e.work, "meta.json"), meta); err != nil {
 		return err
 	}
 
@@ -161,17 +224,22 @@ func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outD
 	if err != nil {
 		return err
 	}
-	var recs []Record
 	for _, b := range smp.Breakages {
-		rec, err := e.measure(b, base.Universe)
-		if err != nil {
+		if err := e.measure(b, base.Universe, st); err != nil {
 			return err
 		}
-		recs = append(recs, rec)
+	}
+	if !st.All() {
+		log.Printf("stages %+v done; results are written when all stages are complete", st)
+		return nil
+	}
+	recs, err := e.assemble(smp, base.Universe)
+	if err != nil {
+		return err
 	}
 	var det *Determinism
 	if verify {
-		if det, err = e.determinism(n, seed, smp, recs); err != nil {
+		if det, err = e.determinism(n, seed, verifyN, smp, recs); err != nil {
 			return err
 		}
 	} else {
@@ -193,7 +261,7 @@ func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outD
 }
 
 // setup prepares the work directory: the checkout at the pinned commit, the
-// built CLI and the cache directories.
+// built CLI and ripple, and the cache directories.
 func setup(ctx context.Context, repo repoSpec, work string) (*evaluator, error) {
 	work, err := filepath.Abs(work)
 	if err != nil {
@@ -205,10 +273,15 @@ func setup(ctx context.Context, repo repoSpec, work string) (*evaluator, error) 
 	}
 	w := filepath.Join(work, repo.Name)
 	e := &evaluator{ctx: ctx, repo: repo, work: w, src: filepath.Join(w, "src"), rv: filepath.Join(w, "reverberations"),
-		cache: filepath.Join(w, "gocache"), mod: filepath.Join(w, "gomod"), uid: u.Uid + ":" + u.Gid,
-		// The machine is shared: the CLI and the go commands it starts use at most 8 CPUs.
-		cliEnv: []string{"GOMAXPROCS=8"}}
-	for _, d := range []string{e.cache, e.mod, filepath.Join(w, "results"), filepath.Join(w, "plans")} {
+		cache: filepath.Join(w, "gocache"), mod: filepath.Join(w, "gomod"), uid: u.Uid + ":" + u.Gid, image: defaultImage}
+	if repo.Image != "" {
+		e.image = repo.Image
+	}
+	// The machine is shared: the CLI, ripple and the go commands they start use at
+	// most 8 CPUs. They run on the host without network, on the module cache the
+	// container filled, with the go command's own configuration files ignored.
+	e.cliEnv = []string{"GOMAXPROCS=8", "GOMODCACHE=" + e.mod, "GOPROXY=off", "GOTOOLCHAIN=local", "GOENV=off", "GOFLAGS="}
+	for _, d := range []string{e.cache, e.mod, filepath.Join(w, "suites"), filepath.Join(w, "ripple")} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return nil, err
 		}
@@ -245,30 +318,49 @@ func setup(ctx context.Context, repo repoSpec, work string) (*evaluator, error) 
 	if _, err := e.sh(".", "go", "build", "-o", e.rv, "./cmd/reverberations"); err != nil {
 		return nil, err
 	}
-	if _, err := e.sh(".", "docker", "image", "inspect", image); err != nil {
-		log.Printf("pulling %s", image)
-		if _, err := e.sh(".", "docker", "pull", "-q", image); err != nil {
+	if err := e.setupRipple(filepath.Dir(w)); err != nil {
+		return nil, err
+	}
+	if _, err := e.sh(".", "docker", "image", "inspect", e.image); err != nil {
+		log.Printf("pulling %s", e.image)
+		if _, err := e.sh(".", "docker", "pull", "-q", e.image); err != nil {
 			return nil, err
 		}
 	}
-	// The environment is recorded when the work directory starts, so a resumed or
-	// regenerated report keeps the provenance of the runs it holds. The CLI must
-	// not have changed since.
+	return e, nil
+}
+
+// analysisDir holds the CLI's plans. It is named after the source of the CLI
+// (cmd/, internal/ and go.mod as git trees), so a changed CLI starts a new
+// directory and the plans of another version are never mixed in. The suite
+// outcomes and ripple's selections do not depend on the CLI and are kept.
+func (e *evaluator) analysisDir() (string, error) {
+	if e.anDir != "" {
+		return e.anDir, nil
+	}
 	cur, err := e.environment()
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	e.info = cur
+	sum := sha256.Sum256([]byte(cur.ToolSource))
+	d := filepath.Join(e.work, "analyses", hex.EncodeToString(sum[:])[:12])
+	e.anDir = d
+	if err := os.MkdirAll(filepath.Join(d, "plans"), 0o755); err != nil {
+		return "", err
+	}
+	// The environment is recorded when the directory starts, so a resumed or
+	// regenerated report keeps the provenance of the runs it holds.
+	p := filepath.Join(d, "environment.json")
 	var saved Environment
-	if p := filepath.Join(w, "environment.json"); readJSON(p, &saved) == nil {
-		if saved.ToolSource != cur.ToolSource {
-			return nil, fmt.Errorf("the CLI changed since %s was started (source %s, now %s); use another -work", work, saved.ToolSource, cur.ToolSource)
-		}
+	if readJSON(p, &saved) == nil {
 		e.info = saved
-	} else if err := writeJSON(p, cur); err != nil {
-		return nil, err
+	} else {
+		e.info = cur
+		if err := writeJSON(p, cur); err != nil {
+			return "", err
+		}
 	}
-	return e, nil
+	return d, nil
 }
 
 // Environment records what produced the results.
@@ -282,6 +374,8 @@ type Environment struct {
 	DockerGo      string   `json:"go_version_docker"`
 	DockerLimits  string   `json:"docker_limits"`
 	CLIEnv        []string `json:"cli_env"`
+	RippleCommit  string   `json:"ripple_commit"`
+	RippleFlags   string   `json:"ripple_flags"`
 }
 
 func (e *evaluator) environment() (Environment, error) {
@@ -303,8 +397,8 @@ func (e *evaluator) environment() (Environment, error) {
 	env.ToolDirty = strings.TrimSpace(d) != ""
 	g, _ := e.sh(".", "go", "version")
 	env.ToolGo = strings.TrimSpace(g)
-	id, _ := e.sh(".", "docker", "image", "inspect", "--format", "{{.Id}}", image)
-	env.DockerImage, env.DockerImageID = image, strings.TrimSpace(id)
+	id, _ := e.sh(".", "docker", "image", "inspect", "--format", "{{.Id}}", e.image)
+	env.DockerImage, env.DockerImageID = e.image, strings.TrimSpace(id)
 	r, err := e.docker(2*time.Minute, false, "go", "version")
 	if err != nil {
 		return env, err
@@ -312,6 +406,12 @@ func (e *evaluator) environment() (Environment, error) {
 	env.DockerGo = strings.TrimSpace(string(r.Stdout))
 	env.DockerLimits = fmt.Sprintf("--network none, user %s, --cpus %s, --memory %s, read-only root, source mounted read-only", e.uid, dockerCPUs, dockerMem)
 	env.CLIEnv = e.cliEnv
+	env.RippleCommit = rippleCommit
+	var modes []string
+	for _, m := range rippleModes {
+		modes = append(modes, fmt.Sprintf("%s: ripple -json -method %s -depth %s", m.Approach, m.Method, rippleDepth))
+	}
+	env.RippleFlags = strings.Join(modes, "; ")
 	return env, nil
 }
 
@@ -420,27 +520,93 @@ func (e *evaluator) drawSample(n int, seed uint64, s *Sampling) error {
 	return nil
 }
 
-// measure applies one breakage, plans it, runs the suite and scores it. A
-// finished breakage is saved and never run again.
-func (e *evaluator) measure(b Breakage, universe []Test) (Record, error) {
-	p := filepath.Join(e.work, "results", fmt.Sprintf("%03d.json", b.ID))
-	var rec Record
-	if readJSON(p, &rec) == nil {
-		return rec, nil
+// measure applies one breakage and runs the stages that are asked for and not
+// yet saved: ripple, the CLI's plan, and the full suite. A finished stage is saved
+// and never run again.
+func (e *evaluator) measure(b Breakage, universe []Test, st Stages) error {
+	dir, err := e.analysisDir()
+	if err != nil {
+		return err
+	}
+	suiteP := filepath.Join(e.work, "suites", fmt.Sprintf("%03d.json", b.ID))
+	analysisP := filepath.Join(dir, fmt.Sprintf("%03d.json", b.ID))
+	ripP := func(mode string) string {
+		return filepath.Join(e.work, "ripple", fmt.Sprintf("%s-%03d.json", mode, b.ID))
+	}
+	missing := func(p string) bool { _, err := os.Stat(p); return err != nil }
+	var modes []string
+	if st.Ripple {
+		for _, m := range rippleModes {
+			if missing(ripP(m.Approach)) {
+				modes = append(modes, m.Approach)
+			}
+		}
+	}
+	doPlan := st.Plan && missing(analysisP)
+	doSuite := st.Suite && missing(suiteP)
+	if len(modes) == 0 && !doPlan && !doSuite {
+		return nil
 	}
 	if err := e.restore(); err != nil {
-		return rec, err
+		return err
 	}
 	defer e.restore()
 	log.Printf("breakage %d: %s %s:%d", b.ID, b.Operator, b.File, b.Line)
+	e.cur = b.ID
 	if _, err := e.apply(b.Candidate); err != nil {
-		return rec, err
+		return err
 	}
-	rec.Breakage = b
-	plan, err := e.plan(&rec, "plans")
-	if err != nil {
-		return rec, err
+	for _, m := range rippleModes {
+		if !contains(modes, m.Approach) {
+			continue
+		}
+		r, sel, err := e.runRipple(m.Method, universe)
+		if err != nil {
+			return err
+		}
+		f := RippleFile{RippleRun: r, Selected: names(sortedTests(sel))}
+		f.Stdout = nil
+		log.Printf("  %s: exit %d, %.1fs %dMB, %d tests selected, failure %q", m.Approach, r.Exit, float64(r.WallMS)/1000, r.MaxRSSMB, len(sel), r.Failure)
+		if err := writeJSON(ripP(m.Approach), f); err != nil {
+			return err
+		}
 	}
+	if doPlan {
+		rec := AnalysisRecord{}
+		id := b.ID
+		if _, err := e.plan(&rec, id, dir); err != nil {
+			return err
+		}
+		log.Printf("  cli: exit %d, %.1fs %dMB", rec.Analysis.Exit, float64(rec.Analysis.WallMS)/1000, rec.Analysis.MaxRSSMB)
+		if err := writeJSON(analysisP, rec); err != nil {
+			return err
+		}
+	}
+	if doSuite {
+		rec, err := e.runSuite(universe)
+		if err != nil {
+			return err
+		}
+		log.Printf("  suite: %d failing, %d not observed, %.0fs", len(rec.Failing), len(rec.NotObserved), rec.Suite.Seconds)
+		if err := writeJSON(suiteP, rec); err != nil {
+			return err
+		}
+	}
+	return e.restore()
+}
+
+func sortedTests(m map[Test]bool) []Test {
+	var ts []Test
+	for t := range m {
+		ts = append(ts, t)
+	}
+	sortTests(ts)
+	return ts
+}
+
+// runSuite runs the whole suite on the working tree and says which tests fail.
+func (e *evaluator) runSuite(universe []Test) (SuiteRecord, error) {
+	var rec SuiteRecord
 	start := time.Now()
 	r, err := e.goTest(suiteLimit, "-json", "-timeout=10m")
 	if err != nil {
@@ -481,12 +647,72 @@ func (e *evaluator) measure(b Breakage, universe []Test) (Record, error) {
 	}
 	rec.Suite.Seconds = time.Since(start).Seconds()
 	rec.Failing, rec.NotObserved = names(failing), names(unobserved)
-	rec.Score = ScoreBreakage(plan, universe, failing, unobserved, []string{dirOf(b.File)}, r.TimedOut)
-	if err := e.restore(); err != nil {
-		return rec, err
+	return rec, nil
+}
+
+// assemble loads every saved stage and scores each breakage. Everything but
+// the scoring comes from disk, so a changed CLI only needs new plans.
+func (e *evaluator) assemble(smp *Sampling, universe []Test) ([]Record, error) {
+	dir, err := e.analysisDir()
+	if err != nil {
+		return nil, err
 	}
-	log.Printf("  exit %d, %d failing, %d not observed, status %s, cli %.1fs %dMB", rec.Analysis.Exit, len(failing), len(unobserved), rec.Score.Status, float64(rec.Analysis.WallMS)/1000, rec.Analysis.MaxRSSMB)
-	return rec, writeJSON(p, rec)
+	var recs []Record
+	for _, b := range smp.Breakages {
+		rec := Record{Breakage: b, Ripple: map[string]*RippleRun{}}
+		if err := readJSON(filepath.Join(dir, fmt.Sprintf("%03d.json", b.ID)), &rec.AnalysisRecord); err != nil {
+			return nil, fmt.Errorf("breakage %d: no plan for this CLI: %v", b.ID, err)
+		}
+		if err := readJSON(filepath.Join(e.work, "suites", fmt.Sprintf("%03d.json", b.ID)), &rec.SuiteRecord); err != nil {
+			return nil, fmt.Errorf("breakage %d: no suite outcome: %v", b.ID, err)
+		}
+		plan := Plan{Exit: rec.Analysis.Exit}
+		if rec.Analysis.Exit == 0 || rec.Analysis.Exit == 3 {
+			raw, err := os.ReadFile(filepath.Join(dir, "plans", fmt.Sprintf("%03d.json", b.ID)))
+			if err != nil {
+				return nil, err
+			}
+			var pj planJSON
+			if err := json.Unmarshal(raw, &pj); err != nil {
+				return nil, err
+			}
+			plan, _ = pj.toPlan(rec.Analysis.Exit)
+		}
+		plan.Ripple, plan.Failed = map[string]map[Test]bool{}, map[string]bool{}
+		for _, m := range rippleModes {
+			var f RippleFile
+			if err := readJSON(filepath.Join(e.work, "ripple", fmt.Sprintf("%s-%03d.json", m.Approach, b.ID)), &f); err != nil {
+				return nil, fmt.Errorf("breakage %d: no %s analysis: %v", b.ID, m.Approach, err)
+			}
+			rr := f.RippleRun
+			rec.Ripple[m.Approach] = &rr
+			if f.Failure != "" {
+				plan.Failed[m.Approach] = true
+				continue
+			}
+			sel := map[Test]bool{}
+			for _, x := range f.Selected {
+				sel[parseTest(x)] = true
+			}
+			plan.Ripple[m.Approach] = sel
+		}
+		rec.Score = ScoreBreakage(plan, universe, parseTests(rec.Failing), parseTests(rec.NotObserved), []string{dirOf(b.File)}, rec.Suite.TimedOut)
+		recs = append(recs, rec)
+	}
+	return recs, nil
+}
+
+func parseTest(s string) Test {
+	d, n, _ := strings.Cut(s, "::")
+	return Test{d, n}
+}
+
+func parseTests(ss []string) []Test {
+	var ts []Test
+	for _, s := range ss {
+		ts = append(ts, parseTest(s))
+	}
+	return ts
 }
 
 func names(ts []Test) []string {
@@ -499,22 +725,19 @@ func names(ts []Test) []string {
 
 func dirOf(file string) string { return path.Dir(file) }
 
-// plan runs the CLI on the working tree and fills the analysis fields of rec.
-func (e *evaluator) plan(rec *Record, dir string) (Plan, error) {
+// plan runs the CLI on the working tree, saves the plan under dir/plans and
+// fills rec.
+func (e *evaluator) plan(rec *AnalysisRecord, id int, dir string) (Plan, error) {
 	r, err := e.runCLI()
 	if err != nil {
 		return Plan{}, err
 	}
-	sum := sha256.Sum256(r.Stdout)
-	rec.Analysis, rec.PlanSHA256 = r, hex.EncodeToString(sum[:])
+	rec.Analysis, rec.PlanSHA256 = r, planHash(r.Stdout)
 	rec.Analysis.Stdout = nil
 	if r.Exit != 0 && r.Exit != 3 {
 		return Plan{Exit: r.Exit}, nil
 	}
-	if err := os.MkdirAll(filepath.Join(e.work, dir), 0o755); err != nil {
-		return Plan{}, err
-	}
-	if err := os.WriteFile(filepath.Join(e.work, dir, fmt.Sprintf("%03d.json", rec.ID)), r.Stdout, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "plans", fmt.Sprintf("%03d.json", id)), r.Stdout, 0o644); err != nil {
 		return Plan{}, err
 	}
 	var pj planJSON
@@ -524,6 +747,21 @@ func (e *evaluator) plan(rec *Record, dir string) (Plan, error) {
 	p, sum2 := pj.toPlan(r.Exit)
 	rec.Plan = &sum2
 	return p, nil
+}
+
+// planHash identifies a plan. The plan carries its own analysis time
+// (`analysis_ms`, top level), which differs from run to run; that one field is
+// left out, so two plans that are the same hash the same.
+func planHash(stdout []byte) string {
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal(stdout, &doc); err != nil {
+		sum := sha256.Sum256(stdout) // not JSON: hash it as it is
+		return hex.EncodeToString(sum[:])
+	}
+	delete(doc, "analysis_ms")
+	b, _ := json.Marshal(doc) // keys sorted, so the same plan gives the same bytes
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
 }
 
 // planJSON is the part of `reverberations plan --json` the evaluator reads.
@@ -622,9 +860,11 @@ func removed(b bool) string {
 // Determinism is the outcome of -verify.
 type Determinism struct {
 	Checked            bool     `json:"checked"`
+	SamplingChecked    bool     `json:"sampling_checked"` // false with -verify-n: sampling needs a compile check in Docker per candidate
 	SamplingIdentical  bool     `json:"sampling_identical"`
 	PlansChecked       int      `json:"plans_checked"`
-	PlansIdentical     int      `json:"plans_byte_identical"`
+	PlansTotal         int      `json:"plans_total"` // plans of the run; more than PlansChecked when -verify-n limited the check
+	PlansIdentical     int      `json:"plans_identical"`
 	Mismatches         []string `json:"mismatches,omitempty"`
 	SamplingAttemptsOK bool     `json:"sampling_statistics_identical"`
 	RunID              string   `json:"run_id"` // the breakages and plans that were checked; see runID
@@ -642,8 +882,9 @@ func runID(smp *Sampling, recs []Record) string {
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// detPath is where both the writer and the reader of the check look.
-func (e *evaluator) detPath() string { return filepath.Join(e.work, "determinism.json") }
+// detPath is where both the writer and the reader of the check look: with the
+// plans it is about, so another version of the CLI never inherits it.
+func (e *evaluator) detPath() string { return filepath.Join(e.anDir, "determinism.json") }
 
 // loadDeterminism returns the saved check if it was made for this run, else nil.
 func (e *evaluator) loadDeterminism(id string) *Determinism {
@@ -654,18 +895,28 @@ func (e *evaluator) loadDeterminism(id string) *Determinism {
 	return &d
 }
 
-// determinism samples a second time and plans every breakage a second time. The
-// plan JSON carries no time or memory, so the plans must be equal byte for byte.
-func (e *evaluator) determinism(n int, seed uint64, first *Sampling, recs []Record) (*Determinism, error) {
-	d := &Determinism{Checked: true, RunID: runID(first, recs)}
-	var again Sampling
-	if err := e.drawSample(n, seed, &again); err != nil {
-		return nil, err
+// determinism plans the first verifyN breakages (all when 0) a second time, and
+// samples a second time unless verifyN limits the check. The plan hash leaves out
+// the plan's own analysis time, so the plans must be the same.
+func (e *evaluator) determinism(n int, seed uint64, verifyN int, first *Sampling, recs []Record) (*Determinism, error) {
+	d := &Determinism{Checked: true, RunID: runID(first, recs), PlansTotal: len(recs)}
+	if verifyN == 0 {
+		var again Sampling
+		if err := e.drawSample(n, seed, &again); err != nil {
+			return nil, err
+		}
+		d.SamplingChecked = true
+		d.SamplingIdentical = reflect.DeepEqual(first.Breakages, again.Breakages)
+		d.SamplingAttemptsOK = reflect.DeepEqual(first.Categories, again.Categories)
+		if !d.SamplingIdentical {
+			d.Mismatches = append(d.Mismatches, "the second sampling chose other breakages")
+		}
+	} else if verifyN < len(recs) {
+		recs = recs[:verifyN]
 	}
-	d.SamplingIdentical = reflect.DeepEqual(first.Breakages, again.Breakages)
-	d.SamplingAttemptsOK = reflect.DeepEqual(first.Categories, again.Categories)
-	if !d.SamplingIdentical {
-		d.Mismatches = append(d.Mismatches, "the second sampling chose other breakages")
+	vdir := filepath.Join(e.anDir, "verify")
+	if err := os.MkdirAll(filepath.Join(vdir, "plans"), 0o755); err != nil {
+		return nil, err
 	}
 	for _, rec := range recs {
 		if err := e.restore(); err != nil {
@@ -674,9 +925,8 @@ func (e *evaluator) determinism(n int, seed uint64, first *Sampling, recs []Reco
 		if _, err := e.apply(rec.Candidate); err != nil {
 			return nil, err
 		}
-		var again Record
-		again.ID = rec.ID
-		_, err := e.plan(&again, "plans-verify")
+		var again AnalysisRecord
+		_, err := e.plan(&again, rec.ID, vdir)
 		if rerr := e.restore(); err == nil {
 			err = rerr
 		}

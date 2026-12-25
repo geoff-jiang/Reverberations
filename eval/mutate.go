@@ -514,16 +514,15 @@ func (m *miner) typeSpec(ts *ast.TypeSpec) {
 func (m *miner) structType(tn string, st *ast.StructType) {
 	var prev *ast.Field
 	for _, f := range st.Fields.List {
+		if len(f.Names) == 0 {
+			m.embedded(tn, f)
+		}
+		if f.Tag != nil {
+			m.tag(tn, f)
+		}
 		if len(f.Names) == 1 {
 			fname := tn + "." + f.Names[0].Name
-			switch {
-			case f.Tag != nil:
-				if v := f.Tag.Value; strings.HasPrefix(v, "`") && strings.Count(v, `"`) >= 2 {
-					i := strings.Index(v[1:], `"`) + 1
-					j := strings.Index(v[i+1:], `"`) + i + 1
-					m.add(CatType, "struct-tag", f.Tag.Pos(), m.off(f.Tag.Pos())+j, m.off(f.Tag.Pos())+j, "_x", "the tag of "+fname+" changes its first value")
-				}
-			case f.Names[0].IsExported():
+			if f.Tag == nil && f.Names[0].IsExported() {
 				m.add(CatType, "struct-tag", f.Type.End(), m.off(f.End()), m.off(f.End()), " `json:\"-\"`", "field "+fname+" gets the tag json:\"-\"")
 			}
 			if id, ok := f.Type.(*ast.Ident); ok {
@@ -543,6 +542,104 @@ func (m *miner) structType(tn string, st *ast.StructType) {
 			}
 		}
 		prev = f
+	}
+}
+
+// embedded drops an embedded field: its promoted fields and methods are gone,
+// which still compiles when nothing names them statically (an interface checked
+// at run time, a field read through reflection or encoding).
+func (m *miner) embedded(tn string, f *ast.Field) {
+	a, b := m.lineSpan(m.off(f.Pos()), m.off(f.End()))
+	m.add(CatType, "embedded-drop", f.Pos(), a, b, "", fmt.Sprintf("the embedded field %s of %s is removed", oneLine(m.text(f.Type.Pos(), f.Type.End())), tn))
+}
+
+// tagKeys are the struct tag keys that name a field in an encoding.
+var tagKeys = map[string]bool{"json": true, "yaml": true, "toml": true, "mapstructure": true}
+
+// tagValue is one key:"value" pair of a raw (backquoted) struct tag; Start and
+// End delimit the value inside the quotes, in bytes of the raw tag text.
+type tagValue struct {
+	Key        string
+	Value      string
+	Start, End int
+}
+
+// parseTag reads the pairs of a struct tag the way reflect.StructTag does. A
+// value with an escape is left out: its offsets would not match the source.
+func parseTag(tag string) []tagValue {
+	var out []tagValue
+	i := 0
+	for i < len(tag) {
+		for i < len(tag) && tag[i] == ' ' {
+			i++
+		}
+		j := i
+		for j < len(tag) && tag[j] > ' ' && tag[j] != ':' && tag[j] != '"' && tag[j] != 0x7f {
+			j++
+		}
+		if j == i || j+1 >= len(tag) || tag[j] != ':' || tag[j+1] != '"' {
+			break
+		}
+		key := tag[i:j]
+		k := j + 2
+		for k < len(tag) && tag[k] != '"' {
+			if tag[k] == '\\' {
+				k++
+			}
+			k++
+		}
+		if k >= len(tag) {
+			break
+		}
+		if v := tag[j+2 : k]; !strings.Contains(v, "\\") {
+			out = append(out, tagValue{key, v, j + 2, k})
+		}
+		i = k + 1
+	}
+	return out
+}
+
+// omitemptyAt is the index of ",omitempty" as a whole option of a tag value, or -1.
+func omitemptyAt(v string) int {
+	for from := 0; ; {
+		i := strings.Index(v[from:], ",omitempty")
+		if i < 0 {
+			return -1
+		}
+		i += from
+		if end := i + len(",omitempty"); end == len(v) || v[end] == ',' {
+			return i
+		}
+		from = i + 1
+	}
+}
+
+// tag changes the encoding of a field that already has a tag: the key it is
+// encoded under is renamed (json, yaml, toml, mapstructure), or its omitempty
+// option is dropped.
+func (m *miner) tag(tn string, f *ast.Field) {
+	raw := f.Tag.Value
+	if !strings.HasPrefix(raw, "`") || len(f.Names) != 1 {
+		return
+	}
+	fname := tn + "." + f.Names[0].Name
+	base := m.off(f.Tag.Pos()) + 1 // the raw tag text starts after the backquote
+	renamed, dropped := false, false
+	for _, tv := range parseTag(raw[1 : len(raw)-1]) {
+		if !tagKeys[tv.Key] {
+			continue
+		}
+		name, _, _ := strings.Cut(tv.Value, ",")
+		if !renamed && name != "" && name != "-" {
+			renamed = true
+			at := base + tv.Start + len(name)
+			m.add(CatType, "tag-rename", f.Tag.Pos(), at, at, "_x", fmt.Sprintf("the %s key of %s is renamed from %q to %q", tv.Key, fname, name, name+"_x"))
+		}
+		if i := omitemptyAt(tv.Value); !dropped && i >= 0 {
+			dropped = true
+			at := base + tv.Start + i
+			m.add(CatType, "tag-omitempty", f.Tag.Pos(), at, at+len(",omitempty"), "", fmt.Sprintf("the omitempty option of the %s tag of %s is removed", tv.Key, fname))
+		}
 	}
 }
 
@@ -611,7 +708,13 @@ func Sample(cands []Candidate, n int, seed uint64, accept func(Candidate) string
 		for _, c := range chosen {
 			taken[c.key()] = true
 		}
-		for turn := 0; st.Accepted < st.Share; turn++ {
+		// The first turn goes to an operator drawn with the seed: with more operators
+		// than the share, the ones last in alphabetical order would never be tried.
+		first := 0
+		if len(ops) > 0 {
+			first = rng.IntN(len(ops))
+		}
+		for turn := first; st.Accepted < st.Share; turn++ {
 			// next operator with candidates left
 			var op string
 			for k := 0; k < len(ops); k++ {
