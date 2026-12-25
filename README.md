@@ -93,46 +93,37 @@ The whole suite type-checks the standard library for every case and takes severa
 Tests run the built CLI against temporary Git repositories (`internal/testrepo`). A test package
 must call `testrepo.Main(m)` from `TestMain`.
 
-## Evaluation
+## How well it works
 
-The evaluation (SPEC.md, "Evaluation") has three parts: the evaluator in `eval/`, the per-repository results in
-`eval/results/`, and the report that reads them: [eval/results/REPORT.md](eval/results/REPORT.md).
+Measured on three open-source repositories ([chi](https://github.com/go-chi/chi),
+[restic](https://github.com/restic/restic) and [GitHub CLI](https://github.com/cli/cli)) with 30 small deliberate
+breakages each. The full report, with every miss explained, is [eval/results/REPORT.md](eval/results/REPORT.md).
+
+| | Failing tests missed | Share of the suite selected (median: chi, restic, GitHub CLI) |
+|---|---|---|
+| Targeted tests | 4 of 722 (0.6%) | 42%, 16%, 0.4% |
+| Targeted and broader together | 0 of 722 | 100%, 39%, 3.3% |
+| Tests of the changed packages only | 459 of 722 (64%) | 38%, 6%, 0.3% |
+| [ripple](https://github.com/urechandro/ripple), `cha` method | 14 of 722 (1.9%) | 80%, 67%, 3.6% |
+| ripple, `rta` method | 25 of 722 (3.5%) | 62%, 67%, 3.3% |
+
+Read this with care:
+
+- All 4 targeted misses have one cause, a documented limit: a function handed to a library that calls it back (an
+  HTTP handler, a gRPC handler) is not followed, and the plan does not flag it. The broader tier caught them.
+- The broader tier misses nothing partly by being wide: on chi it often selects the whole suite.
+- The samples are small. 55 of the 90 breakages failed no test at all, and a single breakage can move a percentage
+  by several points. The counts leave out one restic test shown to fail by chance.
+- Deliberate breakages may not resemble real bugs, and the results apply only to these repositories.
+- The analysis is not fast: 40 seconds on chi, about 2 to 3 minutes and 4 GB of memory on restic and GitHub CLI.
+
+To run the evaluation yourself (needs Docker and network; several hours for all three):
 
 ```
 go run ./eval -repo chi    -seed 1 -n 30
 go run ./eval -repo restic -seed 1 -n 30
 go run ./eval -repo cli    -seed 1 -n 30
-go run ./eval -summary chi,restic,cli -seed 1     # the combined tables of the report, from the results files
+go run ./eval -summary chi,restic,cli -seed 1
 ```
 
-Each run measures how many failing tests the plan misses on one repository at the commit pinned in the spec
-([chi](https://github.com/go-chi/chi), [restic](https://github.com/restic/restic) and the root module of
-[GitHub CLI](https://github.com/cli/cli); `repos` in `eval/main.go` has the full hashes) and compares it with
-[ripple](https://github.com/urechandro/ripple), built at a pinned commit (`rippleCommit` in `eval/ripple.go`).
-It clones the repository into `eval-work/<repo>`, builds the CLI and ripple, runs the unchanged suite 5 times and keeps the
-tests that pass every time, samples `-n` small breakages (functions, constants and variables, types, deletions) that
-still compile, and for each one runs three stages: the Reverberations plan, both ripple modes, and the whole suite.
-It writes `eval/results/<repo>-seed<seed>.json` and `.md`. Needs Docker and network (to clone and fetch
-modules); `go test ./...` needs neither.
-
-- All third-party tests and compiled third-party code run in Docker: the image is pinned by digest, tests
-  have `--network none`, run as your user rather than root with CPU and memory limits, and see the checkout
-  read-only. Only the cache directories under the work directory are writable. Containers are removed after
-  each run; nothing else is created. The CLI and ripple only read the code (they type-check it, they never run it):
-  they run on the host, without network, on the module cache the container filled.
-- The run is resumable and in stages. The baseline, the sampled breakages and every finished stage of every breakage
-  are saved under `-work` (default `eval-work`), so an interrupted run continues where it stopped. The suite outcomes and
-  ripple's selections do not depend on the CLI; the plans are saved per version of the CLI (a directory named after the
-  git trees of `cmd/`, `internal/` and `go.mod`), so after a change to the CLI only the plans are made again.
-  `-stages suite,ripple,plan` chooses the stages; the results files are written when all three are complete.
-  Delete the work directory to start over; it refuses to mix runs with a different seed, `-n` or commit.
-- The same seed and commit give the same breakages and plans. `-verify` samples and plans a second time and
-  reports whether they agree (the plan's `analysis_ms` is left out of the comparison); `-verify -verify-n K` plans
-  only the first K breakages again and does not repeat the sampling.
-- Scoring is a unit of "package directory + top-level test". A test that panics, exits or times out is
-  counted as failing, the tests it stopped are rerun alone, and a package that fails without naming a test
-  fails as a whole. For ripple the tests it selects are what its `-run` commands would run under the rules of
-  `go test` (the filter is an unanchored regular expression; a name such as `TestX$1` matches nothing).
-  `go test ./eval` runs the scoring, ripple and sampling tests with hand-computed answers.
-- `eval/results/<repo>-seed<seed>-causes.json` holds the investigated cause of each missed failure
-  (`"<breakage>:<dir>::<Test>"`); the report marks a miss with no cause as NOT EXPLAINED.
+How the evaluator samples, isolates and scores is in [docs/reference.md](docs/reference.md#the-evaluator).
