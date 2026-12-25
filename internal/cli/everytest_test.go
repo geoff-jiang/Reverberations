@@ -29,6 +29,14 @@ func ran(t *testing.T, r *testrepo.Repo, p targetedJSON) []string {
 	return out
 }
 
+func commandsOf(p targetedJSON) []string {
+	var out []string
+	for _, c := range p.Targeted.Commands {
+		out = append(out, c.Command)
+	}
+	return out
+}
+
 func targetedNames(p targetedJSON) []string {
 	var out []string
 	for _, tt := range p.Targeted.Tests {
@@ -275,18 +283,23 @@ func TestDeletedTestIsNeverRecommended(t *testing.T) {
 	edit(t, r, "lib/lib_test.go", "\nfunc TestOther(t *testing.T) { Core() }\n", "")
 	edit(t, r, "lib/lib.go", "return 1", "return 1 + 0")
 	p, res := targetedOf(t, r)
-	if as, _ := affectedOf(t, r); find(as, "TestOther") != nil || strings.Contains(r.Run("plan").Stdout, "TestOther") {
-		t.Fatalf("a deleted test must not be listed:\n%s", res.Stdout)
+	// The plan names the removed test, but only as removed: never as affected or in a command.
+	if as, _ := affectedOf(t, r); find(as, "TestOther") != nil || strings.Contains(strings.Join(commandsOf(p), "\n"), "TestOther") {
+		t.Fatalf("a deleted test must not be recommended:\n%s", res.Stdout)
 	}
 	if got := targetedNames(p); !slices.Equal(got, []string{"TestExternal", "TestTable"}) {
 		t.Fatalf("%v", got)
 	}
-	// Deleting a test alone targets nothing, and says so.
+	// Deleting a test alone targets nothing, and says so: the test is removed, not a gap.
 	r2 := libRepo(t)
 	edit(t, r2, "lib/lib_test.go", "\nfunc TestOther(t *testing.T) { Core() }\n", "")
 	p, res = targetedOf(t, r2)
-	if as, _ := affectedOf(t, r2); len(p.Targeted.Tests) != 0 || len(as) != 0 || strings.Contains(r2.Run("plan").Stdout, "-run") || res.Code != 3 {
+	text := r2.Run("plan").Stdout
+	if as, _ := affectedOf(t, r2); len(p.Targeted.Tests) != 0 || len(as) != 0 || strings.Contains(text, "-run") || res.Code != 0 || p.Targeted.Reason == "" {
 		t.Fatalf("exit %d\n%s", res.Code, res.Stdout)
+	}
+	if !strings.Contains(p.Targeted.Reason, "TestOther") || !strings.Contains(text, "no longer run at head, not recommended") {
+		t.Fatalf("the plan must name the deleted test:\n%s", res.Stdout)
 	}
 }
 

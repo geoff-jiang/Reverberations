@@ -62,13 +62,13 @@ func (p *Plan) Text() []byte {
 	if len(p.ChangedFunctions) > 0 {
 		fmt.Fprintf(&b, "\nChanged functions (%d):\n", len(p.ChangedFunctions))
 		for _, f := range p.ChangedFunctions {
-			fmt.Fprintf(&b, "  %s  %s:%d\n", f.Qualified(), f.File, f.Line)
+			fmt.Fprintf(&b, "  %s  %s:%d%s\n", f.Qualified(), f.File, f.Line, removedNote(f.Removed))
 		}
 	}
 	if len(p.ChangedDeclarations) > 0 {
 		fmt.Fprintf(&b, "\nChanged declarations (%d):\n", len(p.ChangedDeclarations))
 		for _, d := range p.ChangedDeclarations {
-			fmt.Fprintf(&b, "  %s %s.%s  %s:%d\n", d.Kind, d.Package, d.Name, d.File, d.Line)
+			fmt.Fprintf(&b, "  %s %s.%s  %s:%d%s\n", d.Kind, d.Package, d.Name, d.File, d.Line, removedNote(d.Removed))
 		}
 	}
 	if p.Result != NoChanges {
@@ -95,6 +95,14 @@ func (p *Plan) Text() []byte {
 	return b.Bytes()
 }
 
+// removedNote says that a removed function or declaration is shown where the base version had it.
+func removedNote(removed bool) string {
+	if removed {
+		return "  (removed; file and line are in the base version)"
+	}
+	return ""
+}
+
 func from(runFrom string) string {
 	if runFrom == "." {
 		return "the repository root"
@@ -107,11 +115,17 @@ func (p *Plan) targetedSummary(b *bytes.Buffer) {
 	t := p.Targeted
 	if len(t.Tests) == 0 {
 		fmt.Fprintf(b, "\nTargeted tests: none. %s\n", t.Reason)
-		return
+	} else {
+		fmt.Fprintf(b, "\nTargeted tests: %d (%d command(s)); recommended, not run\n", len(t.Tests), len(t.Commands))
+		for _, c := range t.Commands {
+			fmt.Fprintf(b, "  run `%s` from %s (%d test(s))\n", c.Command, from(c.RunFrom), len(c.Tests))
+		}
 	}
-	fmt.Fprintf(b, "\nTargeted tests: %d (%d command(s)); recommended, not run\n", len(t.Tests), len(t.Commands))
-	for _, c := range t.Commands {
-		fmt.Fprintf(b, "  run `%s` from %s (%d test(s))\n", c.Command, from(c.RunFrom), len(c.Tests))
+	if len(t.Gone) > 0 {
+		fmt.Fprintf(b, "Tests of the base version that no longer run at head, not recommended (%d):\n", len(t.Gone))
+		for _, g := range t.Gone {
+			fmt.Fprintf(b, "  %s  %s\n", g.Qualified(), g.Where())
+		}
 	}
 }
 
@@ -137,7 +151,7 @@ func (p *Plan) details(b *bytes.Buffer) {
 		for _, t := range p.Targeted.Tests {
 			fmt.Fprintf(b, "  %s  %s:%d\n", t.Qualified(), t.File, t.Line)
 			for _, f := range t.Path[1:] {
-				fmt.Fprintf(b, "    -> %s  %s:%d\n", f.Qualified(), f.File, f.Line)
+				fmt.Fprintf(b, "    -> %s  %s\n", f.Qualified(), f.Where())
 			}
 		}
 	}
@@ -162,7 +176,7 @@ func (p *Plan) details(b *bytes.Buffer) {
 		}
 		fmt.Fprintf(b, "  %s  %s:%d%s\n", a.Qualified(), a.File, a.Line, kind)
 		for _, f := range a.Path[1:] {
-			fmt.Fprintf(b, "    -> %s  %s:%d\n", f.Qualified(), f.File, f.Line)
+			fmt.Fprintf(b, "    -> %s  %s\n", f.Qualified(), f.Where())
 		}
 	}
 }

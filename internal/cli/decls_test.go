@@ -319,22 +319,6 @@ func TestDeclarationNoFunctionRefersToGoesToBroaderTierWithReason(t *testing.T) 
 	}
 }
 
-func TestRemovedDeclarationsStayGaps(t *testing.T) {
-	t.Parallel()
-	src := "package a\n\nconst Old = 1\n\ntype T struct {\n\tA int\n\tB int\n}\n\nvar V = 1\n"
-	r := shopWith(t, map[string]string{"a/a.go": src})
-	r.Commit("init")
-	r.Write("a/a.go", strings.NewReplacer("const Old = 1\n\n", "", "\tB int\n", "").Replace(src))
-	p, res := declsOf(t, r)
-	var reasons string
-	for _, g := range p.Gaps {
-		reasons += g.Reason + ";"
-	}
-	if res.Code != 3 || !strings.Contains(reasons, "const Old removed") || !strings.Contains(reasons, "field T.B removed") {
-		t.Fatalf("code %d %s", res.Code, reasons)
-	}
-}
-
 func TestInterfaceMethodChangeReachesCallersThroughTheInterface(t *testing.T) {
 	t.Parallel()
 	src := "package a\n\ntype Pricer interface {\n\tPrice(x int) int\n\tName() string\n}\n\ntype flat struct{}\n\nfunc (flat) Price(x int) int { return x }\n\nfunc (flat) Name() string { return \"\" }\n\nfunc Quote(p Pricer) int { return p.Price(1) }\n\nfunc Label(p Pricer) string { return p.Name() }\n"

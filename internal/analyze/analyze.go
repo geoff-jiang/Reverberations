@@ -9,6 +9,7 @@ import (
 	"go/build"
 	"go/parser"
 	"go/token"
+	"io"
 	"os"
 	"os/exec"
 	"path"
@@ -64,7 +65,7 @@ func Plan(dir, base string, head *string) (*plan.Plan, error) {
 		defer snap.cleanup()
 		hroot = snap.dir
 	}
-	modRel, modPath, err := findModule(hroot, strings.TrimSuffix(prefix, "/"))
+	modRel, modPath, err := findModule(diskModules(hroot), strings.TrimSuffix(prefix, "/"))
 	if err != nil {
 		return nil, err
 	}
@@ -79,6 +80,7 @@ func Plan(dir, base string, head *string) (*plan.Plan, error) {
 	}
 	m := &mapper{g: g, root: hroot, modRel: modRel, modPath: modPath, plan: p, ctx: ctx}
 	if snap != nil {
+		m.scrub = append(m.scrub, hroot)
 		for _, l := range snap.gitlinks {
 			if m.inModule(l) {
 				m.gap(l, 0, "submodule: its files are not part of the head snapshot, so code that uses them was analyzed without them")
@@ -88,11 +90,12 @@ func Plan(dir, base string, head *string) (*plan.Plan, error) {
 	for _, f := range files {
 		m.file(f)
 	}
+	m.removals()
 	m.trace()
-	if snap != nil { // tools may print the snapshot's real path; output names the repository's files
-		for i := range p.Gaps {
-			p.Gaps[i].Reason = strings.ReplaceAll(p.Gaps[i].Reason, hroot+string(filepath.Separator), "")
-			p.Gaps[i].Reason = strings.ReplaceAll(p.Gaps[i].Reason, hroot, ".")
+	for i := range p.Gaps { // tools may print a snapshot's real path; output names the repository's files
+		for _, dir := range m.scrub {
+			p.Gaps[i].Reason = strings.ReplaceAll(p.Gaps[i].Reason, dir+string(filepath.Separator), "")
+			p.Gaps[i].Reason = strings.ReplaceAll(p.Gaps[i].Reason, dir, ".")
 		}
 	}
 	p.Finalize(len(files))
@@ -116,13 +119,30 @@ func (m *mapper) inModule(p string) bool {
 	return m.modRel == "" || strings.HasPrefix(p, m.modRel+"/")
 }
 
+// moduleReader returns the go.mod of the repository directory dir ("" is the root), if there is one.
+type moduleReader func(dir string) ([]byte, bool)
+
+// diskModules reads go.mod files under root.
+func diskModules(root string) moduleReader {
+	return func(dir string) ([]byte, bool) {
+		b, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(dir), "go.mod"))
+		return b, err == nil
+	}
+}
+
+// baseModules reads go.mod files of the base commit.
+func (g git) baseModules() moduleReader {
+	return func(dir string) ([]byte, bool) {
+		b, err := g.baseBlob(path.Join(dir, "go.mod"))
+		return b, err == nil
+	}
+}
+
 // findModule walks from rel (cwd relative to the repo root) up to the root looking for go.mod.
-func findModule(root, rel string) (modRel, modPath string, err error) {
+func findModule(read moduleReader, rel string) (modRel, modPath string, err error) {
 	for {
-		f, err := os.Open(filepath.Join(root, filepath.FromSlash(rel), "go.mod"))
-		if err == nil {
-			defer f.Close()
-			sc := bufio.NewScanner(f)
+		if b, ok := read(rel); ok {
+			sc := bufio.NewScanner(bytes.NewReader(b))
 			for sc.Scan() {
 				fields := strings.Fields(sc.Text())
 				if len(fields) >= 2 && fields[0] == "module" {
@@ -155,6 +175,16 @@ type mapper struct {
 	embedsDone bool
 	fullSuite  *plan.Recommendation
 	marks      []trace.Mark // packages whose tests the broader tier must consider
+	scrub      []string     // temporary directories whose names must not reach the output
+
+	// Removals are collected per file and settled once every changed file has
+	// been read: a declaration that moved to another file of its package is not removed.
+	removedFns   []removedFn
+	removedDecls []removedDecl
+	headFns      map[funcKey]bool // functions declared in the changed files at head
+	headDecls    map[string]bool  // package + " " + declItem.key, likewise
+	rSeeds       []trace.Seed     // the settled removals, to trace in the base version
+	rDecls       []trace.Decl
 }
 
 // mark records that the package in module directory dir (slash path, "" for the
@@ -246,7 +276,7 @@ func (m *mapper) file(f changedFile) {
 	if m.modRel != "" {
 		var ok bool
 		if rel, ok = strings.CutPrefix(f.path, m.modRel+"/"); !ok {
-			m.outside(f.path)
+			m.outside(f.path, f.status == 'D')
 			return
 		}
 	}
@@ -258,7 +288,7 @@ func (m *mapper) file(f changedFile) {
 		m.modFile(f.path, "vendor directory")
 		return
 	}
-	if !m.outside(f.path) {
+	if !m.outside(f.path, f.status == 'D') {
 		return
 	}
 	abs := filepath.Join(m.root, filepath.FromSlash(f.path))
@@ -277,10 +307,6 @@ func (m *mapper) file(f changedFile) {
 	// Any Go file marks its directory, loaded or not; a directory without
 	// tests never reaches the plan. Test files affect only their own package.
 	m.mark(path.Dir(rel), trace.Generic, strings.HasSuffix(rel, "_test.go"))
-	if f.status == 'D' {
-		m.gap(f.path, 0, "Go file deleted")
-		return
-	}
 	if dir, ok := testDataOwner(rel); ok {
 		m.mark(strings.TrimPrefix(dir, "./"), "has changed testdata", true)
 		m.gapKind(plan.KindTestData, f.path, "Go file under testdata, which the go tool ignores; run the tests of "+dir+" (go test "+dir+")")
@@ -292,15 +318,29 @@ func (m *mapper) file(f changedFile) {
 			return
 		}
 	}
-	if ok, err := m.ctx.MatchFile(filepath.Dir(abs), filepath.Base(abs)); err != nil || !ok {
+	ctx := m.ctx
+	if f.status == 'D' { // the file is only in the base commit: the go command's rules are applied to its content there
+		blob, err := m.g.baseBlob(f.path)
+		if err != nil {
+			m.gap(f.path, 0, "cannot read the base version: "+err.Error())
+			return
+		}
+		ctx.OpenFile = func(p string) (io.ReadCloser, error) {
+			if p != abs {
+				return nil, os.ErrNotExist
+			}
+			return io.NopCloser(bytes.NewReader(blob)), nil
+		}
+	}
+	if ok, err := ctx.MatchFile(filepath.Dir(abs), filepath.Base(abs)); err != nil || !ok {
 		reason := "cannot be read"
 		if err == nil {
-			reason = excludedReason(m.ctx, abs)
+			reason = excludedReason(ctx, abs)
 		}
 		m.gapKind(plan.KindBuildExcluded, f.path, reason)
 		return
 	}
-	if !m.ctx.CgoEnabled && importsC(abs) {
+	if !ctx.CgoEnabled && importsC(ctx, abs) {
 		m.gapKind(plan.KindBuildExcluded, f.path, "excluded by the active build configuration: requires cgo; CGO_ENABLED=0 (the file imports \"C\")")
 		return
 	}
@@ -308,8 +348,12 @@ func (m *mapper) file(f changedFile) {
 }
 
 // importsC reports whether the Go file imports "C", which the go command skips when cgo is off.
-func importsC(abs string) bool {
-	f, err := parser.ParseFile(token.NewFileSet(), abs, nil, parser.ImportsOnly)
+func importsC(ctx build.Context, abs string) bool {
+	src, err := readCtx(ctx, abs)
+	if err != nil {
+		return false
+	}
+	f, err := parser.ParseFile(token.NewFileSet(), abs, src, parser.ImportsOnly)
 	if err != nil {
 		return false
 	}
@@ -323,12 +367,17 @@ func importsC(abs string) bool {
 
 // outside reports whether p belongs to the analyzed module (true), or records a
 // gap naming the other module, or the absence of one, that it belongs to.
-func (m *mapper) outside(p string) bool {
+// A deleted file belongs to the module it had in the base commit.
+func (m *mapper) outside(p string, deleted bool) bool {
 	dir := path.Dir(p)
 	if dir == "." {
 		dir = ""
 	}
-	owner, ownerPath, err := findModule(m.root, dir)
+	read := diskModules(m.root)
+	if deleted {
+		read = m.g.baseModules()
+	}
+	owner, ownerPath, err := findModule(read, dir)
 	if err == nil && owner == m.modRel {
 		return true
 	}

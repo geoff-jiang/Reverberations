@@ -88,6 +88,12 @@ type Function struct {
 	// field or method) reached by a reference rather than a call; Name is then
 	// "X", "T.F" or "I.M".
 	Kind string `json:"kind,omitempty"`
+	// Removed marks a function or method that exists in the base version only;
+	// its file and line are the base version's. Base marks a path frame (or a
+	// test in Targeted.Gone) found in the base version: its file and line are
+	// the base version's too.
+	Removed bool `json:"removed,omitempty"`
+	Base    bool `json:"base,omitempty"`
 }
 
 // Declaration identifies a changed constant, variable, type, struct field ("T.F")
@@ -98,6 +104,9 @@ type Declaration struct {
 	Name    string `json:"name"`
 	File    string `json:"file"` // slash path relative to the repository root
 	Line    int    `json:"line"`
+	// Removed marks a declaration that exists in the base version only; its file
+	// and line are the base version's.
+	Removed bool `json:"removed,omitempty"`
 }
 
 // Affected is a function that reaches a changed function through calls.
@@ -117,6 +126,15 @@ type Gap struct {
 	Line   int    `json:"line,omitempty"`
 	Reason string `json:"reason"`
 	Kind   string `json:"kind,omitempty"` // one of the Kind constants, when known
+}
+
+// Where renders file:line, saying so when they refer to the base version.
+func (f Function) Where() string {
+	s := fmt.Sprintf("%s:%d", f.File, f.Line)
+	if f.Base {
+		s += " (base version)"
+	}
+	return s
 }
 
 // Qualified renders pkg.Name, pkg.(T).Name or pkg.(*T).Name.
