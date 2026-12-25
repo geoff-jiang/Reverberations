@@ -27,7 +27,7 @@ func (m *mapper) trace() {
 	}
 	removed, cleanup := m.baseVersion()
 	defer cleanup()
-	res := trace.Run(filepath.Join(m.root, filepath.FromSlash(m.modRel)), m.root, m.modPath, seeds, decls, m.marks, removed)
+	res := trace.Run(filepath.Join(m.root, filepath.FromSlash(m.modRel)), m.root, m.modPath, m.goEnv, seeds, decls, m.marks, removed)
 	m.plan.Affected = res.Affected
 	m.plan.Gaps = append(m.plan.Gaps, res.Gaps...)
 	m.plan.Targeted.Gone = res.Gone
@@ -69,5 +69,12 @@ func (m *mapper) baseVersion() (removed *trace.Removed, cleanup func()) {
 			m.gap(l, 0, "submodule: its files are not part of the base snapshot, so code that uses them was analyzed without them")
 		}
 	}
-	return &trace.Removed{Dir: filepath.Join(snap.dir, filepath.FromSlash(m.modRel)), Root: snap.dir, Seeds: m.rSeeds, Decls: m.rDecls}, snap.cleanup
+	dir := filepath.Join(snap.dir, filepath.FromSlash(m.modRel))
+	env, cleanEnv, err := goEnv(dir)
+	if err != nil {
+		snap.cleanup()
+		gap("cannot read the Go environment (" + err.Error() + ")")
+		return nil, func() {}
+	}
+	return &trace.Removed{Dir: dir, Root: snap.dir, Env: env, Seeds: m.rSeeds, Decls: m.rDecls}, func() { cleanEnv(); snap.cleanup() }
 }

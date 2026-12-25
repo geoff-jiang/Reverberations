@@ -3,6 +3,7 @@
 package testrepo
 
 import (
+	"archive/zip"
 	"bytes"
 	"errors"
 	"os"
@@ -171,4 +172,40 @@ func (r *Repo) Snapshot() string {
 		return nil
 	})
 	return b.String()
+}
+
+// Proxy writes a module proxy for one module version to a temporary directory
+// and returns its file:// URL, for GOPROXY. files maps paths inside the module
+// to content and must include go.mod.
+func Proxy(t *testing.T, module, version string, files map[string]string) string {
+	t.Helper()
+	dir := t.TempDir()
+	v := filepath.Join(dir, filepath.FromSlash(module), "@v")
+	if err := os.MkdirAll(v, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	put := func(name, content string) {
+		if err := os.WriteFile(filepath.Join(v, name), []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put("list", version+"\n")
+	put(version+".info", `{"Version":"`+version+`","Time":"2020-01-01T00:00:00Z"}`)
+	put(version+".mod", files["go.mod"])
+	var zb bytes.Buffer
+	zw := zip.NewWriter(&zb)
+	for name, content := range files {
+		w, err := zw.Create(module + "@" + version + "/" + name)
+		if err == nil {
+			_, err = w.Write([]byte(content))
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	put(version+".zip", zb.String())
+	return "file://" + filepath.ToSlash(dir)
 }

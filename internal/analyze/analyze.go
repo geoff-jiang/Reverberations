@@ -74,11 +74,17 @@ func Plan(dir, base string, head *string) (*plan.Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx, err := goBuildContext(filepath.Join(hroot, filepath.FromSlash(modRel)))
+	modDir := filepath.Join(hroot, filepath.FromSlash(modRel))
+	genv, cleanEnv, err := goEnv(modDir)
 	if err != nil {
 		return nil, err
 	}
-	m := &mapper{g: g, root: hroot, modRel: modRel, modPath: modPath, plan: p, ctx: ctx}
+	defer cleanEnv()
+	ctx, err := goBuildContext(modDir)
+	if err != nil {
+		return nil, err
+	}
+	m := &mapper{g: g, root: hroot, modRel: modRel, modPath: modPath, plan: p, ctx: ctx, goEnv: genv}
 	if snap != nil {
 		m.scrub = append(m.scrub, hroot)
 		for _, l := range snap.gitlinks {
@@ -176,6 +182,7 @@ type mapper struct {
 	fullSuite  *plan.Recommendation
 	marks      []trace.Mark // packages whose tests the broader tier must consider
 	scrub      []string     // temporary directories whose names must not reach the output
+	goEnv      []string     // environment every go command of the head version gets, see goEnv
 
 	// Removals are collected per file and settled once every changed file has
 	// been read: a declaration that moved to another file of its package is not removed.
@@ -234,6 +241,7 @@ func (m *mapper) embedded(abs string) (string, bool) {
 		m.embeds = map[string]string{}
 		cmd := exec.Command("go", "list", "-e", "-json=ImportPath,Dir,EmbedFiles,TestEmbedFiles,XTestEmbedFiles", "./...")
 		cmd.Dir = filepath.Join(m.root, filepath.FromSlash(m.modRel))
+		cmd.Env = append(os.Environ(), m.goEnv...)
 		if out, err := cmd.Output(); err == nil {
 			dec := json.NewDecoder(bytes.NewReader(out))
 			for {

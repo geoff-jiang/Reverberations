@@ -169,7 +169,7 @@ func brokenGaps(pkgs []*packages.Package, dir, root, modPath, side string) []pla
 
 // load loads the module in dir. side is "" for the head version and
 // "base version: " for the base, and prefixes every gap it reports.
-func load(dir, root, modPath, side string) (*loaded, []plan.Gap) {
+func load(dir, root, modPath string, goEnv []string, side string) (*loaded, []plan.Gap) {
 	reason, restore := useModuleToolchain(dir)
 	defer restore()
 	if reason != "" {
@@ -177,6 +177,7 @@ func load(dir, root, modPath, side string) (*loaded, []plan.Gap) {
 	}
 	pkgs, err := packages.Load(&packages.Config{
 		Dir:   dir,
+		Env:   append(os.Environ(), goEnv...), // after useModuleToolchain, which changes the process environment
 		Mode:  packages.LoadAllSyntax | packages.NeedModule | packages.NeedForTest,
 		Tests: true,
 	}, "./...")

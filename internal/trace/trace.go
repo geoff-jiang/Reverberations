@@ -43,9 +43,10 @@ type Result struct {
 
 // Removed is what the change removed, to be traced in the base version of the module.
 type Removed struct {
-	Dir, Root string // the module directory and the repository root of the base version
-	Seeds     []Seed // removed functions and methods
-	Decls     []Decl // removed constants, variables, types, fields and interface methods
+	Dir, Root string   // the module directory and the repository root of the base version
+	Env       []string // environment entries for its go commands
+	Seeds     []Seed   // removed functions and methods
+	Decls     []Decl   // removed constants, variables, types, fields and interface methods
 }
 
 // baseSide prefixes the gaps that come from loading the base version.
@@ -54,14 +55,15 @@ const baseSide = "base version: "
 // Run loads the module in dir (module path modPath, inside the repository at
 // root) and walks callers of seeds backwards through functions of that module.
 // Callers are found at any distance; each function is visited once, so cycles end.
+// goEnv is added to the environment of every go command, see analyze.goEnv.
 // decls are changed constants, variables, types, fields and interface methods:
 // the functions that refer to them are traced like seeds, and a declaration
 // nothing refers to becomes a mark with the reason.
 // removed, when not nil, is traced the same way in the base version, after the
 // head version has been released from memory; only tests that are still run at
 // head are kept.
-func Run(dir, root, modPath string, seeds []Seed, decls []Decl, marks []Mark, removed *Removed) *Result {
-	l, gaps := load(dir, root, modPath, "")
+func Run(dir, root, modPath string, goEnv []string, seeds []Seed, decls []Decl, marks []Mark, removed *Removed) *Result {
+	l, gaps := load(dir, root, modPath, goEnv, "")
 	res := &Result{Gaps: gaps}
 	if l == nil {
 		return res
@@ -114,7 +116,7 @@ func traceHead(l *loaded, root string, seeds []Seed, best chains, perRoot map[st
 // A kept test carries its path in the base version, every frame marked Base.
 // headTests are the tests of the head version.
 func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl, res *Result) []Mark {
-	l, gaps := load(r.Dir, r.Root, modPath, baseSide)
+	l, gaps := load(r.Dir, r.Root, modPath, r.Env, baseSide)
 	res.Gaps = append(res.Gaps, gaps...)
 	if l == nil {
 		return nil
