@@ -336,7 +336,7 @@ func (m *mapper) goFile(f changedFile, rel string) {
 				m.removedFns = append(m.removedFns, removedFn{*s.fn, f.path, s.declLine, strings.HasSuffix(rel, "_test.go")})
 			}
 		}
-		where := "base version lines " + itoa(h.oldStart) + "-" + itoa(h.oldStart+h.oldCount-1)
+		where := "base version lines " + strconv.Itoa(h.oldStart) + "-" + strconv.Itoa(h.oldStart+h.oldCount-1)
 		if outside > 0 && h.newCount == 0 {
 			m.gap(f.path, 0, "lines removed outside any function ("+where+")")
 		} else if outside > 0 && headOutside == 0 {
@@ -388,7 +388,7 @@ func (m *mapper) deletedFile(f changedFile, rel string) {
 			continue // the file was built; its constraint line says nothing more
 		}
 		if _, outside := base.scan(n+1, n+1); outside > 0 {
-			m.gap(f.path, 0, "deleted file had code outside any function that cannot be traced (base version line "+itoa(n+1)+": a directive or other non-declaration)")
+			m.gap(f.path, 0, "deleted file had code outside any function that cannot be traced (base version line "+strconv.Itoa(n+1)+": a directive or other non-declaration)")
 			return
 		}
 	}
@@ -558,5 +558,3 @@ func (m *mapper) packageNames(paths []string) map[string]string {
 	}
 	return m.pkgNames
 }
-
-func itoa(n int) string { return strconv.Itoa(n) }
