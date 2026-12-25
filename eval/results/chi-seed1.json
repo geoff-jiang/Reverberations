@@ -5,8 +5,8 @@
   "seed": 1,
   "n": 30,
   "environment": {
-    "tool_commit": "03e2147a377d444cbbc07b1bbba51373a8bff568",
-    "tool_source_trees": "74176e54284f06262eacac7578397407849fe6e2 587f67d170a4954948c569aa297796bb2f62a2fd 1929701638d75621fee461d792899fe0aeb53cc0",
+    "tool_commit": "8e8279ca87f8d3aac4550e6340e95ab8ad8fdf36",
+    "tool_source_trees": "74176e54284f06262eacac7578397407849fe6e2 a86054bded50d92839e689e4f5635b287ce4e93d b9da378afc64ff6a90d464ad0f238c2c3674049e",
     "tool_dirty": false,
     "go_version_host": "go version go1.27.3 linux/amd64",
     "docker_image": "golang@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0",
@@ -14,8 +14,15 @@
     "go_version_docker": "go version go1.26.12 linux/amd64",
     "docker_limits": "--network none, user 1000:1000, --cpus 4, --memory 6g, read-only root, source mounted read-only",
     "cli_env": [
-      "GOMAXPROCS=8"
-    ]
+      "GOMAXPROCS=8",
+      "GOMODCACHE=\u003cwork\u003e/chi/gomod",
+      "GOPROXY=off",
+      "GOTOOLCHAIN=local",
+      "GOENV=off",
+      "GOFLAGS="
+    ],
+    "ripple_commit": "7b51a4da7b1b1de556efa886d114d3ad49c7ab14",
+    "ripple_flags": "ripple-cha: ripple -json -method cha -depth -1; ripple-rta: ripple -json -method rta -depth -1"
   },
   "baseline": {
     "runs": 5,
@@ -636,11 +643,11 @@
     "excluded": null,
     "tests_seen": 153,
     "suite_seconds": [
-      97.229960704,
-      31.804280163,
-      32.197261167,
-      31.877360024,
-      32.887063786
+      96.239075149,
+      29.979286008,
+      31.237545455,
+      36.783262414,
+      32.133502938
     ]
   },
   "sampling": {
@@ -695,11 +702,12 @@
         "category": "type",
         "share": 7,
         "accepted": 7,
-        "attempts": 11,
+        "attempts": 9,
         "rejected": {
-          "does not compile": 4
+          "does not compile": 2
         },
         "candidates": {
+          "embedded-drop": 8,
           "field-order": 26,
           "field-type": 7,
           "interface-method": 36,
@@ -707,7 +715,8 @@
           "type-definition": 3
         },
         "accepted_by_operator": {
-          "field-order": 3,
+          "field-order": 2,
+          "interface-method": 1,
           "struct-tag": 2,
           "type-definition": 2
         }
@@ -727,25 +736,27 @@
           "delete-statement": 680
         },
         "accepted_by_operator": {
-          "delete-case": 3,
+          "delete-case": 2,
           "delete-element": 2,
-          "delete-statement": 2
+          "delete-statement": 3
         }
       }
     ]
   },
   "determinism": {
     "checked": true,
+    "sampling_checked": true,
     "sampling_identical": true,
     "plans_checked": 30,
-    "plans_byte_identical": 30,
+    "plans_total": 30,
+    "plans_identical": 30,
     "sampling_statistics_identical": true,
-    "run_id": "8dc563456ea0831b0d80c4c84d2e3b87851c0c48e925501b1ef394d056c24a5e"
+    "run_id": "494b698780781a398e9ba1b581b63cb37afb7c278fafd10906e000b85820b921"
   },
   "totals": {
     "breakages": 30,
-    "scored": 15,
-    "uncaught": 15,
+    "scored": 16,
+    "uncaught": 14,
     "analysis_failed": 0,
     "analysis_failed_failing_tests": 0,
     "inconclusive": 0,
@@ -754,45 +765,105 @@
       {
         "name": "targeted",
         "missed_failures": 1,
-        "failing_tests": 171,
-        "missed_share": 0.005847953216374269,
+        "failing_tests": 213,
+        "missed_share": 0.004694835680751174,
         "breakages_with_miss": 1,
-        "selected_share_median": 0.4117647058823529,
-        "selected_share_mean": 0.4555555555555557,
+        "scored_breakages": 16,
+        "with_selection": 30,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.41830065359477125,
+        "selected_share_mean": 0.5106753812636168,
         "has_plan": true,
         "unexplained_misses": 1
       },
       {
         "name": "targeted+broader",
         "missed_failures": 0,
-        "failing_tests": 171,
+        "failing_tests": 213,
         "missed_share": 0,
         "breakages_with_miss": 0,
+        "scored_breakages": 16,
+        "with_selection": 30,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
         "selected_share_median": 1,
-        "selected_share_mean": 0.8230936819172114,
+        "selected_share_mean": 0.8357298474945536,
         "has_plan": true,
         "unexplained_misses": 0
       },
       {
         "name": "changed-packages",
-        "missed_failures": 38,
-        "failing_tests": 171,
-        "missed_share": 0.2222222222222222,
-        "breakages_with_miss": 6,
+        "missed_failures": 45,
+        "failing_tests": 213,
+        "missed_share": 0.2112676056338028,
+        "breakages_with_miss": 7,
+        "scored_breakages": 16,
+        "with_selection": 30,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
         "selected_share_median": 0.3790849673202614,
-        "selected_share_mean": 0.4919389978213507,
+        "selected_share_mean": 0.4838779956427015,
+        "has_plan": false,
+        "unexplained_misses": 0
+      },
+      {
+        "name": "ripple-cha",
+        "missed_failures": 0,
+        "failing_tests": 213,
+        "missed_share": 0,
+        "breakages_with_miss": 0,
+        "scored_breakages": 16,
+        "with_selection": 30,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.803921568627451,
+        "selected_share_mean": 0.750980392156863,
+        "has_plan": false,
+        "unexplained_misses": 0
+      },
+      {
+        "name": "ripple-rta",
+        "missed_failures": 8,
+        "failing_tests": 213,
+        "missed_share": 0.03755868544600939,
+        "breakages_with_miss": 2,
+        "scored_breakages": 16,
+        "with_selection": 30,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.6209150326797386,
+        "selected_share_mean": 0.711764705882353,
         "has_plan": false,
         "unexplained_misses": 0
       }
     ]
   },
   "analysis_cost": {
-    "WallMedianS": 16.259999999999998,
-    "WallMaxS": 23.109,
-    "UserMedianS": 22.628,
-    "SysMedianS": 9.756,
-    "RSSMedianMB": 905,
-    "RSSMaxMB": 925
+    "WallMedianS": 32.67100000000001,
+    "WallMaxS": 47.078,
+    "UserMedianS": 24.5885,
+    "SysMedianS": 11.243500000000001,
+    "RSSMedianMB": 890,
+    "RSSMaxMB": 928
+  },
+  "ripple_cost": {
+    "ripple-cha": {
+      "WallMedianS": 54.9475,
+      "WallMaxS": 381.304,
+      "UserMedianS": 40.522000000000006,
+      "SysMedianS": 22.8925,
+      "RSSMedianMB": 1390,
+      "RSSMaxMB": 1467
+    },
+    "ripple-rta": {
+      "WallMedianS": 52.6425,
+      "WallMaxS": 2671.876,
+      "UserMedianS": 41.547,
+      "SysMedianS": 23.279,
+      "RSSMedianMB": 1390.5,
+      "RSSMaxMB": 1475
+    }
   },
   "breakages": [
     {
@@ -808,12 +879,12 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..961726e 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -856,7 +856,7 @@ func (ns nodes) findEdge(label byte) *node {\n \tfor i \u003c= j {\n \t\tidx = i + (j-i)/2\n \t\tif label \u003e ns[idx].label {\n-\t\t\ti = idx + 1\n+\t\t\ti = idx + 2\n \t\t} else if label \u003c ns[idx].label {\n \t\t\tj = idx - 1\n \t\t} else {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 19330,
-        "user_ms": 25312,
-        "sys_ms": 11052,
-        "max_rss_mb": 908
+        "wall_ms": 32456,
+        "user_ms": 24397,
+        "sys_ms": 11450,
+        "max_rss_mb": 891
       },
-      "plan_sha256": "6db74c65480ba6dfe95a81e4e523231492db7b3db1fd8305072d24c154195f3d",
+      "plan_sha256": "ebeb02d6a52e95a19fb64089f31358ba1bd4571912c48664a4e2fdd7228d8157",
       "plan": {
         "result": "complete",
         "changed_functions": [
@@ -831,10 +902,6 @@
         ],
         "gaps": [],
         "recommendations": []
-      },
-      "suite": {
-        "seconds": 30.471488104,
-        "tests_rerun_alone": 0
       },
       "failing_tests": [
         ".::TestMountingSimilarPattern",
@@ -861,6 +928,76 @@
         "middleware::TestURLFormat"
       ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 30.110333884,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 84572,
+          "user_ms": 45475,
+          "sys_ms": 21565,
+          "max_rss_mb": 1384,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "findEdge"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 551,
+            "names_matching_nothing": 401,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 82889,
+          "user_ms": 47353,
+          "sys_ms": 21827,
+          "max_rss_mb": 1332,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "findEdge"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 551,
+            "names_matching_nothing": 401,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        }
+      },
       "score": {
         "status": "scored",
         "failing": 22,
@@ -878,6 +1015,16 @@
               "middleware::TestSupressNotFoundMount",
               "middleware::TestURLFormat"
             ]
+          },
+          "ripple-cha": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
           },
           "targeted": {
             "selected": 114,
@@ -905,12 +1052,12 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..6ed8323 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -822,7 +822,7 @@ func patParamKeys(pattern string) []string {\n \n // longestPrefix finds the length of the shared prefix of two strings\n func longestPrefix(k1, k2 string) (i int) {\n-\tfor i = 0; i \u003c min(len(k1), len(k2)); i++ {\n+\tfor i = 0; i \u003c= min(len(k1), len(k2)); i++ {\n \t\tif k1[i] != k2[i] {\n \t\t\tbreak\n \t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 16552,
-        "user_ms": 22636,
-        "sys_ms": 10121,
-        "max_rss_mb": 912
+        "wall_ms": 31081,
+        "user_ms": 26916,
+        "sys_ms": 12329,
+        "max_rss_mb": 879
       },
-      "plan_sha256": "1eb4a6fc69baf2d72a21c11f35f74f337219392221678384518f36c458a98e6a",
+      "plan_sha256": "ea30fd1aff633c1a34b26d155c8ca257b4617671063f5d43b82606764b83324d",
       "plan": {
         "result": "complete",
         "changed_functions": [
@@ -928,10 +1075,6 @@
         ],
         "gaps": [],
         "recommendations": []
-      },
-      "suite": {
-        "seconds": 194.403682568,
-        "tests_rerun_alone": 123
       },
       "failing_tests": [
         ".::TestCustomHTTPMethod",
@@ -980,6 +1123,76 @@
         "middleware::TestXForwardForIP"
       ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 283.60355899,
+        "tests_rerun_alone": 123
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 48654,
+          "user_ms": 41909,
+          "sys_ms": 19969,
+          "max_rss_mb": 1397,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "longestPrefix"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 551,
+            "names_matching_nothing": 401,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 30420,
+          "user_ms": 36510,
+          "sys_ms": 17297,
+          "max_rss_mb": 1283,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "longestPrefix"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 173,
+            "names_matching_nothing": 91,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkTreeGet",
+              ".::TestMountingSelf$1"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 91
+          }
+        }
+      },
       "score": {
         "status": "scored",
         "failing": 44,
@@ -1000,6 +1213,21 @@
               "middleware::TestURLFormat",
               "middleware::TestURLFormatInSubRouter",
               "middleware::TestXForwardForIP"
+            ]
+          },
+          "ripple-cha": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 91,
+            "share": 0.5947712418300654,
+            "missed": [
+              ".::TestMuxComplicatedNotFound",
+              ".::TestPattern",
+              ".::TestRoutesHidesMountStub",
+              ".::TestWalkInlineMiddlewaresAcrossSubrouter"
             ]
           },
           "targeted": {
@@ -1028,12 +1256,12 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..e1390e7 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -460,7 +460,7 @@ func (n *node) findRoute(rctx *Context, method methodTyp, path string) *node {\n \t\t\t\t}\n \n \t\t\t\tif ntyp == ntRegexp \u0026\u0026 xn.rex != nil {\n-\t\t\t\t\tif !xn.rex.MatchString(xsearch[:p]) {\n+\t\t\t\t\tif !(!xn.rex.MatchString(xsearch[:p])) {\n \t\t\t\t\t\tcontinue\n \t\t\t\t\t}\n \t\t\t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 14220,
-        "user_ms": 20033,
-        "sys_ms": 8755,
-        "max_rss_mb": 907
+        "wall_ms": 31972,
+        "user_ms": 24692,
+        "sys_ms": 10857,
+        "max_rss_mb": 915
       },
-      "plan_sha256": "88fe9b001bf0ddabc35edf787d925598614767218662b65b2a7678cabaa062c7",
+      "plan_sha256": "a0aa6a0912791ea1d576da88ffcb3b69973fe25eea2ea9dabc7eebdd99449482",
       "plan": {
         "result": "complete",
         "changed_functions": [
@@ -1052,10 +1280,6 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 31.040162222,
-        "tests_rerun_alone": 0
-      },
       "failing_tests": [
         ".::TestMuxMissingParams",
         ".::TestMuxRegexp2",
@@ -1066,6 +1290,76 @@
         ".::TestTreeRegexpRecursive"
       ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 32.514817312,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 30476,
+          "user_ms": 40252,
+          "sys_ms": 21947,
+          "max_rss_mb": 1456,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "findRoute"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 551,
+            "names_matching_nothing": 401,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 40560,
+          "user_ms": 39876,
+          "sys_ms": 20613,
+          "max_rss_mb": 1357,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "findRoute"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 551,
+            "names_matching_nothing": 401,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        }
+      },
       "score": {
         "status": "scored",
         "failing": 7,
@@ -1075,6 +1369,16 @@
           "changed-packages": {
             "selected": 58,
             "share": 0.3790849673202614,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 151,
+            "share": 0.9869281045751634,
             "missed": []
           },
           "targeted": {
@@ -1103,12 +1407,12 @@
       "diff": "diff --git a/mux.go b/mux.go\nindex 7cfc614..767dbb7 100644\n--- a/mux.go\n+++ b/mux.go\n@@ -135,7 +135,7 @@ func (mx *Mux) Method(method, pattern string, handler http.Handler) {\n // MethodFunc adds the route `pattern` that matches `method` http method to\n // execute the `handlerFn` http.HandlerFunc.\n func (mx *Mux) MethodFunc(method, pattern string, handlerFn http.HandlerFunc) {\n-\tmx.Method(method, pattern, handlerFn)\n+\tpanic(\"reverberations: injected\")\n }\n \n // Connect adds the route `pattern` that matches a CONNECT http method to\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 17171,
-        "user_ms": 23514,
-        "sys_ms": 11191,
-        "max_rss_mb": 897
+        "wall_ms": 32917,
+        "user_ms": 24313,
+        "sys_ms": 11550,
+        "max_rss_mb": 882
       },
-      "plan_sha256": "a4bed4c3762b58f214a16630c4b018ee35a8d29dd0f6384f1419a16c76ebed13",
+      "plan_sha256": "690474e2cc90956ef520c95b18e545abc96dfc01a679c8404e0ee211cb426dbb",
       "plan": {
         "result": "complete",
         "changed_functions": [
@@ -1126,16 +1430,68 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 100.955186917,
-        "tests_rerun_alone": 54
-      },
       "failing_tests": [
         ".::TestCustomHTTPMethod",
         ".::TestMuxBasic",
         ".::TestQueryHTTPMethod"
       ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 197.332319911,
+        "tests_rerun_alone": 54
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 26474,
+          "user_ms": 37397,
+          "sys_ms": 17223,
+          "max_rss_mb": 1436,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "MethodFunc"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 0,
+            "filtered_packages": 1,
+            "skipped_packages": 0,
+            "named_tests": 3,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 3
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 34201,
+          "user_ms": 38028,
+          "sys_ms": 18592,
+          "max_rss_mb": 1390,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "MethodFunc"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 0,
+            "filtered_packages": 1,
+            "skipped_packages": 0,
+            "named_tests": 3,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 3
+          }
+        }
+      },
       "score": {
         "status": "scored",
         "failing": 3,
@@ -1145,6 +1501,16 @@
           "changed-packages": {
             "selected": 58,
             "share": 0.3790849673202614,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 3,
+            "share": 0.0196078431372549,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 3,
+            "share": 0.0196078431372549,
             "missed": []
           },
           "targeted": {
@@ -1173,12 +1539,12 @@
       "diff": "diff --git a/context.go b/context.go\nindex c5c9a74..a7aa9a5 100644\n--- a/context.go\n+++ b/context.go\n@@ -154,7 +154,7 @@ func (x *Context) RoutePattern() string {\n \t\troutePattern = strings.TrimSuffix(routePattern, \"//\")\n \t\troutePattern = strings.TrimSuffix(routePattern, \"/\")\n \t}\n-\treturn routePattern\n+\treturn \"\"\n }\n \n // replaceWildcards takes a route pattern and replaces all occurrences of\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 15182,
-        "user_ms": 19746,
-        "sys_ms": 8040,
-        "max_rss_mb": 903
+        "wall_ms": 32231,
+        "user_ms": 26090,
+        "sys_ms": 11320,
+        "max_rss_mb": 883
       },
-      "plan_sha256": "c55fb593e48414cc2bd61f5896dab16276b7ad21025672d4f8a55d1ffae2e428",
+      "plan_sha256": "bfc16f2e1c83f4c417f03123c1ea2d4500b61d45ea8c08387034835d37c2fc18",
       "plan": {
         "result": "complete",
         "changed_functions": [
@@ -1197,16 +1563,82 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 30.170661682,
-        "tests_rerun_alone": 0
-      },
       "failing_tests": [
         ".::TestPattern",
         ".::TestRoutePattern",
         "middleware::TestSupressNotFoundRoutePattern"
       ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 31.797838856,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 56180,
+          "user_ms": 42869,
+          "sys_ms": 23887,
+          "max_rss_mb": 1362,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "RoutePattern"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 552,
+            "names_matching_nothing": 402,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 58152,
+          "user_ms": 42019,
+          "sys_ms": 22525,
+          "max_rss_mb": 1359,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "RoutePattern"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 552,
+            "names_matching_nothing": 402,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        }
+      },
       "score": {
         "status": "scored",
         "failing": 3,
@@ -1219,6 +1651,16 @@
             "missed": [
               "middleware::TestSupressNotFoundRoutePattern"
             ]
+          },
+          "ripple-cha": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
           },
           "targeted": {
             "selected": 2,
@@ -1248,12 +1690,12 @@
       "diff": "diff --git a/mux.go b/mux.go\nindex 7cfc614..10ea6f7 100644\n--- a/mux.go\n+++ b/mux.go\n@@ -337,7 +337,7 @@ func (mx *Mux) Mount(pattern string, handler http.Handler) {\n \n \tif pattern == \"\" || pattern[len(pattern)-1] != '/' {\n \t\tmx.handle(mALL|mSTUB, pattern, mountHandler)\n-\t\tmx.handle(mALL|mSTUB, pattern+\"/\", mountHandler)\n+\t\tmx.handle(mALL|mSTUB, pattern+\"/x\", mountHandler)\n \t\tpattern += \"/\"\n \t}\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 13223,
-        "user_ms": 21552,
-        "sys_ms": 9010,
-        "max_rss_mb": 887
+        "wall_ms": 17213,
+        "user_ms": 23734,
+        "sys_ms": 10979,
+        "max_rss_mb": 871
       },
-      "plan_sha256": "2495f981ee38c8163547cd35cf6fb8a6c6529bb64cc0863cbfb28bdf88a7f485",
+      "plan_sha256": "f49283ce10b59dc11850bf9e75b01b6defba114bf52d463f3c2de98735df091e",
       "plan": {
         "result": "complete",
         "changed_functions": [
@@ -1272,12 +1714,78 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 30.292086935,
-        "tests_rerun_alone": 0
-      },
       "failing_tests": [],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 32.066283049,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 31591,
+          "user_ms": 40677,
+          "sys_ms": 21028,
+          "max_rss_mb": 1347,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "Mount"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 47,
+            "names_matching_nothing": 21,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::TestMountingSelf$1",
+              ".::TestMountingSelf$2",
+              ".::TestMuxComplicatedNotFound$1"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 32
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 52529,
+          "user_ms": 44708,
+          "sys_ms": 23485,
+          "max_rss_mb": 1463,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "Mount"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 46,
+            "names_matching_nothing": 20,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::TestMountingSelf$1",
+              ".::TestMountingSelf$2",
+              ".::TestMuxComplicatedNotFound$1"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 32
+          }
+        }
+      },
       "score": {
         "status": "uncaught",
         "failing": 0,
@@ -1287,6 +1795,16 @@
           "changed-packages": {
             "selected": 58,
             "share": 0.3790849673202614,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 32,
+            "share": 0.20915032679738563,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 32,
+            "share": 0.20915032679738563,
             "missed": []
           },
           "targeted": {
@@ -1315,12 +1833,12 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..71094f6 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -843,7 +843,7 @@ func (ns nodes) Less(i, j int) bool { return ns[i].label \u003c ns[j].label }\n func (ns nodes) tailSort() {\n \tfor i, n := range slices.Backward(ns) {\n \t\tif n.typ \u003e ntStatic \u0026\u0026 n.tail == '/' {\n-\t\t\tns.Swap(i, len(ns)-1)\n+\t\t\tns.Swap(i, len(ns)+1)\n \t\t\treturn\n \t\t}\n \t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 13335,
-        "user_ms": 21980,
-        "sys_ms": 9989,
-        "max_rss_mb": 872
+        "wall_ms": 30901,
+        "user_ms": 23695,
+        "sys_ms": 10074,
+        "max_rss_mb": 907
       },
-      "plan_sha256": "695d1143c03cc94eadf519e89aa975422427cd306fa44e8c56994b2ad0e91ec4",
+      "plan_sha256": "06c1bf6381ea036372b943ad02c17971d4486c7feeabcbefd6868b689b852081",
       "plan": {
         "result": "complete",
         "changed_functions": [
@@ -1338,10 +1856,6 @@
         ],
         "gaps": [],
         "recommendations": []
-      },
-      "suite": {
-        "seconds": 170.143357503,
-        "tests_rerun_alone": 115
       },
       "failing_tests": [
         ".::TestEscapedURLParams",
@@ -1384,6 +1898,76 @@
         "middleware::TestURLFormatInSubRouter"
       ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 286.656612297,
+        "tests_rerun_alone": 115
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 38394,
+          "user_ms": 40337,
+          "sys_ms": 20150,
+          "max_rss_mb": 1432,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "tailSort"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 551,
+            "names_matching_nothing": 401,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 28785,
+          "user_ms": 36391,
+          "sys_ms": 16735,
+          "max_rss_mb": 1284,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "tailSort"
+            ],
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 173,
+            "names_matching_nothing": 91,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkTreeGet",
+              ".::TestMountingSelf$1"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 91
+          }
+        }
+      },
       "score": {
         "status": "scored",
         "failing": 38,
@@ -1403,6 +1987,21 @@
               "middleware::TestSupressNotFoundRoutePattern",
               "middleware::TestURLFormat",
               "middleware::TestURLFormatInSubRouter"
+            ]
+          },
+          "ripple-cha": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 91,
+            "share": 0.5947712418300654,
+            "missed": [
+              ".::TestMuxHandlePatternValidation",
+              ".::TestPathValue",
+              ".::TestPattern",
+              ".::TestRoutesHidesMountStub"
             ]
           },
           "targeted": {
@@ -1431,12 +2030,12 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..2222b25 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -383,7 +383,6 @@ func (n *node) setEndpoint(method methodTyp, handler http.Handler, pattern strin\n func (n *node) FindRoute(rctx *Context, method methodTyp, path string) (*node, endpoints, http.Handler) {\n \t// Reset the context routing pattern and params\n \trctx.routePattern = \"\"\n-\trctx.routeParams.Keys = rctx.routeParams.Keys[:0]\n \trctx.routeParams.Values = rctx.routeParams.Values[:0]\n \n \t// Find the routing handlers for the path\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 14636,
-        "user_ms": 20317,
-        "sys_ms": 7854,
-        "max_rss_mb": 906
+        "wall_ms": 34405,
+        "user_ms": 24786,
+        "sys_ms": 10693,
+        "max_rss_mb": 880
       },
-      "plan_sha256": "885ec7b84df1fcab1b53c7d4c53d9d2ed73017b2535ab1f7138ecc3c8a82f73e",
+      "plan_sha256": "e2508e6f123b4d829d161c2b36ad56413c99b4e240b3cfcbea35e52b2882ec8b",
       "plan": {
         "result": "complete",
         "changed_functions": [
@@ -1454,10 +2053,6 @@
         ],
         "gaps": [],
         "recommendations": []
-      },
-      "suite": {
-        "seconds": 30.617145888,
-        "tests_rerun_alone": 0
       },
       "failing_tests": [
         ".::TestMuxBig",
@@ -1483,6 +2078,122 @@
         "middleware::TestURLFormatInSubRouter"
       ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 32.85527659,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 52858,
+          "user_ms": 43500,
+          "sys_ms": 38828,
+          "max_rss_mb": 1446,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "RegisterMethod",
+              "Value",
+              "InsertRoute",
+              "addChild",
+              "replaceChild",
+              "getEdge",
+              "setEndpoint",
+              "FindRoute",
+              "findRoute",
+              "findEdge",
+              "isLeaf",
+              "findPattern",
+              "routes",
+              "equalHandlers",
+              "walk",
+              "patNextSegment",
+              "patParamKeys",
+              "longestPrefix",
+              "Sort",
+              "Len",
+              "Swap",
+              "Less",
+              "tailSort",
+              "Walk"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 554,
+            "names_matching_nothing": 404,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 35524,
+          "user_ms": 41289,
+          "sys_ms": 30396,
+          "max_rss_mb": 1371,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "RegisterMethod",
+              "Value",
+              "InsertRoute",
+              "addChild",
+              "replaceChild",
+              "getEdge",
+              "setEndpoint",
+              "FindRoute",
+              "findRoute",
+              "findEdge",
+              "isLeaf",
+              "findPattern",
+              "routes",
+              "equalHandlers",
+              "walk",
+              "patNextSegment",
+              "patParamKeys",
+              "longestPrefix",
+              "Sort",
+              "Len",
+              "Swap",
+              "Less",
+              "tailSort",
+              "Walk"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 554,
+            "names_matching_nothing": 404,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        }
+      },
       "score": {
         "status": "scored",
         "failing": 21,
@@ -1502,6 +2213,16 @@
               "middleware::TestURLFormatInSubRouter"
             ]
           },
+          "ripple-cha": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
           "targeted": {
             "selected": 114,
             "share": 0.7450980392156863,
@@ -1518,6 +2239,391 @@
     {
       "id": 9,
       "category": "constant",
+      "operator": "var-literal",
+      "line": 26,
+      "description": "var defaultCompressibleContentTypes, \"application/json\" gains a trailing x",
+      "file": "middleware/compress.go",
+      "start": 348,
+      "end": 366,
+      "new": "\"application/jsonx\"",
+      "diff": "diff --git a/middleware/compress.go b/middleware/compress.go\nindex 8317991..691060b 100644\n--- a/middleware/compress.go\n+++ b/middleware/compress.go\n@@ -23,7 +23,7 @@ var defaultCompressibleContentTypes = []string{\n \t\"text/vtt\",\n \t\"application/javascript\",\n \t\"application/x-javascript\",\n-\t\"application/json\",\n+\t\"application/jsonx\",\n \t\"application/atom+xml\",\n \t\"application/rss+xml\",\n \t\"application/xml\",\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 33987,
+        "user_ms": 23780,
+        "sys_ms": 10401,
+        "max_rss_mb": 906
+      },
+      "plan_sha256": "4a0ce66a454b7a63709485c334aeefb0821b209d239f82e694d52c53bc3b595d",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "var github.com/go-chi/chi/v5/middleware.defaultCompressibleContentTypes (middleware/compress.go)"
+        ],
+        "targeted_tests": 6,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "suite": {
+        "seconds": 31.697730861,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 381304,
+          "user_ms": 76634,
+          "sys_ms": 600381,
+          "max_rss_mb": 1393,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 29038,
+          "user_ms": 42341,
+          "sys_ms": 23339,
+          "max_rss_mb": 1397,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        }
+      },
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 6,
+            "share": 0.0392156862745098,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "category": "constant",
+      "operator": "const-literal",
+      "line": 17,
+      "description": "const xForwardedForHeader, \"X-Forwarded-For\" gains a trailing x",
+      "file": "middleware/client_ip.go",
+      "start": 373,
+      "end": 390,
+      "new": "\"X-Forwarded-Forx\"",
+      "diff": "diff --git a/middleware/client_ip.go b/middleware/client_ip.go\nindex 55e2dc2..4c4d7e4 100644\n--- a/middleware/client_ip.go\n+++ b/middleware/client_ip.go\n@@ -14,7 +14,7 @@ var clientIPCtxKey = \u0026contextKey{\"clientIP\"}\n \n // xForwardedForHeader is the canonical form of the X-Forwarded-For header\n // name, used by the XFF-based middlewares.\n-const xForwardedForHeader = \"X-Forwarded-For\"\n+const xForwardedForHeader = \"X-Forwarded-Forx\"\n \n // ClientIPFromHeader stores the client IP from a single-IP header set by\n // your reverse proxy. Read it with [GetClientIP].\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 32593,
+        "user_ms": 24133,
+        "sys_ms": 10912,
+        "max_rss_mb": 915
+      },
+      "plan_sha256": "114efcbe1fa272538d10592720ab370b4343db3a53c1044b7d0a9796825520be",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "const github.com/go-chi/chi/v5/middleware.xForwardedForHeader (middleware/client_ip.go)"
+        ],
+        "targeted_tests": 64,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "failing_tests": [
+        "middleware::Example_clientIPFromXFFTrustedProxies",
+        "middleware::TestAdvisory_GHSA_3fxj_6jh8_hvhx",
+        "middleware::TestAdvisory_GHSA_9g5q_2w5x_hmxf",
+        "middleware::TestAdvisory_GHSA_rjr7_jggh_pgcp",
+        "middleware::TestClientIPFromXFFTrustedProxies",
+        "middleware::TestClientIPFromXFF_SingleTrustedHop",
+        "middleware::TestClientIPFromXFF_TrustedPrefixes",
+        "middleware::TestClientIPLastWriteWins",
+        "middleware::TestClientIP_TrustedPeer",
+        "middleware::TestXFF_FailClosedOnUnparseable",
+        "middleware::TestXFF_MultipleHeadersMerged"
+      ],
+      "not_observed_tests": [],
+      "suite": {
+        "seconds": 32.454983102,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 28441,
+          "user_ms": 39292,
+          "sys_ms": 19418,
+          "max_rss_mb": 1450,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 47668,
+          "user_ms": 39047,
+          "sys_ms": 17827,
+          "max_rss_mb": 1385,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        }
+      },
+      "score": {
+        "status": "scored",
+        "failing": 11,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 64,
+            "share": 0.41830065359477125,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 11,
+      "category": "constant",
+      "operator": "var-literal",
+      "line": 17,
+      "description": "var noCacheHeaders, \"no-cache, no-store, no-transform, must-revalidate, private, max-age=0\" gains a trailing x",
+      "file": "middleware/nocache.go",
+      "start": 370,
+      "end": 441,
+      "new": "\"no-cache, no-store, no-transform, must-revalidate, private, max-age=0x\"",
+      "diff": "diff --git a/middleware/nocache.go b/middleware/nocache.go\nindex 27d49d7..7353a21 100644\n--- a/middleware/nocache.go\n+++ b/middleware/nocache.go\n@@ -14,7 +14,7 @@ var epoch = time.Unix(0, 0).UTC().Format(http.TimeFormat)\n // Taken from https://github.com/mytrile/nocache\n var noCacheHeaders = map[string]string{\n \t\"Expires\":         epoch,\n-\t\"Cache-Control\":   \"no-cache, no-store, no-transform, must-revalidate, private, max-age=0\",\n+\t\"Cache-Control\":   \"no-cache, no-store, no-transform, must-revalidate, private, max-age=0x\",\n \t\"Pragma\":          \"no-cache\",\n \t\"X-Accel-Expires\": \"0\",\n }\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 34694,
+        "user_ms": 26344,
+        "sys_ms": 11275,
+        "max_rss_mb": 899
+      },
+      "plan_sha256": "57039c89788d5eb9d966f721e092546fb39e6d58c90be2b35f84277b857cd294",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "var github.com/go-chi/chi/v5/middleware.noCacheHeaders (middleware/nocache.go)"
+        ],
+        "targeted_tests": 63,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "failing_tests": [
+        "middleware::TestNoCacheConditionalRequests",
+        "middleware::TestNoCacheConditionalUpdates",
+        "middleware::TestNoCachePreservesRequestPreconditionHeaders"
+      ],
+      "not_observed_tests": [],
+      "suite": {
+        "seconds": 33.666229878,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 27345,
+          "user_ms": 38344,
+          "sys_ms": 18398,
+          "max_rss_mb": 1395,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 45680,
+          "user_ms": 42093,
+          "sys_ms": 21472,
+          "max_rss_mb": 1456,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        }
+      },
+      "score": {
+        "status": "scored",
+        "failing": 3,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 63,
+            "share": 0.4117647058823529,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "category": "constant",
       "operator": "const-literal",
       "line": 40,
       "description": "const methodQuery, \"QUERY\" gains a trailing x",
@@ -1528,12 +2634,12 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..70f48da 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -37,7 +37,7 @@ var mALL = mCONNECT | mDELETE | mGET | mHEAD |\n // methodQuery is the HTTP QUERY method (RFC 10008), a safe, idempotent\n // method that conveys a request body. It is defined here until net/http\n // provides an equivalent constant, at which point this is a 1-1 swap.\n-const methodQuery = \"QUERY\"\n+const methodQuery = \"QUERYx\"\n \n var methodMap = map[string]methodTyp{\n \thttp.MethodConnect: mCONNECT,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 15036,
-        "user_ms": 21387,
-        "sys_ms": 8724,
-        "max_rss_mb": 876
+        "wall_ms": 33203,
+        "user_ms": 25712,
+        "sys_ms": 11198,
+        "max_rss_mb": 880
       },
-      "plan_sha256": "46c473c02ba9b781d66546688616f30392b437bad3575ab9d1bc6b0ef5b0e568",
+      "plan_sha256": "56d292b2a65f457eaaa4bfdb8756d527d54033d1038f015dd8897d6c31f16efd",
       "plan": {
         "result": "complete",
         "changed_functions": [],
@@ -1552,14 +2658,62 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 53.42674893,
-        "tests_rerun_alone": 19
-      },
       "failing_tests": [
         ".::TestQueryHTTPMethod"
       ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 85.187815174,
+        "tests_rerun_alone": 19
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 54559,
+          "user_ms": 43775,
+          "sys_ms": 23437,
+          "max_rss_mb": 1437,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 2,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 153
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 52756,
+          "user_ms": 41671,
+          "sys_ms": 23293,
+          "max_rss_mb": 1380,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 2,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 153
+          }
+        }
+      },
       "score": {
         "status": "scored",
         "failing": 1,
@@ -1569,6 +2723,16 @@
           "changed-packages": {
             "selected": 58,
             "share": 0.3790849673202614,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 153,
+            "share": 1,
             "missed": []
           },
           "targeted": {
@@ -1585,31 +2749,31 @@
       }
     },
     {
-      "id": 10,
+      "id": 13,
       "category": "constant",
       "operator": "var-literal",
-      "line": 31,
-      "description": "var defaultCompressibleContentTypes, \"image/svg+xml\" gains a trailing x",
-      "file": "middleware/compress.go",
-      "start": 451,
-      "end": 466,
-      "new": "\"image/svg+xmlx\"",
-      "diff": "diff --git a/middleware/compress.go b/middleware/compress.go\nindex 8317991..b6dad24 100644\n--- a/middleware/compress.go\n+++ b/middleware/compress.go\n@@ -28,7 +28,7 @@ var defaultCompressibleContentTypes = []string{\n \t\"application/rss+xml\",\n \t\"application/xml\",\n \t\"text/xml\",\n-\t\"image/svg+xml\",\n+\t\"image/svg+xmlx\",\n }\n \n // Compress is a middleware that compresses response\n",
+      "line": 18,
+      "description": "var noCacheHeaders, \"Pragma\" gains a trailing x",
+      "file": "middleware/nocache.go",
+      "start": 444,
+      "end": 452,
+      "new": "\"Pragmax\"",
+      "diff": "diff --git a/middleware/nocache.go b/middleware/nocache.go\nindex 27d49d7..b5a5bce 100644\n--- a/middleware/nocache.go\n+++ b/middleware/nocache.go\n@@ -15,7 +15,7 @@ var epoch = time.Unix(0, 0).UTC().Format(http.TimeFormat)\n var noCacheHeaders = map[string]string{\n \t\"Expires\":         epoch,\n \t\"Cache-Control\":   \"no-cache, no-store, no-transform, must-revalidate, private, max-age=0\",\n-\t\"Pragma\":          \"no-cache\",\n+\t\"Pragmax\":          \"no-cache\",\n \t\"X-Accel-Expires\": \"0\",\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 18539,
-        "user_ms": 21467,
-        "sys_ms": 8646,
-        "max_rss_mb": 902
+        "wall_ms": 27782,
+        "user_ms": 22611,
+        "sys_ms": 9779,
+        "max_rss_mb": 908
       },
-      "plan_sha256": "94235e6cf53b275ebf9db929c77cb01ea95660052a60764794468302a6e3b722",
+      "plan_sha256": "57039c89788d5eb9d966f721e092546fb39e6d58c90be2b35f84277b857cd294",
       "plan": {
         "result": "complete",
         "changed_functions": [],
         "changed_declarations": [
-          "var github.com/go-chi/chi/v5/middleware.defaultCompressibleContentTypes (middleware/compress.go)"
+          "var github.com/go-chi/chi/v5/middleware.noCacheHeaders (middleware/nocache.go)"
         ],
-        "targeted_tests": 6,
+        "targeted_tests": 63,
         "targeted_dirs": [
           "middleware"
         ],
@@ -1619,15 +2783,67 @@
         "gaps": [],
         "recommendations": []
       },
+      "failing_tests": [
+        "middleware::TestNoCacheConditionalRequests",
+        "middleware::TestNoCacheConditionalUpdates",
+        "middleware::TestNoCachePreservesRequestPreconditionHeaders"
+      ],
+      "not_observed_tests": [],
       "suite": {
-        "seconds": 31.191657241,
+        "seconds": 36.265263477,
         "tests_rerun_alone": 0
       },
-      "failing_tests": [],
-      "not_observed_tests": [],
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 63336,
+          "user_ms": 42033,
+          "sys_ms": 23813,
+          "max_rss_mb": 1382,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 71389,
+          "user_ms": 44251,
+          "sys_ms": 24702,
+          "max_rss_mb": 1432,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        }
+      },
       "score": {
-        "status": "uncaught",
-        "failing": 0,
+        "status": "scored",
+        "failing": 3,
         "not_observed": 0,
         "gaps": 0,
         "approaches": {
@@ -1636,9 +2852,19 @@
             "share": 0.6209150326797386,
             "missed": []
           },
+          "ripple-cha": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
           "targeted": {
-            "selected": 6,
-            "share": 0.0392156862745098,
+            "selected": 63,
+            "share": 0.4117647058823529,
             "missed": []
           },
           "targeted+broader": {
@@ -1650,29 +2876,29 @@
       }
     },
     {
-      "id": 11,
+      "id": 14,
       "category": "constant",
       "operator": "const-literal",
-      "line": 11,
-      "description": "const errTimedOut, \"Timed out while waiting for a pending request to complete.\" gains a trailing x",
+      "line": 12,
+      "description": "const errContextCanceled, \"Context was canceled.\" gains a trailing x",
       "file": "middleware/throttle.go",
-      "start": 145,
-      "end": 205,
-      "new": "\"Timed out while waiting for a pending request to complete.x\"",
-      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..48764c9 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -8,7 +8,7 @@ import (\n \n const (\n \terrCapacityExceeded = \"Server capacity exceeded.\"\n-\terrTimedOut         = \"Timed out while waiting for a pending request to complete.\"\n+\terrTimedOut         = \"Timed out while waiting for a pending request to complete.x\"\n \terrContextCanceled  = \"Context was canceled.\"\n )\n \n",
+      "start": 229,
+      "end": 252,
+      "new": "\"Context was canceled.x\"",
+      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..e2dfaed 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -9,7 +9,7 @@ import (\n const (\n \terrCapacityExceeded = \"Server capacity exceeded.\"\n \terrTimedOut         = \"Timed out while waiting for a pending request to complete.\"\n-\terrContextCanceled  = \"Context was canceled.\"\n+\terrContextCanceled  = \"Context was canceled.x\"\n )\n \n var (\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 16500,
-        "user_ms": 23782,
-        "sys_ms": 9589,
-        "max_rss_mb": 884
+        "wall_ms": 33578,
+        "user_ms": 26576,
+        "sys_ms": 11240,
+        "max_rss_mb": 878
       },
-      "plan_sha256": "c960cb4261793d4c0de5f8ca2f1e27dfeec22edc91e0f0a10b870bd52a6a26c0",
+      "plan_sha256": "d3acf5bd15dcff1de600a65588578b2289a4b1f1893deac9188a5e65d78426ee",
       "plan": {
         "result": "complete",
         "changed_functions": [],
         "changed_declarations": [
-          "const github.com/go-chi/chi/v5/middleware.errTimedOut (middleware/throttle.go)"
+          "const github.com/go-chi/chi/v5/middleware.errContextCanceled (middleware/throttle.go)"
         ],
         "targeted_tests": 61,
         "targeted_dirs": [
@@ -1684,12 +2910,60 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 30.872441156,
-        "tests_rerun_alone": 0
-      },
       "failing_tests": [],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 36.173127307,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 59073,
+          "user_ms": 40633,
+          "sys_ms": 22239,
+          "max_rss_mb": 1350,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 61238,
+          "user_ms": 43342,
+          "sys_ms": 23267,
+          "max_rss_mb": 1470,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        }
+      },
       "score": {
         "status": "uncaught",
         "failing": 0,
@@ -1697,6 +2971,16 @@
         "gaps": 0,
         "approaches": {
           "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-rta": {
             "selected": 95,
             "share": 0.6209150326797386,
             "missed": []
@@ -1715,46 +2999,96 @@
       }
     },
     {
-      "id": 12,
+      "id": 15,
       "category": "constant",
       "operator": "var-literal",
-      "line": 17,
-      "description": "var defaultCompressibleContentTypes, \"text/html\" gains a trailing x",
-      "file": "middleware/compress.go",
-      "start": 186,
-      "end": 197,
-      "new": "\"text/htmlx\"",
-      "diff": "diff --git a/middleware/compress.go b/middleware/compress.go\nindex 8317991..5ba84b9 100644\n--- a/middleware/compress.go\n+++ b/middleware/compress.go\n@@ -14,7 +14,7 @@ import (\n )\n \n var defaultCompressibleContentTypes = []string{\n-\t\"text/html\",\n+\t\"text/htmlx\",\n \t\"text/css\",\n \t\"text/plain\",\n \t\"text/javascript\",\n",
+      "line": 37,
+      "description": "var RouteCtxKey, \"RouteContext\" gains a trailing x",
+      "file": "context.go",
+      "start": 873,
+      "end": 887,
+      "new": "\"RouteContextx\"",
+      "diff": "diff --git a/context.go b/context.go\nindex c5c9a74..b45d497 100644\n--- a/context.go\n+++ b/context.go\n@@ -34,7 +34,7 @@ func NewRouteContext() *Context {\n \n var (\n \t// RouteCtxKey is the context.Context key to store the request context.\n-\tRouteCtxKey = \u0026contextKey{\"RouteContext\"}\n+\tRouteCtxKey = \u0026contextKey{\"RouteContextx\"}\n )\n \n // Context is the default routing context set on the root node of a\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 13873,
-        "user_ms": 21909,
-        "sys_ms": 9528,
-        "max_rss_mb": 906
+        "wall_ms": 30761,
+        "user_ms": 24419,
+        "sys_ms": 11649,
+        "max_rss_mb": 889
       },
-      "plan_sha256": "94235e6cf53b275ebf9db929c77cb01ea95660052a60764794468302a6e3b722",
+      "plan_sha256": "bf02f047062552be9b082d79eb3c3766fdcfc33039c57015f428ddc9585dd272",
       "plan": {
         "result": "complete",
         "changed_functions": [],
         "changed_declarations": [
-          "var github.com/go-chi/chi/v5/middleware.defaultCompressibleContentTypes (middleware/compress.go)"
+          "var github.com/go-chi/chi/v5.RouteCtxKey (context.go)"
         ],
-        "targeted_tests": 6,
+        "targeted_tests": 129,
         "targeted_dirs": [
+          ".",
           "middleware"
         ],
         "broader_dirs": [
+          ".",
           "middleware"
         ],
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 29.965260314,
-        "tests_rerun_alone": 0
-      },
       "failing_tests": [],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 35.569437565,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 58800,
+          "user_ms": 42693,
+          "sys_ms": 25399,
+          "max_rss_mb": 1375,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 2,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 153
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 87055,
+          "user_ms": 45135,
+          "sys_ms": 23291,
+          "max_rss_mb": 1461,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 2,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 153
+          }
+        }
+      },
       "score": {
         "status": "uncaught",
         "failing": 0,
@@ -1762,25 +3096,35 @@
         "gaps": 0,
         "approaches": {
           "changed-packages": {
-            "selected": 95,
-            "share": 0.6209150326797386,
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 153,
+            "share": 1,
             "missed": []
           },
           "targeted": {
-            "selected": 6,
-            "share": 0.0392156862745098,
+            "selected": 129,
+            "share": 0.8431372549019608,
             "missed": []
           },
           "targeted+broader": {
-            "selected": 95,
-            "share": 0.6209150326797386,
+            "selected": 153,
+            "share": 1,
             "missed": []
           }
         }
       }
     },
     {
-      "id": 13,
+      "id": 16,
       "category": "constant",
       "operator": "const-literal",
       "line": 21,
@@ -1792,12 +3136,12 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..b8acfea 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -18,7 +18,7 @@ import (\n type methodTyp uint\n \n const (\n-\tmSTUB methodTyp = 1 \u003c\u003c iota\n+\tmSTUB methodTyp = 2 \u003c\u003c iota\n \tmCONNECT\n \tmDELETE\n \tmGET\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 16627,
-        "user_ms": 23387,
-        "sys_ms": 10805,
-        "max_rss_mb": 912
+        "wall_ms": 30284,
+        "user_ms": 26133,
+        "sys_ms": 11247,
+        "max_rss_mb": 894
       },
-      "plan_sha256": "f4e9955e030be38dac09db09815471534548d6fc93d3cb3208059368c14e5a1c",
+      "plan_sha256": "42b60c637d2d0283f33de967a7f7879cf44b333d4f208884a358a85e48dde927",
       "plan": {
         "result": "complete",
         "changed_functions": [],
@@ -1826,12 +3170,60 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 30.350621456,
-        "tests_rerun_alone": 0
-      },
       "failing_tests": [],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 34.91030429,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 31010,
+          "user_ms": 38568,
+          "sys_ms": 22348,
+          "max_rss_mb": 1467,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 2,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 153
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 31712,
+          "user_ms": 40461,
+          "sys_ms": 20736,
+          "max_rss_mb": 1448,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 2,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 153
+          }
+        }
+      },
       "score": {
         "status": "uncaught",
         "failing": 0,
@@ -1841,6 +3233,16 @@
           "changed-packages": {
             "selected": 58,
             "share": 0.3790849673202614,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 153,
+            "share": 1,
             "missed": []
           },
           "targeted": {
@@ -1857,472 +3259,7 @@
       }
     },
     {
-      "id": 14,
-      "category": "constant",
-      "operator": "var-literal",
-      "line": 19,
-      "description": "var noCacheHeaders, \"X-Accel-Expires\" gains a trailing x",
-      "file": "middleware/nocache.go",
-      "start": 476,
-      "end": 493,
-      "new": "\"X-Accel-Expiresx\"",
-      "diff": "diff --git a/middleware/nocache.go b/middleware/nocache.go\nindex 27d49d7..0775129 100644\n--- a/middleware/nocache.go\n+++ b/middleware/nocache.go\n@@ -16,7 +16,7 @@ var noCacheHeaders = map[string]string{\n \t\"Expires\":         epoch,\n \t\"Cache-Control\":   \"no-cache, no-store, no-transform, must-revalidate, private, max-age=0\",\n \t\"Pragma\":          \"no-cache\",\n-\t\"X-Accel-Expires\": \"0\",\n+\t\"X-Accel-Expiresx\": \"0\",\n }\n \n // NoCache is a simple piece of middleware that sets a number of HTTP headers to prevent\n",
-      "analysis": {
-        "exit_code": 0,
-        "wall_ms": 16354,
-        "user_ms": 24127,
-        "sys_ms": 10240,
-        "max_rss_mb": 874
-      },
-      "plan_sha256": "6375e7041961071290bbea678a0e40f96b616e4d3e14795ddd6853fc6b7f4210",
-      "plan": {
-        "result": "complete",
-        "changed_functions": [],
-        "changed_declarations": [
-          "var github.com/go-chi/chi/v5/middleware.noCacheHeaders (middleware/nocache.go)"
-        ],
-        "targeted_tests": 63,
-        "targeted_dirs": [
-          "middleware"
-        ],
-        "broader_dirs": [
-          "middleware"
-        ],
-        "gaps": [],
-        "recommendations": []
-      },
-      "suite": {
-        "seconds": 31.455316774,
-        "tests_rerun_alone": 0
-      },
-      "failing_tests": [
-        "middleware::TestNoCacheConditionalRequests",
-        "middleware::TestNoCacheConditionalUpdates",
-        "middleware::TestNoCachePreservesRequestPreconditionHeaders"
-      ],
-      "not_observed_tests": [],
-      "score": {
-        "status": "scored",
-        "failing": 3,
-        "not_observed": 0,
-        "gaps": 0,
-        "approaches": {
-          "changed-packages": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          },
-          "targeted": {
-            "selected": 63,
-            "share": 0.4117647058823529,
-            "missed": []
-          },
-          "targeted+broader": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          }
-        }
-      }
-    },
-    {
-      "id": 15,
-      "category": "constant",
-      "operator": "const-literal",
-      "line": 12,
-      "description": "const errContextCanceled, \"Context was canceled.\" gains a trailing x",
-      "file": "middleware/throttle.go",
-      "start": 229,
-      "end": 252,
-      "new": "\"Context was canceled.x\"",
-      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..e2dfaed 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -9,7 +9,7 @@ import (\n const (\n \terrCapacityExceeded = \"Server capacity exceeded.\"\n \terrTimedOut         = \"Timed out while waiting for a pending request to complete.\"\n-\terrContextCanceled  = \"Context was canceled.\"\n+\terrContextCanceled  = \"Context was canceled.x\"\n )\n \n var (\n",
-      "analysis": {
-        "exit_code": 0,
-        "wall_ms": 18495,
-        "user_ms": 22447,
-        "sys_ms": 9754,
-        "max_rss_mb": 915
-      },
-      "plan_sha256": "650f4c62c32cec1411f964c877942fa62ca8d7fdfc85f686f283b52e8e83a6e7",
-      "plan": {
-        "result": "complete",
-        "changed_functions": [],
-        "changed_declarations": [
-          "const github.com/go-chi/chi/v5/middleware.errContextCanceled (middleware/throttle.go)"
-        ],
-        "targeted_tests": 61,
-        "targeted_dirs": [
-          "middleware"
-        ],
-        "broader_dirs": [
-          "middleware"
-        ],
-        "gaps": [],
-        "recommendations": []
-      },
-      "suite": {
-        "seconds": 29.762579509,
-        "tests_rerun_alone": 0
-      },
-      "failing_tests": [],
-      "not_observed_tests": [],
-      "score": {
-        "status": "uncaught",
-        "failing": 0,
-        "not_observed": 0,
-        "gaps": 0,
-        "approaches": {
-          "changed-packages": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          },
-          "targeted": {
-            "selected": 61,
-            "share": 0.39869281045751637,
-            "missed": []
-          },
-          "targeted+broader": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          }
-        }
-      }
-    },
-    {
-      "id": 16,
-      "category": "constant",
-      "operator": "var-literal",
-      "line": 12,
-      "description": "var epoch, 0 becomes 1",
-      "file": "middleware/nocache.go",
-      "start": 197,
-      "end": 198,
-      "new": "1",
-      "diff": "diff --git a/middleware/nocache.go b/middleware/nocache.go\nindex 27d49d7..950fde1 100644\n--- a/middleware/nocache.go\n+++ b/middleware/nocache.go\n@@ -9,7 +9,7 @@ import (\n )\n \n // Unix epoch time\n-var epoch = time.Unix(0, 0).UTC().Format(http.TimeFormat)\n+var epoch = time.Unix(1, 0).UTC().Format(http.TimeFormat)\n \n // Taken from https://github.com/mytrile/nocache\n var noCacheHeaders = map[string]string{\n",
-      "analysis": {
-        "exit_code": 0,
-        "wall_ms": 14991,
-        "user_ms": 21512,
-        "sys_ms": 8858,
-        "max_rss_mb": 883
-      },
-      "plan_sha256": "8bc3edb9e2fa3868d6c5aa9ea07cc86f6db89f55328e58ba2a617599d0751afb",
-      "plan": {
-        "result": "complete",
-        "changed_functions": [],
-        "changed_declarations": [
-          "var github.com/go-chi/chi/v5/middleware.epoch (middleware/nocache.go)"
-        ],
-        "targeted_tests": 63,
-        "targeted_dirs": [
-          "middleware"
-        ],
-        "broader_dirs": [
-          "middleware"
-        ],
-        "gaps": [],
-        "recommendations": []
-      },
-      "suite": {
-        "seconds": 29.444658024,
-        "tests_rerun_alone": 0
-      },
-      "failing_tests": [
-        "middleware::TestNoCacheConditionalRequests",
-        "middleware::TestNoCacheConditionalUpdates",
-        "middleware::TestNoCachePreservesRequestPreconditionHeaders"
-      ],
-      "not_observed_tests": [],
-      "score": {
-        "status": "scored",
-        "failing": 3,
-        "not_observed": 0,
-        "gaps": 0,
-        "approaches": {
-          "changed-packages": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          },
-          "targeted": {
-            "selected": 63,
-            "share": 0.4117647058823529,
-            "missed": []
-          },
-          "targeted+broader": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          }
-        }
-      }
-    },
-    {
       "id": 17,
-      "category": "type",
-      "operator": "field-order",
-      "line": 26,
-      "description": "fields ThrottleOpts.BacklogLimit and BacklogTimeout swap places",
-      "file": "middleware/throttle.go",
-      "start": 683,
-      "end": 733,
-      "new": "\tBacklogTimeout time.Duration\n\tBacklogLimit   int\n",
-      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..fcf339b 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -23,8 +23,8 @@ type ThrottleOpts struct {\n \t// header carries a non-negative integer (RFC 9110 section 10.2.3).\n \tRetryAfterFn   func(ctxDone bool) time.Duration\n \tLimit          int\n-\tBacklogLimit   int\n \tBacklogTimeout time.Duration\n+\tBacklogLimit   int\n \tStatusCode     int\n }\n \n",
-      "analysis": {
-        "exit_code": 0,
-        "wall_ms": 16166,
-        "user_ms": 26563,
-        "sys_ms": 10369,
-        "max_rss_mb": 886
-      },
-      "plan_sha256": "e8465996d1541f5b3c8557dfce7a942c75ef153007474b5572c23a4e5bd03d16",
-      "plan": {
-        "result": "complete",
-        "changed_functions": [],
-        "changed_declarations": [
-          "type github.com/go-chi/chi/v5/middleware.ThrottleOpts (middleware/throttle.go)"
-        ],
-        "targeted_tests": 61,
-        "targeted_dirs": [
-          "middleware"
-        ],
-        "broader_dirs": [
-          "middleware"
-        ],
-        "gaps": [],
-        "recommendations": []
-      },
-      "suite": {
-        "seconds": 30.320210635,
-        "tests_rerun_alone": 0
-      },
-      "failing_tests": [],
-      "not_observed_tests": [],
-      "score": {
-        "status": "uncaught",
-        "failing": 0,
-        "not_observed": 0,
-        "gaps": 0,
-        "approaches": {
-          "changed-packages": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          },
-          "targeted": {
-            "selected": 61,
-            "share": 0.39869281045751637,
-            "missed": []
-          },
-          "targeted+broader": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          }
-        }
-      }
-    },
-    {
-      "id": 18,
-      "category": "type",
-      "operator": "struct-tag",
-      "line": 24,
-      "description": "field ThrottleOpts.RetryAfterFn gets the tag json:\"-\"",
-      "file": "middleware/throttle.go",
-      "start": 662,
-      "end": 662,
-      "new": " `json:\"-\"`",
-      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..80bdedb 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -21,7 +21,7 @@ type ThrottleOpts struct {\n \t// RetryAfterFn, if set, enables the Retry-After header on rejected requests.\n \t// The result is rounded up to whole seconds and clamped at 0, because the\n \t// header carries a non-negative integer (RFC 9110 section 10.2.3).\n-\tRetryAfterFn   func(ctxDone bool) time.Duration\n+\tRetryAfterFn   func(ctxDone bool) time.Duration `json:\"-\"`\n \tLimit          int\n \tBacklogLimit   int\n \tBacklogTimeout time.Duration\n",
-      "analysis": {
-        "exit_code": 0,
-        "wall_ms": 13037,
-        "user_ms": 22217,
-        "sys_ms": 9928,
-        "max_rss_mb": 909
-      },
-      "plan_sha256": "1b068b5c272c0fe8a8a5ae3d72dc537a1f19aedbd81ff8c985391319fd4ee6c5",
-      "plan": {
-        "result": "complete",
-        "changed_functions": [],
-        "changed_declarations": [
-          "field github.com/go-chi/chi/v5/middleware.ThrottleOpts.RetryAfterFn (middleware/throttle.go)"
-        ],
-        "targeted_tests": 61,
-        "targeted_dirs": [
-          "middleware"
-        ],
-        "broader_dirs": [
-          "middleware"
-        ],
-        "gaps": [],
-        "recommendations": []
-      },
-      "suite": {
-        "seconds": 30.614096738,
-        "tests_rerun_alone": 0
-      },
-      "failing_tests": [],
-      "not_observed_tests": [],
-      "score": {
-        "status": "uncaught",
-        "failing": 0,
-        "not_observed": 0,
-        "gaps": 0,
-        "approaches": {
-          "changed-packages": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          },
-          "targeted": {
-            "selected": 61,
-            "share": 0.39869281045751637,
-            "missed": []
-          },
-          "targeted+broader": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          }
-        }
-      }
-    },
-    {
-      "id": 19,
-      "category": "type",
-      "operator": "type-definition",
-      "line": 88,
-      "description": "type nodeTyp is defined as uint16 instead of uint8",
-      "file": "tree.go",
-      "start": 1984,
-      "end": 1989,
-      "new": "uint16",
-      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..4e38b05 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -85,7 +85,7 @@ func RegisterMethod(method string) {\n \tmALL |= mt\n }\n \n-type nodeTyp uint8\n+type nodeTyp uint16\n \n const (\n \tntStatic   nodeTyp = iota // /home\n",
-      "analysis": {
-        "exit_code": 0,
-        "wall_ms": 18558,
-        "user_ms": 23329,
-        "sys_ms": 10851,
-        "max_rss_mb": 910
-      },
-      "plan_sha256": "f707f2d35baa6a8c10bde9d988d950e7418b25dedbb1f396b9608d494f73c286",
-      "plan": {
-        "result": "complete",
-        "changed_functions": [],
-        "changed_declarations": [
-          "type github.com/go-chi/chi/v5.nodeTyp (tree.go)"
-        ],
-        "targeted_tests": 134,
-        "targeted_dirs": [
-          ".",
-          "middleware"
-        ],
-        "broader_dirs": [
-          ".",
-          "middleware"
-        ],
-        "gaps": [],
-        "recommendations": []
-      },
-      "suite": {
-        "seconds": 31.396019336,
-        "tests_rerun_alone": 0
-      },
-      "failing_tests": [],
-      "not_observed_tests": [],
-      "score": {
-        "status": "uncaught",
-        "failing": 0,
-        "not_observed": 0,
-        "gaps": 0,
-        "approaches": {
-          "changed-packages": {
-            "selected": 58,
-            "share": 0.3790849673202614,
-            "missed": []
-          },
-          "targeted": {
-            "selected": 134,
-            "share": 0.8758169934640523,
-            "missed": []
-          },
-          "targeted+broader": {
-            "selected": 153,
-            "share": 1,
-            "missed": []
-          }
-        }
-      }
-    },
-    {
-      "id": 20,
-      "category": "type",
-      "operator": "field-order",
-      "line": 136,
-      "description": "fields defaultLogEntry.buf and useColor swap places",
-      "file": "middleware/logger.go",
-      "start": 3923,
-      "end": 3962,
-      "new": "\tuseColor bool\n\tbuf      *bytes.Buffer\n",
-      "diff": "diff --git a/middleware/logger.go b/middleware/logger.go\nindex 72e735f..9311a31 100644\n--- a/middleware/logger.go\n+++ b/middleware/logger.go\n@@ -133,8 +133,8 @@ func (l *DefaultLogFormatter) NewLogEntry(r *http.Request) LogEntry {\n type defaultLogEntry struct {\n \t*DefaultLogFormatter\n \trequest  *http.Request\n-\tbuf      *bytes.Buffer\n \tuseColor bool\n+\tbuf      *bytes.Buffer\n }\n \n func (l *defaultLogEntry) Write(status, bytes int, header http.Header, elapsed time.Duration, extra any) {\n",
-      "analysis": {
-        "exit_code": 0,
-        "wall_ms": 23109,
-        "user_ms": 25290,
-        "sys_ms": 12663,
-        "max_rss_mb": 909
-      },
-      "plan_sha256": "5a115561294540d8ac5f289370ae9cb4d40fc18a5512bf55533a5adf4dd8457b",
-      "plan": {
-        "result": "complete",
-        "changed_functions": [],
-        "changed_declarations": [
-          "type github.com/go-chi/chi/v5/middleware.defaultLogEntry (middleware/logger.go)"
-        ],
-        "targeted_tests": 63,
-        "targeted_dirs": [
-          "middleware"
-        ],
-        "broader_dirs": [
-          "middleware"
-        ],
-        "gaps": [],
-        "recommendations": []
-      },
-      "suite": {
-        "seconds": 29.567663036,
-        "tests_rerun_alone": 0
-      },
-      "failing_tests": [],
-      "not_observed_tests": [],
-      "score": {
-        "status": "uncaught",
-        "failing": 0,
-        "not_observed": 0,
-        "gaps": 0,
-        "approaches": {
-          "changed-packages": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          },
-          "targeted": {
-            "selected": 63,
-            "share": 0.4117647058823529,
-            "missed": []
-          },
-          "targeted+broader": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          }
-        }
-      }
-    },
-    {
-      "id": 21,
       "category": "type",
       "operator": "struct-tag",
       "line": 55,
@@ -2334,12 +3271,12 @@
       "diff": "diff --git a/context.go b/context.go\nindex c5c9a74..0d17583 100644\n--- a/context.go\n+++ b/context.go\n@@ -52,7 +52,7 @@ type Context struct {\n \n \t// Routing path/method override used during the route search.\n \t// See Mux#routeHTTP method.\n-\tRoutePath   string\n+\tRoutePath   string `json:\"-\"`\n \tRouteMethod string\n \n \t// URLParams are the stack of routeParams captured during the\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 13174,
-        "user_ms": 22089,
-        "sys_ms": 9482,
-        "max_rss_mb": 907
+        "wall_ms": 32749,
+        "user_ms": 23837,
+        "sys_ms": 11191,
+        "max_rss_mb": 895
       },
-      "plan_sha256": "46a76c8b8691e9e9b8ce333818b1adec20a8ebf6b57162e4393bd3ffcc944d87",
+      "plan_sha256": "be3c0343d1e837cd10a971ad8e60326d83070e00568b111fc982c2758ee31239",
       "plan": {
         "result": "complete",
         "changed_functions": [],
@@ -2358,12 +3295,60 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 29.366466457,
-        "tests_rerun_alone": 0
-      },
       "failing_tests": [],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 35.645622041,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 62554,
+          "user_ms": 42768,
+          "sys_ms": 23608,
+          "max_rss_mb": 1385,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 2,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 153
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 54510,
+          "user_ms": 42740,
+          "sys_ms": 23924,
+          "max_rss_mb": 1456,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 2,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 153
+          }
+        }
+      },
       "score": {
         "status": "uncaught",
         "failing": 0,
@@ -2373,6 +3358,16 @@
           "changed-packages": {
             "selected": 58,
             "share": 0.3790849673202614,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 153,
+            "share": 1,
             "missed": []
           },
           "targeted": {
@@ -2389,96 +3384,29 @@
       }
     },
     {
-      "id": 22,
+      "id": 18,
       "category": "type",
       "operator": "type-definition",
       "line": 18,
-      "description": "type methodTyp is defined as uint64 instead of uint",
-      "file": "tree.go",
-      "start": 343,
-      "end": 347,
-      "new": "uint64",
-      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..d573aad 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -15,7 +15,7 @@ import (\n \t\"strings\"\n )\n \n-type methodTyp uint\n+type methodTyp uint64\n \n const (\n \tmSTUB methodTyp = 1 \u003c\u003c iota\n",
+      "description": "type ctxKeyRequestID is defined as int64 instead of int",
+      "file": "middleware/request_id.go",
+      "start": 296,
+      "end": 299,
+      "new": "int64",
+      "diff": "diff --git a/middleware/request_id.go b/middleware/request_id.go\nindex e1d4ccb..ec958aa 100644\n--- a/middleware/request_id.go\n+++ b/middleware/request_id.go\n@@ -15,7 +15,7 @@ import (\n )\n \n // Key to use when setting the request ID.\n-type ctxKeyRequestID int\n+type ctxKeyRequestID int64\n \n // RequestIDKey is the key that holds the unique request ID in a request context.\n const RequestIDKey ctxKeyRequestID = 0\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 17132,
-        "user_ms": 23267,
-        "sys_ms": 9638,
-        "max_rss_mb": 887
+        "wall_ms": 33207,
+        "user_ms": 25272,
+        "sys_ms": 11483,
+        "max_rss_mb": 928
       },
-      "plan_sha256": "045c44b445318988145ee76eb8dbcada6bf381c13f6f7f9bd51037270db4f22c",
+      "plan_sha256": "9ef09a3c4e1ea70efb9c073727fb2d3149a1b85e2c3d647f263856f573f9482b",
       "plan": {
         "result": "complete",
         "changed_functions": [],
         "changed_declarations": [
-          "type github.com/go-chi/chi/v5.methodTyp (tree.go)"
-        ],
-        "targeted_tests": 137,
-        "targeted_dirs": [
-          ".",
-          "middleware"
-        ],
-        "broader_dirs": [
-          ".",
-          "middleware"
-        ],
-        "gaps": [],
-        "recommendations": []
-      },
-      "suite": {
-        "seconds": 30.388014515,
-        "tests_rerun_alone": 0
-      },
-      "failing_tests": [],
-      "not_observed_tests": [],
-      "score": {
-        "status": "uncaught",
-        "failing": 0,
-        "not_observed": 0,
-        "gaps": 0,
-        "approaches": {
-          "changed-packages": {
-            "selected": 58,
-            "share": 0.3790849673202614,
-            "missed": []
-          },
-          "targeted": {
-            "selected": 137,
-            "share": 0.8954248366013072,
-            "missed": []
-          },
-          "targeted+broader": {
-            "selected": 153,
-            "share": 1,
-            "missed": []
-          }
-        }
-      }
-    },
-    {
-      "id": 23,
-      "category": "type",
-      "operator": "field-order",
-      "line": 93,
-      "description": "fields DefaultLogFormatter.Logger and NoColor swap places",
-      "file": "middleware/logger.go",
-      "start": 2948,
-      "end": 2987,
-      "new": "\tNoColor bool\n\tLogger  LoggerInterface\n",
-      "diff": "diff --git a/middleware/logger.go b/middleware/logger.go\nindex 72e735f..660a23e 100644\n--- a/middleware/logger.go\n+++ b/middleware/logger.go\n@@ -90,8 +90,8 @@ type LoggerInterface interface {\n \n // DefaultLogFormatter is a simple logger that implements a LogFormatter.\n type DefaultLogFormatter struct {\n-\tLogger  LoggerInterface\n \tNoColor bool\n+\tLogger  LoggerInterface\n }\n \n // NewLogEntry creates a new LogEntry for the request.\n",
-      "analysis": {
-        "exit_code": 0,
-        "wall_ms": 18756,
-        "user_ms": 22620,
-        "sys_ms": 9758,
-        "max_rss_mb": 910
-      },
-      "plan_sha256": "6e40d16307120e958745b6df65759c0abe2d1f7efdb3bcdc6f7c6aff3d1e7b5c",
-      "plan": {
-        "result": "complete",
-        "changed_functions": [],
-        "changed_declarations": [
-          "type github.com/go-chi/chi/v5/middleware.DefaultLogFormatter (middleware/logger.go)"
+          "type github.com/go-chi/chi/v5/middleware.ctxKeyRequestID (middleware/request_id.go)"
         ],
         "targeted_tests": 63,
         "targeted_dirs": [
@@ -2490,12 +3418,60 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 30.005038597,
-        "tests_rerun_alone": 0
-      },
       "failing_tests": [],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 33.0993337,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 45967,
+          "user_ms": 38626,
+          "sys_ms": 18046,
+          "max_rss_mb": 1311,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 62232,
+          "user_ms": 38999,
+          "sys_ms": 19174,
+          "max_rss_mb": 1283,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        }
+      },
       "score": {
         "status": "uncaught",
         "failing": 0,
@@ -2503,6 +3479,16 @@
         "gaps": 0,
         "approaches": {
           "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-rta": {
             "selected": 95,
             "share": 0.6209150326797386,
             "missed": []
@@ -2521,30 +3507,294 @@
       }
     },
     {
-      "id": 24,
-      "category": "deletion",
-      "operator": "delete-case",
-      "line": 107,
-      "description": "in ThrottleWithOpts, the case comm of a select is deleted",
-      "file": "middleware/throttle.go",
-      "start": 3177,
-      "end": 3300,
-      "new": "",
-      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..9131527 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -104,10 +104,6 @@ func ThrottleWithOpts(opts ThrottleOpts) func(http.Handler) http.Handler {\n \n \t\t\t\ttimer := time.NewTimer(t.backlogTimeout)\n \t\t\t\tselect {\n-\t\t\t\tcase \u003c-timer.C:\n-\t\t\t\t\tt.setRetryAfterHeaderIfNeeded(w, false)\n-\t\t\t\t\thttp.Error(w, errTimedOut, t.statusCode)\n-\t\t\t\t\treturn\n \t\t\t\tcase \u003c-ctx.Done():\n \t\t\t\t\ttimer.Stop()\n \t\t\t\t\tt.setRetryAfterHeaderIfNeeded(w, true)\n",
+      "id": 19,
+      "category": "type",
+      "operator": "field-order",
+      "line": 78,
+      "description": "fields basicWriter.bytes and wroteHeader swap places",
+      "file": "middleware/wrap_writer.go",
+      "start": 2254,
+      "end": 2289,
+      "new": "\twroteHeader bool\n\tbytes       int\n",
+      "diff": "diff --git a/middleware/wrap_writer.go b/middleware/wrap_writer.go\nindex 8c26c49..c63bc8a 100644\n--- a/middleware/wrap_writer.go\n+++ b/middleware/wrap_writer.go\n@@ -75,8 +75,8 @@ type basicWriter struct {\n \thttp.ResponseWriter\n \ttee         io.Writer\n \tcode        int\n-\tbytes       int\n \twroteHeader bool\n+\tbytes       int\n \tdiscard     bool\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 17775,
-        "user_ms": 23045,
-        "sys_ms": 11248,
-        "max_rss_mb": 910
+        "wall_ms": 31935,
+        "user_ms": 24129,
+        "sys_ms": 11521,
+        "max_rss_mb": 913
       },
-      "plan_sha256": "c6c9a07cb53970e4dff2e4ddabd8358aa97c57d8b846297a335636fee1978fbe",
+      "plan_sha256": "280c218935288ef19d9499c3d5b4d3ba1b37394b30ce1370f541a3881ce44842",
       "plan": {
         "result": "complete",
-        "changed_functions": [
-          "github.com/go-chi/chi/v5/middleware.ThrottleWithOpts (middleware/throttle.go:47)"
+        "changed_functions": [],
+        "changed_declarations": [
+          "type github.com/go-chi/chi/v5/middleware.basicWriter (middleware/wrap_writer.go)"
         ],
-        "changed_declarations": [],
+        "targeted_tests": 79,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "suite": {
+        "seconds": 34.391269619,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 30458,
+          "user_ms": 37641,
+          "sys_ms": 17218,
+          "max_rss_mb": 1304,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 33093,
+          "user_ms": 39706,
+          "sys_ms": 19192,
+          "max_rss_mb": 1283,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        }
+      },
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 79,
+            "share": 0.5163398692810458,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 20,
+      "category": "type",
+      "operator": "interface-method",
+      "line": 108,
+      "description": "method Router.Trace is removed from the interface",
+      "file": "chi.go",
+      "start": 3628,
+      "end": 3671,
+      "new": "",
+      "diff": "diff --git a/chi.go b/chi.go\nindex 6911bb5..0195e35 100644\n--- a/chi.go\n+++ b/chi.go\n@@ -105,7 +105,6 @@ type Router interface {\n \tPost(pattern string, h http.HandlerFunc)\n \tPut(pattern string, h http.HandlerFunc)\n \tQuery(pattern string, h http.HandlerFunc)\n-\tTrace(pattern string, h http.HandlerFunc)\n \n \t// NotFound defines a handler to respond whenever a route could\n \t// not be found.\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 40659,
+        "user_ms": 23428,
+        "sys_ms": 10544,
+        "max_rss_mb": 474
+      },
+      "plan_sha256": "84436dfb7f087cac6e98d296bfdeaa3811e2b2962005a9580a58dd03071727b9",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "method github.com/go-chi/chi/v5.Router.Trace (chi.go) removed"
+        ],
+        "targeted_tests": 0,
+        "targeted_reason": "no function in the module calls a changed function or refers to a changed declaration",
+        "targeted_dirs": [],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "suite": {
+        "seconds": 32.220744497,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 44369,
+          "user_ms": 40411,
+          "sys_ms": 19417,
+          "max_rss_mb": 1391,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "NewRouter"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 553,
+            "names_matching_nothing": 403,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 25788,
+          "user_ms": 35437,
+          "sys_ms": 16672,
+          "max_rss_mb": 1282,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "NewRouter"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 133,
+            "names_matching_nothing": 55,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::TestMountingSelf$1",
+              ".::TestMountingSelf$2",
+              ".::TestMuxComplicatedNotFound$1"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 91
+          }
+        }
+      },
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 91,
+            "share": 0.5947712418300654,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 0,
+            "share": 0,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 21,
+      "category": "type",
+      "operator": "struct-tag",
+      "line": 26,
+      "description": "field ThrottleOpts.BacklogLimit gets the tag json:\"-\"",
+      "file": "middleware/throttle.go",
+      "start": 702,
+      "end": 702,
+      "new": " `json:\"-\"`",
+      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..588ea5a 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -23,7 +23,7 @@ type ThrottleOpts struct {\n \t// header carries a non-negative integer (RFC 9110 section 10.2.3).\n \tRetryAfterFn   func(ctxDone bool) time.Duration\n \tLimit          int\n-\tBacklogLimit   int\n+\tBacklogLimit   int `json:\"-\"`\n \tBacklogTimeout time.Duration\n \tStatusCode     int\n }\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 32316,
+        "user_ms": 24485,
+        "sys_ms": 11470,
+        "max_rss_mb": 904
+      },
+      "plan_sha256": "52b7e7f1c2b61794e05c94e3bb836d96d301fb5328a76fb7f82fa554af65ad24",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "field github.com/go-chi/chi/v5/middleware.ThrottleOpts.BacklogLimit (middleware/throttle.go)"
+        ],
         "targeted_tests": 61,
         "targeted_dirs": [
           "middleware"
@@ -2555,21 +3805,77 @@
         "gaps": [],
         "recommendations": []
       },
+      "failing_tests": [],
+      "not_observed_tests": [],
       "suite": {
-        "seconds": 40.554607067,
+        "seconds": 31.959692786,
         "tests_rerun_alone": 0
       },
-      "failing_tests": [
-        "middleware::TestThrottleTriggerGatewayTimeout"
-      ],
-      "not_observed_tests": [],
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 32549,
+          "user_ms": 40396,
+          "sys_ms": 19704,
+          "max_rss_mb": 1457,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 25791,
+          "user_ms": 39057,
+          "sys_ms": 17464,
+          "max_rss_mb": 1433,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        }
+      },
       "score": {
-        "status": "scored",
-        "failing": 1,
+        "status": "uncaught",
+        "failing": 0,
         "not_observed": 0,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-rta": {
             "selected": 95,
             "share": 0.6209150326797386,
             "missed": []
@@ -2588,31 +3894,156 @@
       }
     },
     {
-      "id": 25,
-      "category": "deletion",
-      "operator": "delete-element",
-      "line": 26,
-      "description": "in bYellow, the literal element \"'1'\" is deleted",
-      "file": "middleware/terminal.go",
-      "start": 791,
-      "end": 796,
-      "new": "",
-      "diff": "diff --git a/middleware/terminal.go b/middleware/terminal.go\nindex 5613318..e359413 100644\n--- a/middleware/terminal.go\n+++ b/middleware/terminal.go\n@@ -23,7 +23,7 @@ var (\n \tbBlack   = []byte{'\\033', '[', '3', '0', ';', '1', 'm'}\n \tbRed     = []byte{'\\033', '[', '3', '1', ';', '1', 'm'}\n \tbGreen   = []byte{'\\033', '[', '3', '2', ';', '1', 'm'}\n-\tbYellow  = []byte{'\\033', '[', '3', '3', ';', '1', 'm'}\n+\tbYellow  = []byte{'\\033', '[', '3', '3', ';', 'm'}\n \tbBlue    = []byte{'\\033', '[', '3', '4', ';', '1', 'm'}\n \tbMagenta = []byte{'\\033', '[', '3', '5', ';', '1', 'm'}\n \tbCyan    = []byte{'\\033', '[', '3', '6', ';', '1', 'm'}\n",
+      "id": 22,
+      "category": "type",
+      "operator": "type-definition",
+      "line": 88,
+      "description": "type nodeTyp is defined as uint16 instead of uint8",
+      "file": "tree.go",
+      "start": 1984,
+      "end": 1989,
+      "new": "uint16",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..4e38b05 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -85,7 +85,7 @@ func RegisterMethod(method string) {\n \tmALL |= mt\n }\n \n-type nodeTyp uint8\n+type nodeTyp uint16\n \n const (\n \tntStatic   nodeTyp = iota // /home\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 16713,
-        "user_ms": 23733,
-        "sys_ms": 11652,
-        "max_rss_mb": 867
+        "wall_ms": 29984,
+        "user_ms": 25744,
+        "sys_ms": 12096,
+        "max_rss_mb": 882
       },
-      "plan_sha256": "171ab26a46d5405ba4ad6680deb45f8f8b4cd423a14a4b690bd08f85dc82ea32",
+      "plan_sha256": "45d139db3e5e3cab1d2b36d00bf6353b0fe8cbf0eefbf0e7f99fe2a25c1b1e06",
       "plan": {
         "result": "complete",
         "changed_functions": [],
         "changed_declarations": [
-          "var github.com/go-chi/chi/v5/middleware.bYellow (middleware/terminal.go)"
+          "type github.com/go-chi/chi/v5.nodeTyp (tree.go)"
         ],
-        "targeted_tests": 63,
+        "targeted_tests": 134,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "suite": {
+        "seconds": 32.765386948,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 37277,
+          "user_ms": 39189,
+          "sys_ms": 18885,
+          "max_rss_mb": 1450,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 2,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 153
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 35395,
+          "user_ms": 41423,
+          "sys_ms": 21080,
+          "max_rss_mb": 1392,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 2,
+            "whole_packages": 2,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 153
+          }
+        }
+      },
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 134,
+            "share": 0.8758169934640523,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 23,
+      "category": "type",
+      "operator": "field-order",
+      "line": 25,
+      "description": "fields ThrottleOpts.Limit and BacklogLimit swap places",
+      "file": "middleware/throttle.go",
+      "start": 663,
+      "end": 703,
+      "new": "\tBacklogLimit   int\n\tLimit          int\n",
+      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..9b03f05 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -22,8 +22,8 @@ type ThrottleOpts struct {\n \t// The result is rounded up to whole seconds and clamped at 0, because the\n \t// header carries a non-negative integer (RFC 9110 section 10.2.3).\n \tRetryAfterFn   func(ctxDone bool) time.Duration\n-\tLimit          int\n \tBacklogLimit   int\n+\tLimit          int\n \tBacklogTimeout time.Duration\n \tStatusCode     int\n }\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 34602,
+        "user_ms": 23983,
+        "sys_ms": 10621,
+        "max_rss_mb": 911
+      },
+      "plan_sha256": "88ad285275eef393d8d89d96e8b48d05832074f68acf2a9c0092dd1e7584ff10",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "type github.com/go-chi/chi/v5/middleware.ThrottleOpts (middleware/throttle.go)"
+        ],
+        "targeted_tests": 61,
         "targeted_dirs": [
           "middleware"
         ],
@@ -2622,12 +4053,60 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 30.99898409,
-        "tests_rerun_alone": 0
-      },
       "failing_tests": [],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 36.467729102,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 69251,
+          "user_ms": 38014,
+          "sys_ms": 26394,
+          "max_rss_mb": 1428,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 67058,
+          "user_ms": 42221,
+          "sys_ms": 29240,
+          "max_rss_mb": 1349,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        }
+      },
       "score": {
         "status": "uncaught",
         "failing": 0,
@@ -2639,9 +4118,19 @@
             "share": 0.6209150326797386,
             "missed": []
           },
+          "ripple-cha": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
           "targeted": {
-            "selected": 63,
-            "share": 0.4117647058823529,
+            "selected": 61,
+            "share": 0.39869281045751637,
             "missed": []
           },
           "targeted+broader": {
@@ -2653,96 +4142,28 @@
       }
     },
     {
-      "id": 26,
+      "id": 24,
       "category": "deletion",
       "operator": "delete-statement",
-      "line": 96,
-      "description": "in HeaderRouter.Handler, the call statement is deleted",
-      "file": "middleware/route_headers.go",
-      "start": 3526,
-      "end": 3550,
+      "line": 448,
+      "description": "in node.findRoute, the if statement is deleted",
+      "file": "tree.go",
+      "start": 11024,
+      "end": 11108,
       "new": "",
-      "diff": "diff --git a/middleware/route_headers.go b/middleware/route_headers.go\nindex 49ea1e7..89d111f 100644\n--- a/middleware/route_headers.go\n+++ b/middleware/route_headers.go\n@@ -93,7 +93,6 @@ func (hr HeaderRouter) Handler(next http.Handler) http.Handler {\n \treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n \t\tif len(hr) == 0 {\n \t\t\t// skip if no routes set\n-\t\t\tnext.ServeHTTP(w, r)\n \t\t\treturn\n \t\t}\n \n",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..186252e 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -445,11 +445,6 @@ func (n *node) findRoute(rctx *Context, method methodTyp, path string) *node {\n \t\t\t\tp := strings.IndexByte(xsearch, xn.tail)\n \n \t\t\t\tif p \u003c 0 {\n-\t\t\t\t\tif xn.tail == '/' {\n-\t\t\t\t\t\tp = len(xsearch)\n-\t\t\t\t\t} else {\n-\t\t\t\t\t\tcontinue\n-\t\t\t\t\t}\n \t\t\t\t} else if ntyp == ntRegexp \u0026\u0026 p == 0 {\n \t\t\t\t\tcontinue\n \t\t\t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 13207,
-        "user_ms": 23451,
-        "sys_ms": 9509,
+        "wall_ms": 31653,
+        "user_ms": 25540,
+        "sys_ms": 10870,
         "max_rss_mb": 882
       },
-      "plan_sha256": "8f90ea141801cc98806719f42273c6dcd8958b8883fcb7c3e4328c6fdb338a00",
+      "plan_sha256": "a0aa6a0912791ea1d576da88ffcb3b69973fe25eea2ea9dabc7eebdd99449482",
       "plan": {
         "result": "complete",
         "changed_functions": [
-          "github.com/go-chi/chi/v5/middleware.(HeaderRouter).Handler (middleware/route_headers.go:92)"
-        ],
-        "changed_declarations": [],
-        "targeted_tests": 66,
-        "targeted_dirs": [
-          "middleware"
-        ],
-        "broader_dirs": [
-          "middleware"
-        ],
-        "gaps": [],
-        "recommendations": []
-      },
-      "suite": {
-        "seconds": 30.448823781,
-        "tests_rerun_alone": 0
-      },
-      "failing_tests": [
-        "middleware::TestRouteHeaders",
-        "middleware::TestRouteHeadersChangesAfterHandlerBinding"
-      ],
-      "not_observed_tests": [],
-      "score": {
-        "status": "scored",
-        "failing": 2,
-        "not_observed": 0,
-        "gaps": 0,
-        "approaches": {
-          "changed-packages": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          },
-          "targeted": {
-            "selected": 66,
-            "share": 0.43137254901960786,
-            "missed": []
-          },
-          "targeted+broader": {
-            "selected": 95,
-            "share": 0.6209150326797386,
-            "missed": []
-          }
-        }
-      }
-    },
-    {
-      "id": 27,
-      "category": "deletion",
-      "operator": "delete-case",
-      "line": 257,
-      "description": "in node.addChild, the case ntStatic of a switch is deleted",
-      "file": "tree.go",
-      "start": 6249,
-      "end": 6265,
-      "new": "",
-      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..7149032 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -254,7 +254,6 @@ func (n *node) addChild(child *node, prefix string) *node {\n \t// Add child depending on next up segment\n \tswitch segTyp {\n \n-\tcase ntStatic:\n \t\t// Search prefix is all static (that is, has no params in path)\n \t\t// noop\n \n",
-      "analysis": {
-        "exit_code": 0,
-        "wall_ms": 16453,
-        "user_ms": 23148,
-        "sys_ms": 9627,
-        "max_rss_mb": 925
-      },
-      "plan_sha256": "75e9d6eb8967070387fb10d7e1d3cf12f359cfd2fba24716a1a9a3a06573de05",
-      "plan": {
-        "result": "complete",
-        "changed_functions": [
-          "github.com/go-chi/chi/v5.(*node).addChild (tree.go:244)"
+          "github.com/go-chi/chi/v5.(*node).findRoute (tree.go:410)"
         ],
         "changed_declarations": [],
         "targeted_tests": 114,
@@ -2757,21 +4178,182 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 30.715247988,
-        "tests_rerun_alone": 0
-      },
-      "failing_tests": [],
+      "failing_tests": [
+        ".::TestMuxBasic",
+        ".::TestMuxBig",
+        ".::TestMuxContextIsThreadSafe",
+        ".::TestMuxEmptyParams",
+        ".::TestMuxFind",
+        ".::TestMuxHandlePatternValidation",
+        ".::TestMuxMatch",
+        ".::TestMuxMissingParams",
+        ".::TestMuxMounts",
+        ".::TestMuxNestedMethodNotAllowed",
+        ".::TestMuxRegexp3",
+        ".::TestMuxSubrouterWildcardParam",
+        ".::TestMuxSubroutes",
+        ".::TestMuxSubroutesBasic",
+        ".::TestMuxTrailingSlash",
+        ".::TestPathValue",
+        ".::TestPattern",
+        ".::TestTree",
+        ".::TestTreeMoar",
+        ".::TestTreeRegexMatchWholeParam",
+        ".::TestTreeRegexp",
+        "middleware::TestGetHead",
+        "middleware::TestRedirectSlashes",
+        "middleware::TestStripPrefix",
+        "middleware::TestStripSlashes",
+        "middleware::TestStripSlashesInRoute",
+        "middleware::TestSupressNotFoundMount",
+        "middleware::TestSupressNotFoundRoutePattern",
+        "middleware::TestURLFormat"
+      ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 89.344685095,
+        "tests_rerun_alone": 22
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 60358,
+          "user_ms": 38329,
+          "sys_ms": 25390,
+          "max_rss_mb": 1385,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "RegisterMethod",
+              "Value",
+              "InsertRoute",
+              "addChild",
+              "replaceChild",
+              "getEdge",
+              "setEndpoint",
+              "FindRoute",
+              "findRoute",
+              "findEdge",
+              "isLeaf",
+              "findPattern",
+              "routes",
+              "equalHandlers",
+              "walk",
+              "patNextSegment",
+              "patParamKeys",
+              "longestPrefix",
+              "Sort",
+              "Len",
+              "Swap",
+              "Less",
+              "tailSort",
+              "Walk"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 554,
+            "names_matching_nothing": 404,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 53042,
+          "user_ms": 38218,
+          "sys_ms": 29377,
+          "max_rss_mb": 1376,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "RegisterMethod",
+              "Value",
+              "InsertRoute",
+              "addChild",
+              "replaceChild",
+              "getEdge",
+              "setEndpoint",
+              "FindRoute",
+              "findRoute",
+              "findEdge",
+              "isLeaf",
+              "findPattern",
+              "routes",
+              "equalHandlers",
+              "walk",
+              "patNextSegment",
+              "patParamKeys",
+              "longestPrefix",
+              "Sort",
+              "Len",
+              "Swap",
+              "Less",
+              "tailSort",
+              "Walk"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 554,
+            "names_matching_nothing": 404,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        }
+      },
       "score": {
-        "status": "uncaught",
-        "failing": 0,
+        "status": "scored",
+        "failing": 29,
         "not_observed": 0,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
             "selected": 58,
             "share": 0.3790849673202614,
+            "missed": [
+              "middleware::TestGetHead",
+              "middleware::TestRedirectSlashes",
+              "middleware::TestStripPrefix",
+              "middleware::TestStripSlashes",
+              "middleware::TestStripSlashesInRoute",
+              "middleware::TestSupressNotFoundMount",
+              "middleware::TestSupressNotFoundRoutePattern",
+              "middleware::TestURLFormat"
+            ]
+          },
+          "ripple-cha": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 151,
+            "share": 0.9869281045751634,
             "missed": []
           },
           "targeted": {
@@ -2788,31 +4370,248 @@
       }
     },
     {
-      "id": 28,
+      "id": 25,
       "category": "deletion",
-      "operator": "delete-element",
-      "line": 23,
-      "description": "in defaultCompressibleContentTypes, the literal element \"\\\"text/vtt\\\"\" is deleted",
-      "file": "middleware/compress.go",
-      "start": 278,
-      "end": 291,
+      "operator": "delete-case",
+      "line": 508,
+      "description": "in node.findRoute, the case default of a switch is deleted",
+      "file": "tree.go",
+      "start": 12539,
+      "end": 12672,
       "new": "",
-      "diff": "diff --git a/middleware/compress.go b/middleware/compress.go\nindex 8317991..0769d21 100644\n--- a/middleware/compress.go\n+++ b/middleware/compress.go\n@@ -20,7 +20,6 @@ var defaultCompressibleContentTypes = []string{\n \t\"text/javascript\",\n \t\"text/markdown\",\n \t\"text/csv\",\n-\t\"text/vtt\",\n \t\"application/javascript\",\n \t\"application/x-javascript\",\n \t\"application/json\",\n",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..9bbc1ee 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -505,11 +505,6 @@ func (n *node) findRoute(rctx *Context, method methodTyp, path string) *node {\n \n \t\t\trctx.routeParams.Values = append(rctx.routeParams.Values, \"\")\n \n-\t\tdefault:\n-\t\t\t// catch-all nodes\n-\t\t\trctx.routeParams.Values = append(rctx.routeParams.Values, search)\n-\t\t\txn = nds[0]\n-\t\t\txsearch = \"\"\n \t\t}\n \n \t\tif xn == nil {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 14834,
-        "user_ms": 22093,
-        "sys_ms": 10093,
-        "max_rss_mb": 919
+        "wall_ms": 30601,
+        "user_ms": 25131,
+        "sys_ms": 11524,
+        "max_rss_mb": 886
       },
-      "plan_sha256": "2b9e0f1ccc10e16d494cd0cf095b54027785f6d23a0a01ff59c5a9be2604d574",
+      "plan_sha256": "a0aa6a0912791ea1d576da88ffcb3b69973fe25eea2ea9dabc7eebdd99449482",
       "plan": {
         "result": "complete",
-        "changed_functions": [],
-        "changed_declarations": [
-          "var github.com/go-chi/chi/v5/middleware.defaultCompressibleContentTypes (middleware/compress.go)"
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(*node).findRoute (tree.go:410)"
         ],
-        "targeted_tests": 6,
+        "changed_declarations": [],
+        "targeted_tests": 114,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "failing_tests": [
+        ".::TestEscapedURLParams",
+        ".::TestMuxBasic",
+        ".::TestMuxBig",
+        ".::TestMuxComplicatedNotFound",
+        ".::TestMuxFind",
+        ".::TestMuxMatch",
+        ".::TestMuxMounts",
+        ".::TestMuxNestedMethodNotAllowed",
+        ".::TestMuxNestedNotFound",
+        ".::TestMuxRegexp3",
+        ".::TestMuxSubrouterWildcardParam",
+        ".::TestMuxSubroutes",
+        ".::TestMuxSubroutesBasic",
+        ".::TestNestedGroups",
+        ".::TestPathValue",
+        ".::TestPattern",
+        ".::TestTree",
+        ".::TestTreeMoar",
+        "middleware::TestGetHead",
+        "middleware::TestStripSlashesInRoute",
+        "middleware::TestSupressNotFoundMount",
+        "middleware::TestURLFormatInSubRouter"
+      ],
+      "not_observed_tests": [],
+      "suite": {
+        "seconds": 33.682261354,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 60468,
+          "user_ms": 38774,
+          "sys_ms": 32272,
+          "max_rss_mb": 1310,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "RegisterMethod",
+              "Value",
+              "InsertRoute",
+              "addChild",
+              "replaceChild",
+              "getEdge",
+              "setEndpoint",
+              "FindRoute",
+              "findRoute",
+              "findEdge",
+              "isLeaf",
+              "findPattern",
+              "routes",
+              "equalHandlers",
+              "walk",
+              "patNextSegment",
+              "patParamKeys",
+              "longestPrefix",
+              "Sort",
+              "Len",
+              "Swap",
+              "Less",
+              "tailSort",
+              "Walk"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 554,
+            "names_matching_nothing": 404,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 44373,
+          "user_ms": 39915,
+          "sys_ms": 25310,
+          "max_rss_mb": 1347,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "RegisterMethod",
+              "Value",
+              "InsertRoute",
+              "addChild",
+              "replaceChild",
+              "getEdge",
+              "setEndpoint",
+              "FindRoute",
+              "findRoute",
+              "findEdge",
+              "isLeaf",
+              "findPattern",
+              "routes",
+              "equalHandlers",
+              "walk",
+              "patNextSegment",
+              "patParamKeys",
+              "longestPrefix",
+              "Sort",
+              "Len",
+              "Swap",
+              "Less",
+              "tailSort",
+              "Walk"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 554,
+            "names_matching_nothing": 404,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        }
+      },
+      "score": {
+        "status": "scored",
+        "failing": 22,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": [
+              "middleware::TestGetHead",
+              "middleware::TestStripSlashesInRoute",
+              "middleware::TestSupressNotFoundMount",
+              "middleware::TestURLFormatInSubRouter"
+            ]
+          },
+          "ripple-cha": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 114,
+            "share": 0.7450980392156863,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 26,
+      "category": "deletion",
+      "operator": "delete-element",
+      "line": 103,
+      "description": "in DefaultLogFormatter.NewLogEntry, the literal element \"DefaultLogFormatter: l\" is deleted",
+      "file": "middleware/logger.go",
+      "start": 3188,
+      "end": 3214,
+      "new": "",
+      "diff": "diff --git a/middleware/logger.go b/middleware/logger.go\nindex 72e735f..67408d9 100644\n--- a/middleware/logger.go\n+++ b/middleware/logger.go\n@@ -100,7 +100,6 @@ func (l *DefaultLogFormatter) NewLogEntry(r *http.Request) LogEntry {\n \n \tuseColor := !l.NoColor\n \tentry := \u0026defaultLogEntry{\n-\t\tDefaultLogFormatter: l,\n \t\trequest:             r,\n \t\tbuf:                 \u0026bytes.Buffer{},\n \t\tuseColor:            useColor,\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 34259,
+        "user_ms": 24898,
+        "sys_ms": 12203,
+        "max_rss_mb": 910
+      },
+      "plan_sha256": "86a54206d581d59741a3c451e9ec1d7710a87af4cab9fbf2bcb605fe808f1474",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5/middleware.(*DefaultLogFormatter).NewLogEntry (middleware/logger.go:98)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 63,
         "targeted_dirs": [
           "middleware"
         ],
@@ -2822,14 +4621,225 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 31.33936012,
-        "tests_rerun_alone": 0
-      },
       "failing_tests": [
-        "middleware::TestCompressorDefaultTextTypes"
+        "middleware::TestRecovererNoColor",
+        "middleware::TestRequestLogger",
+        "middleware::TestRequestLoggerReadFrom"
       ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 181.902208101,
+        "tests_rerun_alone": 59
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 87097,
+          "user_ms": 41866,
+          "sys_ms": 27878,
+          "max_rss_mb": 1380,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "Logger",
+              "RequestLogger",
+              "GetLogEntry",
+              "WithLogEntry",
+              "NewLogEntry",
+              "Write",
+              "Panic",
+              "init"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 1,
+            "whole_packages": 0,
+            "filtered_packages": 1,
+            "skipped_packages": 0,
+            "named_tests": 306,
+            "names_matching_nothing": 214,
+            "names_matching_nothing_samples": [
+              "middleware::BenchmarkThrottle",
+              "middleware::BenchmarkThrottle$1",
+              "middleware::BenchmarkWalkXFF",
+              "middleware::BenchmarkWalkXFF$1",
+              "middleware::BenchmarkWalkXFF_RightmostStop"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 93
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 2671876,
+          "user_ms": 92545,
+          "sys_ms": 1352704,
+          "max_rss_mb": 1475,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "Logger",
+              "RequestLogger",
+              "GetLogEntry",
+              "WithLogEntry",
+              "NewLogEntry",
+              "Write",
+              "Panic",
+              "init"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 1,
+            "whole_packages": 0,
+            "filtered_packages": 1,
+            "skipped_packages": 0,
+            "named_tests": 304,
+            "names_matching_nothing": 212,
+            "names_matching_nothing_samples": [
+              "middleware::BenchmarkThrottle",
+              "middleware::BenchmarkThrottle$1",
+              "middleware::BenchmarkWalkXFF",
+              "middleware::BenchmarkWalkXFF$1",
+              "middleware::BenchmarkWalkXFF_RightmostStop"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 93
+          }
+        }
+      },
+      "score": {
+        "status": "scored",
+        "failing": 3,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 93,
+            "share": 0.6078431372549019,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 93,
+            "share": 0.6078431372549019,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 63,
+            "share": 0.4117647058823529,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 27,
+      "category": "deletion",
+      "operator": "delete-statement",
+      "line": 26,
+      "description": "in AllowContentEncoding, the call statement is deleted",
+      "file": "middleware/content_encoding.go",
+      "start": 949,
+      "end": 1001,
+      "new": "",
+      "diff": "diff --git a/middleware/content_encoding.go b/middleware/content_encoding.go\nindex e0b9ccc..1686c19 100644\n--- a/middleware/content_encoding.go\n+++ b/middleware/content_encoding.go\n@@ -23,7 +23,6 @@ func AllowContentEncoding(contentEncoding ...string) func(next http.Handler) htt\n \t\t\t// All encodings in the request must be allowed\n \t\t\tfor _, encoding := range requestEncodings {\n \t\t\t\tif _, ok := allowedEncodings[strings.TrimSpace(strings.ToLower(encoding))]; !ok {\n-\t\t\t\t\tw.WriteHeader(http.StatusUnsupportedMediaType)\n \t\t\t\t\treturn\n \t\t\t\t}\n \t\t\t}\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 43416,
+        "user_ms": 24099,
+        "sys_ms": 10970,
+        "max_rss_mb": 872
+      },
+      "plan_sha256": "0beb4536f9b40610f8c25a49f87cc2199932f108d1a2990c8d7fa1f4c94e4de6",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5/middleware.AllowContentEncoding (middleware/content_encoding.go:10)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 61,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "failing_tests": [
+        "middleware::TestContentEncodingMiddleware"
+      ],
+      "not_observed_tests": [],
+      "suite": {
+        "seconds": 32.752985101,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 63637,
+          "user_ms": 44136,
+          "sys_ms": 27227,
+          "max_rss_mb": 1389,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "AllowContentEncoding"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 1,
+            "whole_packages": 0,
+            "filtered_packages": 1,
+            "skipped_packages": 0,
+            "named_tests": 1,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 1
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 55523,
+          "user_ms": 42730,
+          "sys_ms": 27408,
+          "max_rss_mb": 1449,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "AllowContentEncoding"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 1,
+            "whole_packages": 0,
+            "filtered_packages": 1,
+            "skipped_packages": 0,
+            "named_tests": 1,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 1
+          }
+        }
+      },
       "score": {
         "status": "scored",
         "failing": 1,
@@ -2841,9 +4851,166 @@
             "share": 0.6209150326797386,
             "missed": []
           },
+          "ripple-cha": {
+            "selected": 1,
+            "share": 0.006535947712418301,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 1,
+            "share": 0.006535947712418301,
+            "missed": []
+          },
           "targeted": {
-            "selected": 6,
-            "share": 0.0392156862745098,
+            "selected": 61,
+            "share": 0.39869281045751637,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 28,
+      "category": "deletion",
+      "operator": "delete-case",
+      "line": 111,
+      "description": "in ThrottleWithOpts, the case comm of a select is deleted",
+      "file": "middleware/throttle.go",
+      "start": 3300,
+      "end": 3450,
+      "new": "",
+      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..fb6ed10 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -108,11 +108,6 @@ func ThrottleWithOpts(opts ThrottleOpts) func(http.Handler) http.Handler {\n \t\t\t\t\tt.setRetryAfterHeaderIfNeeded(w, false)\n \t\t\t\t\thttp.Error(w, errTimedOut, t.statusCode)\n \t\t\t\t\treturn\n-\t\t\t\tcase \u003c-ctx.Done():\n-\t\t\t\t\ttimer.Stop()\n-\t\t\t\t\tt.setRetryAfterHeaderIfNeeded(w, true)\n-\t\t\t\t\thttp.Error(w, errContextCanceled, t.statusCode)\n-\t\t\t\t\treturn\n \t\t\t\tcase tok := \u003c-t.tokens:\n \t\t\t\t\tdefer func() {\n \t\t\t\t\t\ttimer.Stop()\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 47078,
+        "user_ms": 25253,
+        "sys_ms": 11368,
+        "max_rss_mb": 884
+      },
+      "plan_sha256": "7d9a1ceffbdad6a50ddeb295c73130a2ac23bf0e9b15272502fd49e048bd8fe0",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5/middleware.ThrottleWithOpts (middleware/throttle.go:47)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 61,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "suite": {
+        "seconds": 47.135873828,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 55336,
+          "user_ms": 40138,
+          "sys_ms": 32331,
+          "max_rss_mb": 1381,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "Throttle",
+              "ThrottleBacklog",
+              "ThrottleWithOpts",
+              "setRetryAfterHeaderIfNeeded"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 1,
+            "whole_packages": 0,
+            "filtered_packages": 1,
+            "skipped_packages": 0,
+            "named_tests": 304,
+            "names_matching_nothing": 212,
+            "names_matching_nothing_samples": [
+              "middleware::BenchmarkThrottle",
+              "middleware::BenchmarkThrottle$1",
+              "middleware::BenchmarkWalkXFF",
+              "middleware::BenchmarkWalkXFF$1",
+              "middleware::BenchmarkWalkXFF_RightmostStop"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 93
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 83869,
+          "user_ms": 42460,
+          "sys_ms": 29506,
+          "max_rss_mb": 1439,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "Throttle",
+              "ThrottleBacklog",
+              "ThrottleWithOpts",
+              "setRetryAfterHeaderIfNeeded"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 1,
+            "whole_packages": 0,
+            "filtered_packages": 1,
+            "skipped_packages": 0,
+            "named_tests": 304,
+            "names_matching_nothing": 212,
+            "names_matching_nothing_samples": [
+              "middleware::BenchmarkThrottle",
+              "middleware::BenchmarkThrottle$1",
+              "middleware::BenchmarkWalkXFF",
+              "middleware::BenchmarkWalkXFF$1",
+              "middleware::BenchmarkWalkXFF_RightmostStop"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 93
+          }
+        }
+      },
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 93,
+            "share": 0.6078431372549019,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 93,
+            "share": 0.6078431372549019,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 61,
+            "share": 0.39869281045751637,
             "missed": []
           },
           "targeted+broader": {
@@ -2857,66 +5024,121 @@
     {
       "id": 29,
       "category": "deletion",
-      "operator": "delete-statement",
-      "line": 192,
-      "description": "in Mux.Query, the call statement is deleted",
-      "file": "mux.go",
-      "start": 6483,
-      "end": 6522,
+      "operator": "delete-element",
+      "line": 32,
+      "description": "in reset, the literal element \"'['\" is deleted",
+      "file": "middleware/terminal.go",
+      "start": 1054,
+      "end": 1059,
       "new": "",
-      "diff": "diff --git a/mux.go b/mux.go\nindex 7cfc614..824bb51 100644\n--- a/mux.go\n+++ b/mux.go\n@@ -189,7 +189,6 @@ func (mx *Mux) Put(pattern string, handlerFn http.HandlerFunc) {\n // Query adds the route `pattern` that matches a QUERY http method to\n // execute the `handlerFn` http.HandlerFunc.\n func (mx *Mux) Query(pattern string, handlerFn http.HandlerFunc) {\n-\tmx.handle(mQUERY, pattern, handlerFn)\n }\n \n // Trace adds the route `pattern` that matches a TRACE http method to\n",
+      "diff": "diff --git a/middleware/terminal.go b/middleware/terminal.go\nindex 5613318..8f86efc 100644\n--- a/middleware/terminal.go\n+++ b/middleware/terminal.go\n@@ -29,7 +29,7 @@ var (\n \tbCyan    = []byte{'\\033', '[', '3', '6', ';', '1', 'm'}\n \tbWhite   = []byte{'\\033', '[', '3', '7', ';', '1', 'm'}\n \n-\treset = []byte{'\\033', '[', '0', 'm'}\n+\treset = []byte{'\\033', '0', 'm'}\n )\n \n var IsTTY bool\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 14641,
-        "user_ms": 22348,
-        "sys_ms": 8575,
-        "max_rss_mb": 900
+        "wall_ms": 42627,
+        "user_ms": 25131,
+        "sys_ms": 11654,
+        "max_rss_mb": 905
       },
-      "plan_sha256": "479d3eeeabb4589900b07ae7ab21a5dba19514f88c010b310eab086d87c72d41",
+      "plan_sha256": "f4a1b1efce37c632ece4c060b615d9a35ccd9904cb10762d14556203a8ea2915",
       "plan": {
         "result": "complete",
-        "changed_functions": [
-          "github.com/go-chi/chi/v5.(*Mux).Query (mux.go:191)"
+        "changed_functions": [],
+        "changed_declarations": [
+          "var github.com/go-chi/chi/v5/middleware.reset (middleware/terminal.go)"
         ],
-        "changed_declarations": [],
-        "targeted_tests": 1,
+        "targeted_tests": 64,
         "targeted_dirs": [
-          "."
+          "middleware"
         ],
         "broader_dirs": [
-          ".",
           "middleware"
         ],
         "gaps": [],
         "recommendations": []
       },
+      "failing_tests": [],
+      "not_observed_tests": [],
       "suite": {
-        "seconds": 29.671165968,
+        "seconds": 39.259754852,
         "tests_rerun_alone": 0
       },
-      "failing_tests": [
-        ".::TestQueryHTTPMethod"
-      ],
-      "not_observed_tests": [],
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 91920,
+          "user_ms": 41689,
+          "sys_ms": 33695,
+          "max_rss_mb": 1461,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 72921,
+          "user_ms": 39990,
+          "sys_ms": 26356,
+          "max_rss_mb": 1406,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": null,
+            "symbol_sources": [
+              "git diff"
+            ],
+            "packages": 1,
+            "whole_packages": 1,
+            "filtered_packages": 0,
+            "skipped_packages": 0,
+            "named_tests": 0,
+            "names_matching_nothing": 0,
+            "invalid_filters": 0,
+            "selected_tests": 95
+          }
+        }
+      },
       "score": {
-        "status": "scored",
-        "failing": 1,
+        "status": "uncaught",
+        "failing": 0,
         "not_observed": 0,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
-            "selected": 58,
-            "share": 0.3790849673202614,
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 95,
+            "share": 0.6209150326797386,
             "missed": []
           },
           "targeted": {
-            "selected": 1,
-            "share": 0.006535947712418301,
+            "selected": 64,
+            "share": 0.41830065359477125,
             "missed": []
           },
           "targeted+broader": {
-            "selected": 153,
-            "share": 1,
+            "selected": 95,
+            "share": 0.6209150326797386,
             "missed": []
           }
         }
@@ -2925,29 +5147,29 @@
     {
       "id": 30,
       "category": "deletion",
-      "operator": "delete-case",
-      "line": 609,
-      "description": "in node.findPattern, the case ntStatic of a switch is deleted",
+      "operator": "delete-statement",
+      "line": 459,
+      "description": "in node.findRoute, the continue statement is deleted",
       "file": "tree.go",
-      "start": 14522,
-      "end": 14627,
+      "start": 11266,
+      "end": 11280,
       "new": "",
-      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..66131ad 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -606,11 +606,6 @@ func (n *node) findPattern(pattern string) bool {\n \t\tvar xpattern string\n \n \t\tswitch n.typ {\n-\t\tcase ntStatic:\n-\t\t\tidx = longestPrefix(pattern, n.prefix)\n-\t\t\tif idx \u003c len(n.prefix) {\n-\t\t\t\tcontinue\n-\t\t\t}\n \n \t\tcase ntParam, ntRegexp:\n \t\t\tidx = strings.IndexByte(pattern, '}') + 1\n",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..44b97f1 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -456,7 +456,6 @@ func (n *node) findRoute(rctx *Context, method methodTyp, path string) *node {\n \n \t\t\t\tif strings.IndexByte(xsearch[:p], '/') != -1 {\n \t\t\t\t\t// avoid a match across path segments\n-\t\t\t\t\tcontinue\n \t\t\t\t}\n \n \t\t\t\tif ntyp == ntRegexp \u0026\u0026 xn.rex != nil {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 14261,
-        "user_ms": 24731,
-        "sys_ms": 10974,
-        "max_rss_mb": 904
+        "wall_ms": 43162,
+        "user_ms": 23973,
+        "sys_ms": 10605,
+        "max_rss_mb": 884
       },
-      "plan_sha256": "f7ba57394b766bf4526d4ecb0dfadb3d5406b738ef8f90d28d9171cf4ab88b70",
+      "plan_sha256": "a0aa6a0912791ea1d576da88ffcb3b69973fe25eea2ea9dabc7eebdd99449482",
       "plan": {
         "result": "complete",
         "changed_functions": [
-          "github.com/go-chi/chi/v5.(*node).findPattern (tree.go:593)"
+          "github.com/go-chi/chi/v5.(*node).findRoute (tree.go:410)"
         ],
         "changed_declarations": [],
-        "targeted_tests": 32,
+        "targeted_tests": 114,
         "targeted_dirs": [
           ".",
           "middleware"
@@ -2959,54 +5181,151 @@
         "gaps": [],
         "recommendations": []
       },
-      "suite": {
-        "seconds": 179.194284924,
-        "tests_rerun_alone": 114
-      },
       "failing_tests": [
-        ".::TestMountingSimilarPattern",
-        ".::TestMuxBig",
-        ".::TestMuxComplicatedNotFound",
-        ".::TestMuxFind",
-        ".::TestMuxMatch",
-        ".::TestMuxMounts",
-        ".::TestMuxNestedMethodNotAllowed",
-        ".::TestMuxNestedNotFound",
-        ".::TestMuxRegexp3",
-        ".::TestMuxSubrouterWildcardParam",
-        ".::TestMuxSubroutes",
-        ".::TestMuxSubroutesBasic",
-        ".::TestNestedGroups",
-        ".::TestTreeFindPattern",
-        ".::TestWalkMiddlewaresAcrossGroupAndRoute",
-        ".::TestWalker",
-        "middleware::TestGetHead",
-        "middleware::TestRedirectSlashes",
-        "middleware::TestStripSlashes",
-        "middleware::TestStripSlashesInRoute",
-        "middleware::TestURLFormat"
+        ".::TestMuxRegexpSuffixSlash",
+        ".::TestTreeMoar"
       ],
       "not_observed_tests": [],
+      "suite": {
+        "seconds": 34.967241836,
+        "tests_rerun_alone": 0
+      },
+      "ripple": {
+        "ripple-cha": {
+          "exit_code": 0,
+          "wall_ms": 98148,
+          "user_ms": 41664,
+          "sys_ms": 30014,
+          "max_rss_mb": 1302,
+          "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "RegisterMethod",
+              "Value",
+              "InsertRoute",
+              "addChild",
+              "replaceChild",
+              "getEdge",
+              "setEndpoint",
+              "FindRoute",
+              "findRoute",
+              "findEdge",
+              "isLeaf",
+              "findPattern",
+              "routes",
+              "equalHandlers",
+              "walk",
+              "patNextSegment",
+              "patParamKeys",
+              "longestPrefix",
+              "Sort",
+              "Len",
+              "Swap",
+              "Less",
+              "tailSort",
+              "Walk"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 554,
+            "names_matching_nothing": 404,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        },
+        "ripple-rta": {
+          "exit_code": 0,
+          "wall_ms": 59995,
+          "user_ms": 44107,
+          "sys_ms": 23437,
+          "max_rss_mb": 1391,
+          "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+          "ignored_warnings": 13,
+          "info": {
+            "changed_symbols": [
+              "RegisterMethod",
+              "Value",
+              "InsertRoute",
+              "addChild",
+              "replaceChild",
+              "getEdge",
+              "setEndpoint",
+              "FindRoute",
+              "findRoute",
+              "findEdge",
+              "isLeaf",
+              "findPattern",
+              "routes",
+              "equalHandlers",
+              "walk",
+              "patNextSegment",
+              "patParamKeys",
+              "longestPrefix",
+              "Sort",
+              "Len",
+              "Swap",
+              "Less",
+              "tailSort",
+              "Walk"
+            ],
+            "symbol_sources": [
+              "file (no diff available)"
+            ],
+            "packages": 2,
+            "whole_packages": 0,
+            "filtered_packages": 2,
+            "skipped_packages": 0,
+            "named_tests": 554,
+            "names_matching_nothing": 404,
+            "names_matching_nothing_samples": [
+              ".::BenchmarkMux",
+              ".::BenchmarkMux$7",
+              ".::BenchmarkMux$7$1",
+              ".::BenchmarkMux$8",
+              ".::BenchmarkTreeGet"
+            ],
+            "invalid_filters": 0,
+            "selected_tests": 151
+          }
+        }
+      },
       "score": {
         "status": "scored",
-        "failing": 21,
+        "failing": 2,
         "not_observed": 0,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
             "selected": 58,
             "share": 0.3790849673202614,
-            "missed": [
-              "middleware::TestGetHead",
-              "middleware::TestRedirectSlashes",
-              "middleware::TestStripSlashes",
-              "middleware::TestStripSlashesInRoute",
-              "middleware::TestURLFormat"
-            ]
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 151,
+            "share": 0.9869281045751634,
+            "missed": []
           },
           "targeted": {
-            "selected": 32,
-            "share": 0.20915032679738563,
+            "selected": 114,
+            "share": 0.7450980392156863,
             "missed": []
           },
           "targeted+broader": {

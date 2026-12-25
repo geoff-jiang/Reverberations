@@ -183,26 +183,44 @@ must call `testrepo.Main(m)` from `TestMain`.
 
 ## Evaluation
 
-`go run ./eval -repo chi -seed 1 -n 30` measures how many failing tests the plan misses on
-[chi](https://github.com/go-chi/chi) at the commit pinned in the spec (see "Evaluation" in [SPEC.md](SPEC.md)).
-It clones chi into `eval-work/chi`, builds the CLI, and uses it only through `reverberations plan --json`.
-It runs the unchanged suite 5 times and keeps the tests that pass every time, samples `-n` small
-breakages (functions, constants and variables, types, deletions) that still compile, and for each
-one plans, runs the whole suite and scores the plan against the failing tests. It writes
-`eval/results/chi-seed1.json` and `.md`. Needs Docker and network (to clone and fetch modules); `go test ./...`
-needs neither.
+The evaluation (SPEC.md, "Evaluation") has three parts: the evaluator in `eval/`, the per-repository results in
+`eval/results/`, and the report that reads them: [eval/results/REPORT.md](eval/results/REPORT.md).
+
+```
+go run ./eval -repo chi    -seed 1 -n 30
+go run ./eval -repo restic -seed 1 -n 30
+go run ./eval -repo cli    -seed 1 -n 30
+go run ./eval -summary chi,restic,cli -seed 1     # the combined tables of the report, from the results files
+```
+
+Each run measures how many failing tests the plan misses on one repository at the commit pinned in the spec
+([chi](https://github.com/go-chi/chi), [restic](https://github.com/restic/restic) and the root module of
+[GitHub CLI](https://github.com/cli/cli); `repos` in `eval/main.go` has the full hashes) and compares it with
+[ripple](https://github.com/urechandro/ripple), built at a pinned commit (`rippleCommit` in `eval/ripple.go`).
+It clones the repository into `eval-work/<repo>`, builds the CLI and ripple, runs the unchanged suite 5 times and keeps the
+tests that pass every time, samples `-n` small breakages (functions, constants and variables, types, deletions) that
+still compile, and for each one runs three stages: the Reverberations plan, both ripple modes, and the whole suite.
+It writes `eval/results/<repo>-seed<seed>.json` and `.md`. Needs Docker and network (to clone and fetch
+modules); `go test ./...` needs neither.
 
 - All third-party tests and compiled third-party code run in Docker: the image is pinned by digest, tests
   have `--network none`, run as your user rather than root with CPU and memory limits, and see the checkout
   read-only. Only the cache directories under the work directory are writable. Containers are removed after
-  each run; nothing else is created.
-- The run is resumable: the baseline, the sampled breakages and every finished breakage are saved under
-  `-work` (default `eval-work`), so an interrupted run continues where it stopped. Delete the work directory
-  to start over; it refuses to mix runs with a different seed, `-n` or commit.
+  each run; nothing else is created. The CLI and ripple only read the code (they type-check it, they never run it):
+  they run on the host, without network, on the module cache the container filled.
+- The run is resumable and in stages. The baseline, the sampled breakages and every finished stage of every breakage
+  are saved under `-work` (default `eval-work`), so an interrupted run continues where it stopped. The suite outcomes and
+  ripple's selections do not depend on the CLI; the plans are saved per version of the CLI (a directory named after the
+  git trees of `cmd/`, `internal/` and `go.mod`), so after a change to the CLI only the plans are made again.
+  `-stages suite,ripple,plan` chooses the stages; the results files are written when all three are complete.
+  Delete the work directory to start over; it refuses to mix runs with a different seed, `-n` or commit.
 - The same seed and commit give the same breakages and plans. `-verify` samples and plans a second time and
-  reports whether they agree byte for byte.
+  reports whether they agree (the plan's `analysis_ms` is left out of the comparison); `-verify -verify-n K` plans
+  only the first K breakages again and does not repeat the sampling.
 - Scoring is a unit of "package directory + top-level test". A test that panics, exits or times out is
   counted as failing, the tests it stopped are rerun alone, and a package that fails without naming a test
-  fails as a whole. `go test ./eval` runs the scoring and sampling tests with hand-computed answers.
-- `eval/results/chi-seed1-causes.json` holds the investigated cause of each missed failure
+  fails as a whole. For ripple the tests it selects are what its `-run` commands would run under the rules of
+  `go test` (the filter is an unanchored regular expression; a name such as `TestX$1` matches nothing).
+  `go test ./eval` runs the scoring, ripple and sampling tests with hand-computed answers.
+- `eval/results/<repo>-seed<seed>-causes.json` holds the investigated cause of each missed failure
   (`"<breakage>:<dir>::<Test>"`); the report marks a miss with no cause as NOT EXPLAINED.
