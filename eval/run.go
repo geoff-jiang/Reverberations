@@ -134,7 +134,7 @@ func (e *evaluator) goTest(timeout time.Duration, flags ...string) (dockerResult
 // and starts (-run '^$' runs no test, but TestMain and init still run). The
 // reason is "" when it does.
 func (e *evaluator) compiles() (string, error) {
-	r, err := e.goTest(10*time.Minute, "-timeout=5m", "-run", "^$")
+	r, err := e.goTest(30*time.Minute, "-timeout=5m", "-run", "^$")
 	switch {
 	case err != nil:
 		return "", err

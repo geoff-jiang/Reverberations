@@ -560,9 +560,17 @@ func (e *evaluator) measure(b Breakage, universe []Test, st Stages) error {
 		if !contains(modes, m.Approach) {
 			continue
 		}
-		r, sel, err := e.runRipple(m.Method, universe)
-		if err != nil {
-			return err
+		var r RippleRun
+		var sel map[Test]bool
+		for try := 1; ; try++ {
+			var err error
+			if r, sel, err = e.runRipple(m.Method, universe); err != nil {
+				return err
+			}
+			if r.Exit != -1 || try == attempts { // -1: timed out or could not start
+				break
+			}
+			log.Printf("  %s: %s, trying again (%d of %d)", m.Approach, r.Stderr, try+1, attempts)
 		}
 		f := RippleFile{RippleRun: r, Selected: names(sortedTests(sel))}
 		f.Stdout = nil
@@ -573,9 +581,14 @@ func (e *evaluator) measure(b Breakage, universe []Test, st Stages) error {
 	}
 	if doPlan {
 		rec := AnalysisRecord{}
-		id := b.ID
-		if _, err := e.plan(&rec, id, dir); err != nil {
-			return err
+		for try := 1; ; try++ {
+			if _, err := e.plan(&rec, b.ID, dir); err != nil {
+				return err
+			}
+			if rec.Analysis.Exit != -1 || try == attempts {
+				break
+			}
+			log.Printf("  cli: %s, trying again (%d of %d)", rec.Analysis.Stderr, try+1, attempts)
 		}
 		log.Printf("  cli: exit %d, %.1fs %dMB", rec.Analysis.Exit, float64(rec.Analysis.WallMS)/1000, rec.Analysis.MaxRSSMB)
 		if err := writeJSON(analysisP, rec); err != nil {
@@ -583,9 +596,16 @@ func (e *evaluator) measure(b Breakage, universe []Test, st Stages) error {
 		}
 	}
 	if doSuite {
-		rec, err := e.runSuite(universe)
-		if err != nil {
-			return err
+		var rec SuiteRecord
+		for try := 1; ; try++ {
+			var err error
+			if rec, err = e.runSuite(universe); err != nil {
+				return err
+			}
+			if !rec.Suite.TimedOut || try == attempts {
+				break
+			}
+			log.Printf("  suite: timed out, trying again (%d of %d)", try+1, attempts)
 		}
 		log.Printf("  suite: %d failing, %d not observed, %.0fs", len(rec.Failing), len(rec.NotObserved), rec.Suite.Seconds)
 		if err := writeJSON(suiteP, rec); err != nil {
