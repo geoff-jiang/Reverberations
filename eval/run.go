@@ -1,0 +1,248 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"syscall"
+	"time"
+)
+
+// Everything third-party runs here, in Docker. The CLI under test runs on the
+// host: it compiles the analyzed module to read its types but never runs it.
+const (
+	// golang:1.26-bookworm, pinned by digest.
+	image      = "golang@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0"
+	dockerCPUs = "4"
+	dockerMem  = "6g"
+	suiteLimit = 15 * time.Minute // docker time limit for one full suite run
+	cliLimit   = 45 * time.Minute
+)
+
+type evaluator struct {
+	ctx    context.Context
+	repo   repoSpec
+	work   string // everything this run writes
+	src    string // clean checkout of the repository
+	rv     string // the built CLI
+	cache  string // go build cache for the containers
+	mod    string // module cache for the containers
+	module string // module path of the root module
+	commit string // full hash of the pinned commit
+	info   Environment
+	cliEnv []string
+	uid    string
+	seq    atomic.Int64
+}
+
+// sh runs a command and returns its stdout.
+func (e *evaluator) sh(dir string, name string, args ...string) (string, error) {
+	cmd := exec.CommandContext(e.ctx, name, args...)
+	cmd.Dir = dir
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	if err := cmd.Run(); err != nil {
+		return out.String(), fmt.Errorf("%s %s: %v\n%s", name, strings.Join(args, " "), err, tail(errb.String(), 1500))
+	}
+	return out.String(), nil
+}
+
+func tail(s string, n int) string {
+	s = strings.TrimSpace(s)
+	if len(s) > n {
+		return "..." + s[len(s)-n:]
+	}
+	return s
+}
+
+// dockerResult is one container run.
+type dockerResult struct {
+	Stdout   []byte
+	Stderr   string
+	Exit     int
+	TimedOut bool
+}
+
+// docker runs argv in a throwaway container: the checkout is mounted read-only,
+// the only writable places are the two cache directories inside the work
+// directory and a tmpfs, the user is not root, and with network false the
+// container has no network (only loopback).
+func (e *evaluator) docker(timeout time.Duration, network bool, argv ...string) (dockerResult, error) {
+	name := fmt.Sprintf("rv-eval-%d-%d", os.Getpid(), e.seq.Add(1))
+	args := []string{"run", "--rm", "--name", name, "--user", e.uid,
+		"--cpus", dockerCPUs, "--memory", dockerMem, "--memory-swap", dockerMem, "--pids-limit", "4096",
+		"--read-only", "--tmpfs", "/tmp:rw,exec,size=2g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+		"-e", "HOME=/tmp", "-e", "GOCACHE=/cache", "-e", "GOMODCACHE=/gomod", "-e", "GOTOOLCHAIN=local",
+		"-v", e.src + ":/src:ro", "-v", e.cache + ":/cache", "-v", e.mod + ":/gomod", "-w", "/src"}
+	if network {
+		args = append(args, "--network", "bridge")
+	} else {
+		args = append(args, "--network", "none", "-e", "GOPROXY=off")
+	}
+	args = append(args, image)
+	args = append(args, argv...)
+	ctx, cancel := context.WithTimeout(e.ctx, timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "docker", args...)
+	cmd.Cancel = func() error { // killing the client does not stop the container
+		_ = exec.Command("docker", "rm", "-f", name).Run()
+		return cmd.Process.Kill()
+	}
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	err := cmd.Run()
+	r := dockerResult{Stdout: out.Bytes(), Stderr: errb.String()}
+	if e.ctx.Err() != nil {
+		return r, e.ctx.Err()
+	}
+	if ctx.Err() != nil {
+		r.TimedOut = true
+		return r, nil
+	}
+	var ee *exec.ExitError
+	switch {
+	case err == nil:
+	case errors.As(err, &ee):
+		r.Exit = ee.ExitCode()
+		if r.Exit >= 125 { // docker itself failed
+			return r, fmt.Errorf("docker run: exit %d: %s", r.Exit, tail(r.Stderr, 1500))
+		}
+	default:
+		return r, err
+	}
+	return r, nil
+}
+
+// goTest runs `go test` on the whole module in a container.
+func (e *evaluator) goTest(timeout time.Duration, flags ...string) (dockerResult, error) {
+	argv := append([]string{"go", "test", "-count=1", "-vet=off"}, flags...)
+	return e.docker(timeout, false, append(argv, "./...")...)
+}
+
+// compiles reports whether every package and test binary of the module builds
+// and starts (-run '^$' runs no test, but TestMain and init still run). The
+// reason is "" when it does.
+func (e *evaluator) compiles() (string, error) {
+	r, err := e.goTest(10*time.Minute, "-timeout=5m", "-run", "^$")
+	switch {
+	case err != nil:
+		return "", err
+	case r.TimedOut:
+		return "compile check timed out", nil
+	case r.Exit == 0:
+		return "", nil
+	case strings.Contains(string(r.Stdout)+r.Stderr, "build failed") || strings.Contains(string(r.Stdout)+r.Stderr, "setup failed") || strings.Contains(string(r.Stdout)+r.Stderr, "\n# "):
+		return "does not compile", nil
+	}
+	return "tests do not start", nil
+}
+
+// rerun runs the given tests of one directory one at a time, in one container,
+// and returns one segment per test, in order.
+func (e *evaluator) rerun(dir string, names []string) (map[string]Outcome, error) {
+	pkg := "."
+	if dir != "." {
+		pkg = "./" + dir
+	}
+	script := `pkg=$1; shift; for t in "$@"; do go test -json -count=1 -vet=off -timeout 120s -run "^${t}\$" "$pkg"; echo '{"Action":"sep"}'; done`
+	r, err := e.docker(suiteLimit, false, append([]string{"sh", "-c", script, "sh", pkg}, names...)...)
+	if err != nil {
+		return nil, err
+	}
+	segs, err := ParseTestJSON(bytes.NewReader(r.Stdout), e.module)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]Outcome{}
+	for i, name := range names {
+		if i < len(segs) {
+			if o, ok := SingleOutcome(segs[i][dir], name); ok {
+				out[name] = o
+			}
+		}
+	}
+	return out, nil
+}
+
+// --- the CLI ----------------------------------------------------------------
+
+// CLIRun is one run of `reverberations plan --json` on the working tree.
+type CLIRun struct {
+	Exit     int    `json:"exit_code"`
+	WallMS   int64  `json:"wall_ms"`
+	UserMS   int64  `json:"user_ms"`
+	SysMS    int64  `json:"sys_ms"`
+	MaxRSSMB int64  `json:"max_rss_mb"` // the process and its waited-for children (go list ...), the largest one
+	Stderr   string `json:"stderr,omitempty"`
+	Stdout   []byte `json:"-"`
+}
+
+func (e *evaluator) runCLI() (CLIRun, error) {
+	ctx, cancel := context.WithTimeout(e.ctx, cliLimit)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, e.rv, "plan", "--json")
+	cmd.Dir = e.src
+	cmd.Env = append(os.Environ(), e.cliEnv...)
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	start := time.Now()
+	err := cmd.Run()
+	r := CLIRun{WallMS: time.Since(start).Milliseconds(), Stdout: out.Bytes(), Stderr: tail(errb.String(), 1000)}
+	if e.ctx.Err() != nil {
+		return r, e.ctx.Err()
+	}
+	var ee *exec.ExitError
+	switch {
+	case err == nil:
+	case errors.As(err, &ee) && ee.ExitCode() >= 0:
+		r.Exit = ee.ExitCode()
+	default:
+		r.Exit = -1 // timed out or could not start: a failed analysis
+		r.Stderr = tail(err.Error()+" "+r.Stderr, 1000)
+	}
+	if ps := cmd.ProcessState; ps != nil {
+		r.UserMS, r.SysMS = ps.UserTime().Milliseconds(), ps.SystemTime().Milliseconds()
+		if ru, ok := ps.SysUsage().(*syscall.Rusage); ok {
+			r.MaxRSSMB = ru.Maxrss / 1024 // kilobytes on Linux
+		}
+	}
+	return r, nil
+}
+
+// --- the checkout ------------------------------------------------------------
+
+func (e *evaluator) restore() error {
+	if _, err := e.sh(e.src, "git", "checkout", "-q", "--", "."); err != nil {
+		return err
+	}
+	if _, err := e.sh(e.src, "git", "clean", "-fdxq"); err != nil {
+		return err
+	}
+	out, err := e.sh(e.src, "git", "status", "--porcelain")
+	if err != nil || strings.TrimSpace(out) != "" {
+		return fmt.Errorf("checkout is not clean after restore: %v %s", err, out)
+	}
+	return nil
+}
+
+// apply writes the breakage into the (clean) checkout and returns the diff.
+func (e *evaluator) apply(c Candidate) (string, error) {
+	p := filepath.Join(e.src, filepath.FromSlash(c.File))
+	src, err := os.ReadFile(p)
+	if err != nil {
+		return "", err
+	}
+	if c.End > len(src) {
+		return "", fmt.Errorf("%s: edit is outside the file", c.File)
+	}
+	if err := os.WriteFile(p, c.Apply(src), 0o644); err != nil {
+		return "", err
+	}
+	return e.sh(e.src, "git", "diff", "--no-color")
+}
