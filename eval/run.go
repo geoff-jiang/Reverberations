@@ -188,7 +188,28 @@ type CLIRun struct {
 	Stdout   []byte `json:"-"`
 }
 
+// lockAnalysis serializes the analyses (the CLI's and ripple's) of every evaluator
+// that shares this work root: each needs several GB, and a second one running
+// beside it would also disturb the time it is measured by. Waiting for the lock is
+// not part of the time. The lock is released when the returned function is called.
+func (e *evaluator) lockAnalysis() (func(), error) {
+	f, err := os.OpenFile(filepath.Join(filepath.Dir(e.work), ".analysis.lock"), os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return func() { f.Close() }, nil // closing the file releases the lock
+}
+
 func (e *evaluator) runCLI() (CLIRun, error) {
+	unlock, err := e.lockAnalysis()
+	if err != nil {
+		return CLIRun{}, err
+	}
+	defer unlock()
 	ctx, cancel := context.WithTimeout(e.ctx, cliLimit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, e.rv, "plan", "--json")
@@ -197,7 +218,7 @@ func (e *evaluator) runCLI() (CLIRun, error) {
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	start := time.Now()
-	err := cmd.Run()
+	err = cmd.Run()
 	r := CLIRun{WallMS: time.Since(start).Milliseconds(), Stdout: out.Bytes(), Stderr: tail(errb.String(), 1000)}
 	if e.ctx.Err() != nil {
 		return r, e.ctx.Err()

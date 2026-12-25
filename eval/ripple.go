@@ -207,6 +207,11 @@ func (e *evaluator) setupRipple(root string) error {
 // document, or load errors that left a package out of its graph is a failed
 // analysis: reported apart, never a miss-free result.
 func (e *evaluator) runRipple(method string, universe []Test) (RippleRun, map[Test]bool, error) {
+	unlock, err := e.lockAnalysis()
+	if err != nil {
+		return RippleRun{}, nil, err
+	}
+	defer unlock()
 	ctx, cancel := context.WithTimeout(e.ctx, cliLimit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, e.ripple, "-json", "-method", method, "-depth", rippleDepth)
@@ -215,7 +220,7 @@ func (e *evaluator) runRipple(method string, universe []Test) (RippleRun, map[Te
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	start := time.Now()
-	err := cmd.Run()
+	err = cmd.Run()
 	r := RippleRun{CLIRun: CLIRun{WallMS: time.Since(start).Milliseconds(), Stdout: out.Bytes(), Stderr: tail(errb.String(), 600)}}
 	if e.ctx.Err() != nil {
 		return r, nil, e.ctx.Err()
