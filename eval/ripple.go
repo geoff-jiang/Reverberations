@@ -182,14 +182,27 @@ func (e *evaluator) setupRipple(root string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
+	// Evaluations of several repositories may start together: one builds, the others wait.
+	lock, err := os.OpenFile(filepath.Join(dir, ".setup.lock"), os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return err
+	}
+	defer lock.Close() // closing releases the lock
+	if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+		return err
+	}
 	if _, err := os.Stat(filepath.Join(src, ".git")); err != nil {
 		log.Printf("cloning %s", rippleURL)
 		if _, err := e.sh(dir, "git", "clone", "-q", rippleURL, "src"); err != nil {
 			return err
 		}
 	}
-	if _, err := e.sh(src, "git", "checkout", "-q", "--detach", rippleCommit); err != nil {
-		return err
+	if head, err := e.sh(src, "git", "rev-parse", "HEAD"); err != nil || strings.TrimSpace(head) != rippleCommit {
+		if _, err := e.sh(src, "git", "checkout", "-q", "--detach", rippleCommit); err != nil {
+			return err
+		}
+	} else if _, err := os.Stat(e.ripple); err == nil {
+		return nil // already built at this commit
 	}
 	// ripple's own modules go to a cache of their own; building it is the only
 	// thing here that needs the network, and it does not run any ripple code.
