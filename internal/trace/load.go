@@ -170,10 +170,11 @@ func brokenGaps(pkgs []*packages.Package, dir, root, modPath, side string) []pla
 // load loads the module in dir. side is "" for the head version and
 // "base version: " for the base, and prefixes every gap it reports.
 func load(dir, root, modPath string, goEnv []string, side string) (*loaded, []plan.Gap) {
+	modFile := relFile(realPath(root))(filepath.Join(dir, "go.mod")) // of a nested module too
 	reason, restore := useModuleToolchain(dir)
 	defer restore()
 	if reason != "" {
-		return nil, []plan.Gap{{File: "go.mod", Reason: side + reason}}
+		return nil, []plan.Gap{{File: modFile, Reason: side + reason}}
 	}
 	pkgs, err := packages.Load(&packages.Config{
 		Dir:   dir,
@@ -182,7 +183,7 @@ func load(dir, root, modPath string, goEnv []string, side string) (*loaded, []pl
 		Tests: true,
 	}, "./...")
 	if err != nil {
-		return nil, []plan.Gap{{File: "go.mod", Reason: side + "packages could not be loaded, so callers were not traced: " + goErr(err) + ". If go.mod needs a newer Go than is installed, install it or allow go to download it (GOTOOLCHAIN=auto with network access)"}}
+		return nil, []plan.Gap{{File: modFile, Reason: side + "packages could not be loaded, so callers were not traced: " + goErr(err) + ". If go.mod needs a newer Go than is installed, install it or allow go to download it (GOTOOLCHAIN=auto with network access)"}}
 	}
 	l := &loaded{pkgs: pkgs, inModule: map[string]bool{}, edges: map[string][]string{}, testEdges: map[string][]string{}}
 	gaps := brokenGaps(pkgs, dir, realPath(root), modPath, side)

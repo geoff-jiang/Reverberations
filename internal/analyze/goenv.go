@@ -91,9 +91,9 @@ func readOnlyFlags(goflags string) string {
 func privateWork(work string) (string, func(), error) {
 	src, err := os.ReadFile(work)
 	if err != nil {
-		return "", nil, fmt.Errorf("reading %s: %v", work, err)
+		return "", nil, fmt.Errorf("reading go.work: %v", err)
 	}
-	wf, err := modfile.ParseWork(work, src, nil)
+	wf, err := modfile.ParseWork("go.work", src, nil) // the name only appears in errors, and the repository's path is not for the output
 	if err != nil {
 		return "", nil, err
 	}
@@ -132,7 +132,7 @@ func privateWork(work string) (string, func(), error) {
 	}
 	if err != nil {
 		cleanup()
-		return "", nil, fmt.Errorf("copying %s: %v", work, err)
+		return "", nil, fmt.Errorf("copying go.work: %v", err)
 	}
 	return filepath.Join(dir, "go.work"), cleanup, nil
 }

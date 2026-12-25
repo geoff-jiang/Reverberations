@@ -102,7 +102,7 @@ func TestBroaderTierListsEveryImportConnectedTestPackageWithAChain(t *testing.T)
 		t.Fatalf("argv did not run checkout:\n%s", out)
 	}
 	// Deterministic.
-	if again := r.Run("plan", "--json").Stdout; again != res.Stdout {
+	if again := r.Run("plan", "--json").Stdout; withoutAnalysisTime(again) != withoutAnalysisTime(res.Stdout) {
 		t.Fatal("output differs between runs")
 	}
 }

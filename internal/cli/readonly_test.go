@@ -160,3 +160,37 @@ func TestWorkspaceHashesAreNotWrittenToTheUsersFiles(t *testing.T) {
 	}
 	assertEmptyDir(t, tmp)
 }
+
+// A run that fails, in or after the workspace copy is made, leaves nothing in
+// the temporary directory and nothing in the repository.
+func TestFailedRunsLeaveNothingBehind(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		work, mod string
+	}{
+		"unparsable go.work":      {"go 1.25\n\nuse (\n", goMod},
+		"go.work names no module": {"go 1.25\n\nuse ./missing\n", goMod},
+		"module outside go.work":  {"go 1.25\n\nuse ./other\n", goMod},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := testrepo.New(t)
+			r.Write("go.work", c.work)
+			r.Write("go.mod", c.mod)
+			r.Write("other/go.mod", "module example.com/other\n\ngo 1.25\n")
+			r.Write("a/a.go", "package a\n\nfunc F() int { return 1 }\n")
+			r.Commit("init")
+			r.Write("a/a.go", "package a\n\nfunc F() int { return 2 }\n")
+			before := r.Snapshot()
+			res, tmp := runWith(t, r, ".", []string{"GOFLAGS="}, "plan")
+			if res.Code == 0 {
+				t.Fatalf("expected a gap or a failure:\n%s", res.Stdout)
+			}
+			t.Logf("exit %d, stderr %q", res.Code, res.Stderr)
+			if r.Snapshot() != before {
+				t.Error("the repository changed")
+			}
+			assertEmptyDir(t, tmp)
+		})
+	}
+}
