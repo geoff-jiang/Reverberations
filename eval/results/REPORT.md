@@ -11,7 +11,8 @@ results.
 
 - **The targeted tier missed 4 of 722 failing tests (0.6%), in 2 of 34 caught breakages.** All 4 have one cause, a
   documented limit: a function handed to a library that calls it back (an `http.HandlerFunc` on chi, a gRPC handler on
-  GitHub CLI) is not followed, and the plan shows no gap for it.
+  GitHub CLI) is not followed, and the plan shows no gap for it. (Since this evaluation the plan reports a gap for
+  such functions; see "After the evaluation".)
 - **The targeted and broader tiers together missed none**, but the broader tier is wide on a small repository: it
   selected the whole chi suite for 17 of 30 breakages.
 - **ripple missed more and selected more.** With the `cha` method it missed 14 of 722 (1.9%), with `rta` 25 (3.5%),
@@ -283,12 +284,43 @@ SPEC.md asks for numerical targets set from this baseline. These are proposals, 
 |---|---|---|
 | 1 | Both tiers together miss no failing test on these three repositories, at the same seed (proven-flaky tests aside). | 0 of 722 |
 | 2 | The targeted tier misses at most 1% of failing tests across the three repositories. | 0.6% (4 of 722) |
-| 3 | Unexplained misses: 0. Every miss of the targeted tier happens in a plan that reports a gap for it. | 4 (all through the callback limit) |
+| 3 | Unexplained misses: 0. Every miss of the targeted tier happens in a plan that reports a gap for it. | 4 in the evaluated version (all through the callback limit); 0 with the gap added afterwards, which is also raised in many plans that miss nothing |
 | 4 | The targeted tier selects at most half of the suite at the median on each repository. | 42%, 16%, 0.4% |
 | 5 | Plans are deterministic: a second run gives the same plan for every breakage checked. | Before the fix 36 of 40 (restic 1 of 5); after it 40 of 40 (chi 30, restic 5, GitHub CLI 5) |
 
-Target 3 is not met today; it needs a gap for affected functions handed to code outside the module (a phase 2
-candidate). Analysis time and memory stay context, as SPEC.md says.
+Target 3 was not met by the evaluated version. The gap described in the next section meets it on these breakages, at
+the price of a gap in about half of the caught breakages. Analysis time and memory stay context, as SPEC.md says.
+
+## After the evaluation: a gap for functions called from outside the module
+
+Issue #30 added a gap (`outside_caller`) for a function on the way to the change that code outside the module calls,
+or whose value is used while no call of it is found. The plans select the same tests as before; only the gaps, the
+result line and the exit code (3) differ. The results files and the tables above were not regenerated: they describe
+the version that was evaluated.
+
+The stored breakages were applied again by hand (the `diff` field of the results files, on the pinned commits) and
+planned once with the new version: all 30 of chi, and the caught ones of GitHub CLI (10) and restic (9). The uncaught
+breakages of GitHub CLI and restic were not planned again.
+
+| Repository | Plans made again | Plans with the new gap | Of those, plans that missed a test | Same number of targeted tests as scored |
+|---|---|---|---|---|
+| chi | 30 (16 caught, 14 uncaught) | 13 (8 caught, 5 uncaught) | 1 (breakage 5) | 30 of 30 |
+| GitHub CLI | 10 caught | 1 | 1 (breakage 7) | 10 of 10 |
+| restic | 9 caught | 8 | 0 (two hold only the flaky `TestDownloadTimeout`) | 9 of 9 |
+
+- **Both misses are now announced.** chi breakage 5 names `(*Mux).routeHTTP`, called by `net/http`; GitHub CLI
+  breakage 7 names `_CodespaceHost_RebuildContainerAsync_Handler`, called by `google.golang.org/grpc`. The 4 missed
+  tests are no longer unexplained.
+- **The gap is raised far more often than a test is missed.** Of the 35 caught breakages planned again, 17 show it
+  and 2 of those missed a test. On chi almost every change reaches `routeHTTP`; on restic most reach the FUSE
+  directory methods (`Lookup`, `ReadDirAll`), which the `fuse` library calls, or a `Write` method that standard
+  library code calls through `io.Writer`. One restic plan lists 13 such gaps.
+- **What that means for a reader.** The gap is true (such a call exists and is not followed), but it does not say a
+  test is missing. On chi and restic a plan with "no gaps" becomes the exception, so the exit code separates plans
+  less well than before. Whether this should stay a gap or become a note that leaves the exit code alone is open.
+- Not measured: how often the gap is raised on the 41 uncaught breakages of restic and GitHub CLI, and whether a
+  second run gives the same gaps (the gaps are sorted and built from the same walk as the paths, and the tests of the
+  tool pass, but no repeat run was made on these repositories).
 
 ## Reproduce
 
