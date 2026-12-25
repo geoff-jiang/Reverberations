@@ -180,9 +180,10 @@ type mapper struct {
 	embeds     map[string]string // absolute path of an embedded file -> importing package
 	embedsDone bool
 	fullSuite  *plan.Recommendation
-	marks      []trace.Mark // packages whose tests the broader tier must consider
-	scrub      []string     // temporary directories whose names must not reach the output
-	goEnv      []string     // environment every go command of the head version gets, see goEnv
+	marks      []trace.Mark      // packages whose tests the broader tier must consider
+	scrub      []string          // temporary directories whose names must not reach the output
+	goEnv      []string          // environment every go command of the head version gets, see goEnv
+	pkgNames   map[string]string // import path -> package name, see packageNames
 
 	// Removals are collected per file and settled once every changed file has
 	// been read: a declaration that moved to another file of its package is not removed.
