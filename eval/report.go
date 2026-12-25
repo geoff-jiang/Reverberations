@@ -4,24 +4,26 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 )
 
 // Results is the machine-readable output: it holds everything the Markdown shows.
 type Results struct {
-	Repo        string       `json:"repo"`
-	Module      string       `json:"module"`
-	Commit      string       `json:"commit"`
-	Seed        uint64       `json:"seed"`
-	N           int          `json:"n"`
-	Env         Environment  `json:"environment"`
-	Baseline    *Baseline    `json:"baseline"`
-	Sampling    SamplingInfo `json:"sampling"`
-	Determinism *Determinism `json:"determinism,omitempty"`
-	Totals      Totals       `json:"totals"`
-	Cost        Cost         `json:"analysis_cost"`
-	Breakages   []Record     `json:"breakages"`
+	Repo        string          `json:"repo"`
+	Module      string          `json:"module"`
+	Commit      string          `json:"commit"`
+	Seed        uint64          `json:"seed"`
+	N           int             `json:"n"`
+	Env         Environment     `json:"environment"`
+	Baseline    *Baseline       `json:"baseline"`
+	Sampling    SamplingInfo    `json:"sampling"`
+	Determinism *Determinism    `json:"determinism,omitempty"`
+	Totals      Totals          `json:"totals"`
+	Cost        Cost            `json:"analysis_cost"`
+	RippleCost  map[string]Cost `json:"ripple_cost"`
+	Breakages   []Record        `json:"breakages"`
 }
 
 type SamplingInfo struct {
@@ -37,20 +39,42 @@ type Cost struct {
 }
 
 func (e *evaluator) results(meta Meta, base *Baseline, smp *Sampling, recs []Record, det *Determinism) *Results {
-	r := &Results{Repo: meta.Repo, Module: e.module, Commit: meta.Commit, Seed: meta.Seed, N: meta.N, Env: e.info,
-		Baseline: base, Sampling: SamplingInfo{smp.Shares, smp.Categories}, Determinism: det, Breakages: recs}
+	env := e.info
+	// The work directory is a local path (often under a home directory): the
+	// published results name it <work>.
+	env.CLIEnv = nil
+	for _, v := range e.info.CLIEnv {
+		env.CLIEnv = append(env.CLIEnv, strings.ReplaceAll(v, filepath.Dir(e.work), "<work>"))
+	}
+	r := &Results{Repo: meta.Repo, Module: e.module, Commit: meta.Commit, Seed: meta.Seed, N: meta.N, Env: env,
+		Baseline: base, Sampling: SamplingInfo{smp.Shares, smp.Categories}, Determinism: det, Breakages: recs, RippleCost: map[string]Cost{}}
 	var scores []BreakageScore
-	var wall, user, sys, rss []float64
+	runs := map[string][]CLIRun{}
 	for _, rec := range recs {
 		scores = append(scores, rec.Score)
-		wall = append(wall, float64(rec.Analysis.WallMS)/1000)
-		user = append(user, float64(rec.Analysis.UserMS)/1000)
-		sys = append(sys, float64(rec.Analysis.SysMS)/1000)
-		rss = append(rss, float64(rec.Analysis.MaxRSSMB))
+		runs["cli"] = append(runs["cli"], rec.Analysis)
+		for name, rr := range rec.Ripple {
+			runs[name] = append(runs[name], rr.CLIRun)
+		}
 	}
 	r.Totals = Aggregate(scores)
-	r.Cost = Cost{WallMedianS: median(wall), WallMaxS: maxOf(wall), UserMedianS: median(user), SysMedianS: median(sys), RSSMedianMB: median(rss), RSSMaxMB: maxOf(rss)}
+	r.Cost = costOf(runs["cli"])
+	for _, m := range rippleModes {
+		r.RippleCost[m.Approach] = costOf(runs[m.Approach])
+	}
 	return r
+}
+
+// costOf summarises the time and memory of a series of runs.
+func costOf(runs []CLIRun) Cost {
+	var wall, user, sys, rss []float64
+	for _, a := range runs {
+		wall = append(wall, float64(a.WallMS)/1000)
+		user = append(user, float64(a.UserMS)/1000)
+		sys = append(sys, float64(a.SysMS)/1000)
+		rss = append(rss, float64(a.MaxRSSMB))
+	}
+	return Cost{WallMedianS: median(wall), WallMaxS: maxOf(wall), UserMedianS: median(user), SysMedianS: median(sys), RSSMedianMB: median(rss), RSSMaxMB: maxOf(rss)}
 }
 
 func maxOf(x []float64) float64 {
@@ -85,33 +109,42 @@ func markdown(r *Results, causes map[string]string) string {
 	w("- Repository: `%s`, root module `%s`, commit `%s`\n", r.Repo, r.Module, r.Commit)
 	w("- Tool: Reverberations commit `%s`%s; built with %s\n", r.Env.ToolCommit, map[bool]string{true: " (+ uncommitted changes)", false: ""}[r.Env.ToolDirty], r.Env.ToolGo)
 	w("- Tests run in Docker image `%s` (%s), %s\n", r.Env.DockerImage, r.Env.DockerGo, r.Env.DockerLimits)
-	w("- The CLI ran on the host with `%s`\n", strings.Join(r.Env.CLIEnv, " "))
+	w("- The CLI and ripple ran on the host with `%s`\n", strings.Join(r.Env.CLIEnv, " "))
+	w("- ripple: commit `%s`; %s\n", r.Env.RippleCommit, r.Env.RippleFlags)
 	w("- Tests run with `go test -json -count=1 -vet=off` (vet is off so that a breakage cannot fail a package through a vet check instead of a test)\n")
 	w("- Baseline: the unchanged suite ran %d times; %d tests passed every time and form the suite (%d excluded)\n", r.Baseline.Runs, len(r.Baseline.Universe), len(r.Baseline.Excluded))
 	if d := r.Determinism; d != nil {
-		w("- Determinism: sampling a second time chose the same breakages: **%v**; %d of %d plans were byte-identical to the first run\n", d.SamplingIdentical, d.PlansIdentical, d.PlansChecked)
+		samp := "sampling a second time was not repeated"
+		if d.SamplingChecked {
+			samp = fmt.Sprintf("sampling a second time chose the same breakages: **%v**", d.SamplingIdentical)
+		}
+		w("- Determinism: %s; %d of %d planned a second time gave the same plan (%d plans in the run; the plan's own `analysis_ms` is left out of the comparison)\n", samp, d.PlansIdentical, d.PlansChecked, d.PlansTotal)
 	} else {
 		w("- Determinism: not checked in this run (`-verify`)\n")
 	}
 	w("\n## Result\n\n")
-	w("%d breakages: %d scored (some test failed), %d uncaught by any test (counted, left out of the miss rate), %d analysis failures (exit 1 or 2; reported apart, not counted as hits or misses), %d inconclusive (suite timed out).\n\n", t.Breakages, t.Scored, t.Uncaught, t.AnalysisFailed, t.Inconclusive)
+	w("%d breakages: %d scored (some test failed), %d uncaught by any test (counted, left out of the miss rate), %d failed CLI analyses (exit 1 or 2; reported apart, not counted as hits or misses), %d inconclusive (suite timed out).\n\n", t.Breakages, t.Scored, t.Uncaught, t.AnalysisFailed, t.Inconclusive)
 	if t.AnalysisFailed > 0 {
-		w("The failed analyses left %d failing tests unselected; they are **not** in the miss figures below.\n\n", t.AnalysisFailedFailing)
+		w("The failed CLI analyses left %d failing tests unselected; they are **not** in the miss figures of the CLI's approaches below.\n\n", t.AnalysisFailedFailing)
 	}
 	if t.NotObserved > 0 {
 		w("%d tests (summed over breakages) could not be observed even when rerun alone; they are neither passes nor failures.\n\n", t.NotObserved)
 	}
-	w("| Approach | Missed failures | Share of all failing tests | Breakages with any miss | Suite selected (median) | Suite selected (mean) | Unexplained misses |\n|---|---|---|---|---|---|---|\n")
+	w("| Approach | Missed failures | Share of all failing tests | Breakages with any miss | Suite selected (median) | Suite selected (mean) | Unexplained misses | Analysis failed |\n|---|---|---|---|---|---|---|---|\n")
 	for _, a := range t.Approaches {
-		un := "n/a (no plan)"
+		un := "n/a"
 		if a.HasPlan {
 			un = fmt.Sprint(a.Unexplained)
 		}
-		w("| %s | %d of %d | %s | %d of %d | %s | %s | %s |\n", a.Name, a.Missed, a.Failing, pct(a.MissShare), a.BreakagesWithMiss, t.Scored, pct(a.SelectedMedian), pct(a.SelectedMean), un)
+		w("| %s | %d of %d | %s | %d of %d | %s | %s | %s | %d |\n", a.Name, a.Missed, a.Failing, pct(a.MissShare), a.BreakagesWithMiss, a.Scored, pct(a.SelectedMedian), pct(a.SelectedMean), un, a.AnalysisFailed)
 	}
-	w("\nMissed failures and breakages with a miss are counted over the %d scored breakages. Suite selected is over the %d breakages with a plan that ran (scored and uncaught), as a share of the %d tests in the suite. An unexplained miss is a miss in a plan with no gap (exit 0).\n\n", t.Scored, t.Scored+t.Uncaught, len(r.Baseline.Universe))
+	w("\nMissed failures and breakages with a miss are counted over the breakages where a test failed and the approach has a selection (the second number of the \"any miss\" column). Suite selected is over the breakages with a selection (a test failed or not), as a share of the %d tests in the suite. An unexplained miss is a miss in a plan with no gap (exit 0); ripple and changed-packages have no gaps to compare with. An approach whose analysis failed is not counted as a hit or a miss.\n\n", len(r.Baseline.Universe))
 	c := r.Cost
-	w("Analysis cost over all %d CLI runs: wall median %.1f s, max %.1f s; user median %.1f s, system median %.1f s; peak memory median %.0f MB, max %.0f MB.\n\n", len(r.Breakages), c.WallMedianS, c.WallMaxS, c.UserMedianS, c.SysMedianS, c.RSSMedianMB, c.RSSMaxMB)
+	w("Analysis cost of the CLI over all %d runs: wall median %.1f s, max %.1f s; user median %.1f s, system median %.1f s; peak memory median %.0f MB, max %.0f MB.\n\n", len(r.Breakages), c.WallMedianS, c.WallMaxS, c.UserMedianS, c.SysMedianS, c.RSSMedianMB, c.RSSMaxMB)
+	for _, m := range rippleModes {
+		c := r.RippleCost[m.Approach]
+		w("Cost of %s: wall median %.1f s, max %.1f s; user median %.1f s, system median %.1f s; peak memory median %.0f MB, max %.0f MB.\n\n", m.Approach, c.WallMedianS, c.WallMaxS, c.UserMedianS, c.SysMedianS, c.RSSMedianMB, c.RSSMaxMB)
+	}
 
 	w("## Missed failures and their causes\n\n")
 	n := 0
@@ -141,15 +174,21 @@ func markdown(r *Results, causes map[string]string) string {
 	}
 	w("\n")
 	for _, rec := range r.Breakages {
-		if rec.Score.Status != "analysis_failed" {
-			continue
+		if rec.Score.Status == "analysis_failed" {
+			w("- CLI analysis failed on breakage %d (exit %d): %s\n", rec.ID, rec.Analysis.Exit, rec.Analysis.Stderr)
 		}
-		w("- Analysis failed on breakage %d (exit %d): %s\n", rec.ID, rec.Analysis.Exit, rec.Analysis.Stderr)
+		for _, m := range rippleModes {
+			if rr := rec.Ripple[m.Approach]; rr != nil && rr.Failure != "" {
+				w("- %s failed on breakage %d: %s %s\n", m.Approach, rec.ID, rr.Failure, rr.Stderr)
+			}
+		}
 	}
 
-	w("\n## By category\n\n| Category | Breakages | Scored | Uncaught | Analysis failed | Inconclusive | Failing tests | Missed, targeted | Missed, targeted+broader |\n|---|---|---|---|---|---|---|---|---|\n")
+	w("\n## By category\n\nBreakages where a test failed are scored; the miss columns count missed failing tests over those (a failed analysis of that approach is left out of its column).\n\n")
+	w("| Category | Breakages | Scored | Uncaught | CLI analysis failed | Inconclusive | Failing tests | Missed, targeted | Missed, targeted+broader | Missed, changed pkgs | Missed, ripple-cha | Missed, ripple-rta |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, cat := range Categories {
-		var n, sc, un, af, inc, fail, mt, mb int
+		var n, sc, un, af, inc, fail int
+		miss := map[string]int{}
 		for _, rec := range r.Breakages {
 			if rec.Category != cat {
 				continue
@@ -159,8 +198,6 @@ func markdown(r *Results, causes map[string]string) string {
 			case "scored":
 				sc++
 				fail += rec.Score.Failing
-				mt += len(rec.Score.Approaches[Targeted].Missed)
-				mb += len(rec.Score.Approaches[WithBroader].Missed)
 			case "uncaught":
 				un++
 			case "analysis_failed":
@@ -168,8 +205,13 @@ func markdown(r *Results, causes map[string]string) string {
 			case "inconclusive":
 				inc++
 			}
+			if rec.Score.Status == "scored" || rec.Score.Status == "analysis_failed" {
+				for name, a := range rec.Score.Approaches {
+					miss[name] += len(a.Missed)
+				}
+			}
 		}
-		w("| %s | %d | %d | %d | %d | %d | %d | %d | %d |\n", cat, n, sc, un, af, inc, fail, mt, mb)
+		w("| %s | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d | %d |\n", cat, n, sc, un, af, inc, fail, miss[Targeted], miss[WithBroader], miss[ChangedOnly], miss[RippleCHA], miss[RippleRTA])
 	}
 
 	w("\n## Sampling\n\nStratified by category with the seed; operators take turns inside a category. A candidate counts only when every package and test binary still builds (checked in Docker).\n\n")
@@ -188,15 +230,19 @@ func markdown(r *Results, causes map[string]string) string {
 		w("\nEvery category reached its share.\n")
 	}
 
-	w("\n## Breakages\n\n| # | Category | Operator | Where | Suite failing | Not observed | Exit | Gaps | Targeted | Targeted+broader | Changed pkgs |\n|---|---|---|---|---|---|---|---|---|---|---|\n")
+	w("\n## Breakages\n\n| # | Category | Operator | Where | Suite failing | Not observed | Exit | Gaps | Targeted | Targeted+broader | Changed pkgs | ripple-cha | ripple-rta |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, rec := range r.Breakages {
 		cell := func(a string) string {
-			if rec.Score.Approaches == nil {
+			x, ok := rec.Score.Approaches[a]
+			if !ok {
+				if contains(rec.Score.Failed, a) {
+					return "analysis failed"
+				}
 				return "-"
 			}
-			return fmt.Sprintf("%d missed, %s", len(rec.Score.Approaches[a].Missed), pct(rec.Score.Approaches[a].Share))
+			return fmt.Sprintf("%d missed, %s", len(x.Missed), pct(x.Share))
 		}
-		w("| %d | %s | %s | %s:%d | %d (%s) | %d | %d | %d | %s | %s | %s |\n", rec.ID, rec.Category, rec.Operator, rec.File, rec.Line, len(rec.Failing), rec.Score.Status, len(rec.NotObserved), rec.Analysis.Exit, rec.Score.Gaps, cell(Targeted), cell(WithBroader), cell(ChangedOnly))
+		w("| %d | %s | %s | %s:%d | %d (%s) | %d | %d | %d | %s | %s | %s | %s | %s |\n", rec.ID, rec.Category, rec.Operator, rec.File, rec.Line, len(rec.Failing), rec.Score.Status, len(rec.NotObserved), rec.Analysis.Exit, rec.Score.Gaps, cell(Targeted), cell(WithBroader), cell(ChangedOnly), cell(RippleCHA), cell(RippleRTA))
 	}
 	w("\nEach cell: failing tests the approach did not select, then the share of the suite it selected.\n")
 

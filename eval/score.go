@@ -243,9 +243,14 @@ type Plan struct {
 	Targeted    []Test   // tests of the targeted tier
 	BroaderDirs []string // package directories of the broader tier
 	Gaps        int
+	// Ripple holds, per ripple mode, the tests of the suite its commands run (see
+	// RippleSelect); Failed names the modes whose analysis failed. A mode in neither
+	// was not run.
+	Ripple map[string]map[Test]bool
+	Failed map[string]bool
 }
 
-// Approach names. Ripple (#13) is added here: one more name and one more case in Select.
+// Approach names. The ripple modes are in ripple.go.
 const (
 	Targeted      = "targeted"
 	WithBroader   = "targeted+broader"
@@ -257,7 +262,10 @@ const (
 )
 
 // ApproachNames is the order in which approaches are reported.
-var ApproachNames = []string{Targeted, WithBroader, ChangedOnly}
+var ApproachNames = []string{Targeted, WithBroader, ChangedOnly, RippleCHA, RippleRTA}
+
+// usesCLI says whether an approach is made from the plan of the CLI (exit 1 or 2: no plan).
+func usesCLI(name string) bool { return name == Targeted || name == WithBroader }
 
 // Select returns, per approach, the tests of the universe it selects.
 // changedDirs are the directories of the files the breakage edited.
@@ -267,6 +275,14 @@ func Select(p Plan, universe []Test, changedDirs []string) map[string]map[Test]b
 		inUniverse[t] = true
 	}
 	sel := map[string]map[Test]bool{Targeted: {}, WithBroader: {}, ChangedOnly: {}}
+	for name, r := range p.Ripple {
+		sel[name] = map[Test]bool{}
+		for t := range r {
+			if inUniverse[t] {
+				sel[name][t] = true
+			}
+		}
+	}
 	for _, t := range p.Targeted {
 		if inUniverse[t] {
 			sel[Targeted][t] = true
@@ -294,26 +310,29 @@ type ApproachScore struct {
 // BreakageScore is the verdict on one breakage.
 type BreakageScore struct {
 	// Status: scored (some test failed), uncaught (none did: counted, left out of the
-	// miss rate), analysis_failed (exit 1 or 2: no plan, reported separately, never a
-	// miss-free result) or inconclusive (the suite did not finish).
+	// miss rate), analysis_failed (the CLI exited 1 or 2: no plan, reported separately,
+	// never a miss-free result) or inconclusive (the suite did not finish).
 	Status      string                   `json:"status"`
 	Failing     int                      `json:"failing"`
 	Unobserved  int                      `json:"not_observed"`
 	Gaps        int                      `json:"gaps"`
+	Failed      []string                 `json:"failed_analyses,omitempty"` // approaches that have no selection: their analysis failed
 	Approaches  map[string]ApproachScore `json:"approaches,omitempty"`
 	missedTests map[string][]Test
 }
 
 // ScoreBreakage scores one breakage. inconclusive means the suite run itself timed out.
+// An approach whose analysis failed (the CLI's two, or a ripple mode) is left out
+// of Approaches and named in Failed; the others are still scored.
 func ScoreBreakage(p Plan, universe, failing, unobserved []Test, changedDirs []string, inconclusive bool) BreakageScore {
 	s := BreakageScore{Failing: len(failing), Unobserved: len(unobserved), Gaps: p.Gaps}
+	cliFailed := p.Exit != 0 && p.Exit != 3
 	switch {
-	case p.Exit != 0 && p.Exit != 3:
-		s.Status = statusFailed
-		return s
 	case inconclusive:
 		s.Status = statusUnsure
 		return s
+	case cliFailed:
+		s.Status = statusFailed
 	case len(failing) == 0:
 		s.Status = statusNoCatch
 	default:
@@ -321,7 +340,15 @@ func ScoreBreakage(p Plan, universe, failing, unobserved []Test, changedDirs []s
 	}
 	s.Approaches = map[string]ApproachScore{}
 	s.missedTests = map[string][]Test{}
+	for _, name := range ApproachNames {
+		if (cliFailed && usesCLI(name)) || p.Failed[name] {
+			s.Failed = append(s.Failed, name)
+		}
+	}
 	for name, sel := range Select(p, universe, changedDirs) {
+		if contains(s.Failed, name) {
+			continue
+		}
 		a := ApproachScore{Selected: len(sel), Missed: []string{}}
 		if len(universe) > 0 {
 			a.Share = float64(len(sel)) / float64(len(universe))
@@ -341,12 +368,16 @@ func ScoreBreakage(p Plan, universe, failing, unobserved []Test, changedDirs []s
 type ApproachTotals struct {
 	Name              string  `json:"name"`
 	Missed            int     `json:"missed_failures"`
-	Failing           int     `json:"failing_tests"`
+	Failing           int     `json:"failing_tests"` // failing tests of the breakages scored for this approach
 	MissShare         float64 `json:"missed_share"`
 	BreakagesWithMiss int     `json:"breakages_with_miss"`
+	Scored            int     `json:"scored_breakages"` // breakages with a failing test and a selection from this approach
+	Selections        int     `json:"with_selection"`   // breakages with a selection (scored or uncaught): the base of the shares
+	AnalysisFailed    int     `json:"analysis_failed"`  // breakages where this approach's analysis failed
+	FailedFailing     int     `json:"analysis_failed_failing_tests"`
 	SelectedMedian    float64 `json:"selected_share_median"`
 	SelectedMean      float64 `json:"selected_share_mean"`
-	HasPlan           bool    `json:"has_plan"`           // false for changed-packages: no plan, so no "unexplained"
+	HasPlan           bool    `json:"has_plan"`           // the CLI: its plan reports gaps. Others have none, so no "unexplained"
 	Unexplained       int     `json:"unexplained_misses"` // misses in plans that reported no gap
 }
 
@@ -355,22 +386,23 @@ type Totals struct {
 	Breakages             int              `json:"breakages"`
 	Scored                int              `json:"scored"`
 	Uncaught              int              `json:"uncaught"`
-	AnalysisFailed        int              `json:"analysis_failed"`
+	AnalysisFailed        int              `json:"analysis_failed"`               // the CLI's
 	AnalysisFailedFailing int              `json:"analysis_failed_failing_tests"` // failing tests of those breakages, unscored
 	Inconclusive          int              `json:"inconclusive"`
 	NotObserved           int              `json:"not_observed_tests"`
 	Approaches            []ApproachTotals `json:"approaches"`
 }
 
-// Aggregate computes the metrics. The miss rate uses scored breakages only;
-// the share of the suite selected uses scored and uncaught ones (a plan exists
-// for both); analysis failures and inconclusive runs are counted apart.
+// Aggregate computes the metrics, per approach. The miss rate of an approach uses
+// the breakages where a test failed and the approach has a selection; the share of
+// the suite selected uses those and the uncaught ones (a selection exists for both);
+// failed analyses and inconclusive runs are counted apart, never as hits.
 func Aggregate(scores []BreakageScore) Totals {
 	t := Totals{Breakages: len(scores)}
 	acc := map[string]*ApproachTotals{}
 	shares := map[string][]float64{}
 	for _, name := range ApproachNames {
-		acc[name] = &ApproachTotals{Name: name, HasPlan: name != ChangedOnly}
+		acc[name] = &ApproachTotals{Name: name, HasPlan: usesCLI(name)}
 	}
 	for _, s := range scores {
 		t.NotObserved += s.Unobserved
@@ -378,7 +410,6 @@ func Aggregate(scores []BreakageScore) Totals {
 		case statusFailed:
 			t.AnalysisFailed++
 			t.AnalysisFailedFailing += s.Failing
-			continue
 		case statusUnsure:
 			t.Inconclusive++
 			continue
@@ -387,12 +418,23 @@ func Aggregate(scores []BreakageScore) Totals {
 		case statusScored:
 			t.Scored++
 		}
-		for name, a := range s.Approaches {
+		for _, name := range ApproachNames {
 			at := acc[name]
-			shares[name] = append(shares[name], a.Share)
-			if s.Status != statusScored {
+			if contains(s.Failed, name) {
+				at.AnalysisFailed++
+				at.FailedFailing += s.Failing
 				continue
 			}
+			a, ok := s.Approaches[name]
+			if !ok {
+				continue
+			}
+			at.Selections++
+			shares[name] = append(shares[name], a.Share)
+			if s.Failing == 0 {
+				continue
+			}
+			at.Scored++
 			at.Failing += s.Failing
 			at.Missed += len(a.Missed)
 			if len(a.Missed) > 0 {
@@ -405,6 +447,9 @@ func Aggregate(scores []BreakageScore) Totals {
 	}
 	for _, name := range ApproachNames {
 		at := acc[name]
+		if at.Selections == 0 && at.AnalysisFailed == 0 {
+			continue // not run
+		}
 		if at.Failing > 0 {
 			at.MissShare = float64(at.Missed) / float64(at.Failing)
 		}

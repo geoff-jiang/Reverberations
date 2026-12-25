@@ -18,11 +18,14 @@ import (
 // host: it compiles the analyzed module to read its types but never runs it.
 const (
 	// golang:1.26-bookworm, pinned by digest.
-	image      = "golang@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0"
-	dockerCPUs = "4"
-	dockerMem  = "6g"
-	suiteLimit = 15 * time.Minute // docker time limit for one full suite run
-	cliLimit   = 45 * time.Minute
+	defaultImage = "golang@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0"
+	dockerCPUs   = "4"
+	dockerMem    = "6g"
+	suiteLimit   = 40 * time.Minute // docker time limit for one full suite run
+	cliLimit     = 90 * time.Minute // limit for one analysis, the CLI's or ripple's
+	// A run that hits one of these limits is an infrastructure failure (the machine is shared and
+	// was heavily loaded): it is run again, up to this many times in all, and never counted as a hit or a miss.
+	attempts = 3
 )
 
 type evaluator struct {
@@ -37,6 +40,11 @@ type evaluator struct {
 	commit string // full hash of the pinned commit
 	info   Environment
 	cliEnv []string
+	ripple string    // the built ripple
+	cur    int       // the breakage being measured
+	nested *[]string // directories of the nested modules, once known
+	anDir  string    // the analyses of this version of the CLI, see analysisDir
+	image  string    // Docker image of this repository's tests
 	uid    string
 	seq    atomic.Int64
 }
@@ -85,7 +93,7 @@ func (e *evaluator) docker(timeout time.Duration, network bool, argv ...string) 
 	} else {
 		args = append(args, "--network", "none", "-e", "GOPROXY=off")
 	}
-	args = append(args, image)
+	args = append(args, e.image)
 	args = append(args, argv...)
 	ctx, cancel := context.WithTimeout(e.ctx, timeout)
 	defer cancel()
@@ -129,7 +137,7 @@ func (e *evaluator) goTest(timeout time.Duration, flags ...string) (dockerResult
 // and starts (-run '^$' runs no test, but TestMain and init still run). The
 // reason is "" when it does.
 func (e *evaluator) compiles() (string, error) {
-	r, err := e.goTest(10*time.Minute, "-timeout=5m", "-run", "^$")
+	r, err := e.goTest(30*time.Minute, "-timeout=5m", "-run", "^$")
 	switch {
 	case err != nil:
 		return "", err
@@ -183,7 +191,28 @@ type CLIRun struct {
 	Stdout   []byte `json:"-"`
 }
 
+// lockAnalysis serializes the analyses (the CLI's and ripple's) of every evaluator
+// that shares this work root: each needs several GB, and a second one running
+// beside it would also disturb the time it is measured by. Waiting for the lock is
+// not part of the time. The lock is released when the returned function is called.
+func (e *evaluator) lockAnalysis() (func(), error) {
+	f, err := os.OpenFile(filepath.Join(filepath.Dir(e.work), ".analysis.lock"), os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return func() { f.Close() }, nil // closing the file releases the lock
+}
+
 func (e *evaluator) runCLI() (CLIRun, error) {
+	unlock, err := e.lockAnalysis()
+	if err != nil {
+		return CLIRun{}, err
+	}
+	defer unlock()
 	ctx, cancel := context.WithTimeout(e.ctx, cliLimit)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, e.rv, "plan", "--json")
@@ -192,7 +221,7 @@ func (e *evaluator) runCLI() (CLIRun, error) {
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	start := time.Now()
-	err := cmd.Run()
+	err = cmd.Run()
 	r := CLIRun{WallMS: time.Since(start).Milliseconds(), Stdout: out.Bytes(), Stderr: tail(errb.String(), 1000)}
 	if e.ctx.Err() != nil {
 		return r, e.ctx.Err()
