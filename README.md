@@ -184,7 +184,7 @@ must call `testrepo.Main(m)` from `TestMain`.
 ## Evaluation
 
 The evaluation (SPEC.md, "Evaluation") has three parts: the evaluator in `eval/`, the per-repository results in
-`eval/results/`, and the report that reads them, [eval/results/REPORT.md](eval/results/REPORT.md).
+`eval/results/`, and the report that reads them (not written yet: see [eval/HANDOFF-13.md](eval/HANDOFF-13.md) for the state of the work).
 
 ```
 go run ./eval -repo chi    -seed 1 -n 30
