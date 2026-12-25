@@ -1,0 +1,3021 @@
+{
+  "repo": "chi",
+  "module": "github.com/go-chi/chi/v5",
+  "commit": "7a71d40988a63728d8a700c0667325ed29fd3933",
+  "seed": 1,
+  "n": 30,
+  "environment": {
+    "tool_commit": "03e2147a377d444cbbc07b1bbba51373a8bff568",
+    "tool_source_trees": "74176e54284f06262eacac7578397407849fe6e2 587f67d170a4954948c569aa297796bb2f62a2fd 1929701638d75621fee461d792899fe0aeb53cc0",
+    "tool_dirty": false,
+    "go_version_host": "go version go1.27.3 linux/amd64",
+    "docker_image": "golang@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0",
+    "docker_image_id": "sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0",
+    "go_version_docker": "go version go1.26.12 linux/amd64",
+    "docker_limits": "--network none, user 1000:1000, --cpus 4, --memory 6g, read-only root, source mounted read-only",
+    "cli_env": [
+      "GOMAXPROCS=8"
+    ]
+  },
+  "baseline": {
+    "runs": 5,
+    "universe": [
+      {
+        "dir": ".",
+        "name": "TestContext_Clone"
+      },
+      {
+        "dir": ".",
+        "name": "TestCustomHTTPMethod"
+      },
+      {
+        "dir": ".",
+        "name": "TestEscapedURLParams"
+      },
+      {
+        "dir": ".",
+        "name": "TestMethodNotAllowed"
+      },
+      {
+        "dir": ".",
+        "name": "TestMiddlewarePanicOnLateUse"
+      },
+      {
+        "dir": ".",
+        "name": "TestMountingExistingPath"
+      },
+      {
+        "dir": ".",
+        "name": "TestMountingSelf"
+      },
+      {
+        "dir": ".",
+        "name": "TestMountingSimilarPattern"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxBasic"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxBig"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxComplicatedNotFound"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxContextIsThreadSafe"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxEmptyParams"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxEmptyRoutes"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxFind"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxHandlePatternValidation"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxMatch"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxMatch_DoesNotHaveBasePath"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxMatch_HasBasePath"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxMiddlewareStack"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxMissingParams"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxMounts"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxNestedMethodNotAllowed"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxNestedNotFound"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxPlain"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxRegexp"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxRegexp2"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxRegexp3"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxRegexpSuffixSlash"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxRouteGroups"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxSubrouterWildcardParam"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxSubroutes"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxSubroutesBasic"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxTrailingSlash"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxWildcardRoute"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxWildcardRouteCheckTwo"
+      },
+      {
+        "dir": ".",
+        "name": "TestMuxWith"
+      },
+      {
+        "dir": ".",
+        "name": "TestNestedGroups"
+      },
+      {
+        "dir": ".",
+        "name": "TestPathValue"
+      },
+      {
+        "dir": ".",
+        "name": "TestPattern"
+      },
+      {
+        "dir": ".",
+        "name": "TestQueryHTTPMethod"
+      },
+      {
+        "dir": ".",
+        "name": "TestReplaceWildcardsConsecutive"
+      },
+      {
+        "dir": ".",
+        "name": "TestRoutePattern"
+      },
+      {
+        "dir": ".",
+        "name": "TestRouterFromMuxWith"
+      },
+      {
+        "dir": ".",
+        "name": "TestRoutesHidesMountStub"
+      },
+      {
+        "dir": ".",
+        "name": "TestServeHTTPExistingContext"
+      },
+      {
+        "dir": ".",
+        "name": "TestServerBaseContext"
+      },
+      {
+        "dir": ".",
+        "name": "TestSingleHandler"
+      },
+      {
+        "dir": ".",
+        "name": "TestTree"
+      },
+      {
+        "dir": ".",
+        "name": "TestTreeFindPattern"
+      },
+      {
+        "dir": ".",
+        "name": "TestTreeMoar"
+      },
+      {
+        "dir": ".",
+        "name": "TestTreeRegexMatchWholeParam"
+      },
+      {
+        "dir": ".",
+        "name": "TestTreeRegexp"
+      },
+      {
+        "dir": ".",
+        "name": "TestTreeRegexpRecursive"
+      },
+      {
+        "dir": ".",
+        "name": "TestWalkInlineMiddlewaresAcrossSubrouter"
+      },
+      {
+        "dir": ".",
+        "name": "TestWalkMiddlewaresAcrossGroupAndRoute"
+      },
+      {
+        "dir": ".",
+        "name": "TestWalkRouteWithHandlerAndSubrouter"
+      },
+      {
+        "dir": ".",
+        "name": "TestWalker"
+      },
+      {
+        "dir": "middleware",
+        "name": "Example_clientIP"
+      },
+      {
+        "dir": "middleware",
+        "name": "Example_clientIPFromXFFTrustedProxies"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestAdvisory_GHSA_3fxj_6jh8_hvhx"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestAdvisory_GHSA_9g5q_2w5x_hmxf"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestAdvisory_GHSA_j6qf_3m9c_vwj3"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestAdvisory_GHSA_rjr7_jggh_pgcp"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestBasicAuth"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestBasicWriterDiscardsWritesToOriginalResponseWriter"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestBasicWritesTeesWritesWithoutDiscard"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestCleanPath"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromHeader"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromHeader_MultiValueLastWins"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromHeader_PanicsOnBadPrefix"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromRemoteAddr"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromRemoteAddr_V4MappedIsUnmapped"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromXFFTrustedProxies"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromXFFTrustedProxies_PanicsOnZero"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromXFF_PanicsOnBadPrefix"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromXFF_PanicsOnNoPrefixes"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromXFF_SingleTrustedHop"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPFromXFF_TrustedPrefixes"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIPLastWriteWins"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestClientIP_TrustedPeer"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestCompressor"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestCompressorAcceptEncoding"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestCompressorBlankRegistration"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestCompressorDefaultTextTypes"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestCompressorRegistrationNormalization"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestCompressorWildcards"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestContentCharset"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestContentCharsetMediaParameters"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestContentEncoding"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestContentEncodingMiddleware"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestContentType"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestDeprecation"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestGetClientIPAddr_RoundTrip"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestGetClientIPAddr_Unset"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestGetHead"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestHeartbeat"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestHttpFancyWriterReadFromByteCountWithTee"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestHttpFancyWriterReadFromHonorsDiscard"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestInvalidIP"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestMatchAcceptEncoding"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestMaybeBuildsMiddlewareOnce"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestNew"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestNoCacheConditionalRequests"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestNoCacheConditionalUpdates"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestNoCachePreservesRequestPreconditionHeaders"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestPathRewrite"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestPattern"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRecoverer"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRecovererAbortHandler"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRecovererNoColor"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRedirectSlashes"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRedirectSlashes_PreventBackslashRelativeOpenRedirect"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRequestID"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRequestLogger"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRequestLoggerReadFrom"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRequestSize"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRouteHeaders"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRouteHeadersChangesAfterHandlerBinding"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRouteHeadersDeterministicPrecedence"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRouteHeadersHostAuthority"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRouteHeadersHostWithPort"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestRouteHeadersSubdomainExample"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestSplit"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestStripPrefix"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestStripSlashes"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestStripSlashesInRoute"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestStripSlashesWithNilContext"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestSunset"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestSupressNotFoundMount"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestSupressNotFoundRoutePattern"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestThrottleBacklog"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestThrottleClientTimeout"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestThrottleCustomStatusCode"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestThrottleMaximum"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestThrottleRetryAfter"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestThrottleRetryAfterRounding"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestThrottleTriggerGatewayTimeout"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestURLFormat"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestURLFormatInSubRouter"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestWithValue"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestWrapResponseWriterReadFromStatus"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestWrapResponseWriterStatusWhenFlushed"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestWrapWriterHTTP2"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestXFF_FailClosedOnUnparseable"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestXFF_IPv6ZoneIDBypassesTrustedV6Prefix"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestXFF_MultipleHeadersMerged"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestXFF_V4MappedIPv6BypassesTrustedV4Prefix"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestXForwardForIP"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestXForwardForXRealIPPrecedence"
+      },
+      {
+        "dir": "middleware",
+        "name": "TestXRealIP"
+      },
+      {
+        "dir": "middleware",
+        "name": "Test_cW"
+      },
+      {
+        "dir": "middleware",
+        "name": "Test_contextKey_String"
+      }
+    ],
+    "excluded": null,
+    "tests_seen": 153,
+    "suite_seconds": [
+      97.229960704,
+      31.804280163,
+      32.197261167,
+      31.877360024,
+      32.887063786
+    ]
+  },
+  "sampling": {
+    "shares": {
+      "constant": 8,
+      "deletion": 7,
+      "function": 8,
+      "type": 7
+    },
+    "categories": [
+      {
+        "category": "function",
+        "share": 8,
+        "accepted": 8,
+        "attempts": 9,
+        "rejected": {
+          "does not compile": 1
+        },
+        "candidates": {
+          "change-literal": 355,
+          "change-operator": 376,
+          "drop-assignment": 293,
+          "negate-condition": 334,
+          "panic-body": 190,
+          "zero-return": 117
+        },
+        "accepted_by_operator": {
+          "change-literal": 2,
+          "change-operator": 2,
+          "drop-assignment": 1,
+          "negate-condition": 1,
+          "panic-body": 1,
+          "zero-return": 1
+        }
+      },
+      {
+        "category": "constant",
+        "share": 8,
+        "accepted": 8,
+        "attempts": 8,
+        "rejected": {},
+        "candidates": {
+          "const-literal": 7,
+          "var-literal": 33
+        },
+        "accepted_by_operator": {
+          "const-literal": 4,
+          "var-literal": 4
+        }
+      },
+      {
+        "category": "type",
+        "share": 7,
+        "accepted": 7,
+        "attempts": 11,
+        "rejected": {
+          "does not compile": 4
+        },
+        "candidates": {
+          "field-order": 26,
+          "field-type": 7,
+          "interface-method": 36,
+          "struct-tag": 20,
+          "type-definition": 3
+        },
+        "accepted_by_operator": {
+          "field-order": 3,
+          "struct-tag": 2,
+          "type-definition": 2
+        }
+      },
+      {
+        "category": "deletion",
+        "share": 7,
+        "accepted": 7,
+        "attempts": 9,
+        "rejected": {
+          "does not compile": 2
+        },
+        "candidates": {
+          "delete-case": 28,
+          "delete-element": 216,
+          "delete-function": 187,
+          "delete-statement": 680
+        },
+        "accepted_by_operator": {
+          "delete-case": 3,
+          "delete-element": 2,
+          "delete-statement": 2
+        }
+      }
+    ]
+  },
+  "determinism": {
+    "checked": true,
+    "sampling_identical": true,
+    "plans_checked": 30,
+    "plans_byte_identical": 30,
+    "sampling_statistics_identical": true,
+    "run_id": "8dc563456ea0831b0d80c4c84d2e3b87851c0c48e925501b1ef394d056c24a5e"
+  },
+  "totals": {
+    "breakages": 30,
+    "scored": 15,
+    "uncaught": 15,
+    "analysis_failed": 0,
+    "analysis_failed_failing_tests": 0,
+    "inconclusive": 0,
+    "not_observed_tests": 0,
+    "approaches": [
+      {
+        "name": "targeted",
+        "missed_failures": 1,
+        "failing_tests": 171,
+        "missed_share": 0.005847953216374269,
+        "breakages_with_miss": 1,
+        "selected_share_median": 0.4117647058823529,
+        "selected_share_mean": 0.4555555555555557,
+        "has_plan": true,
+        "unexplained_misses": 1
+      },
+      {
+        "name": "targeted+broader",
+        "missed_failures": 0,
+        "failing_tests": 171,
+        "missed_share": 0,
+        "breakages_with_miss": 0,
+        "selected_share_median": 1,
+        "selected_share_mean": 0.8230936819172114,
+        "has_plan": true,
+        "unexplained_misses": 0
+      },
+      {
+        "name": "changed-packages",
+        "missed_failures": 38,
+        "failing_tests": 171,
+        "missed_share": 0.2222222222222222,
+        "breakages_with_miss": 6,
+        "selected_share_median": 0.3790849673202614,
+        "selected_share_mean": 0.4919389978213507,
+        "has_plan": false,
+        "unexplained_misses": 0
+      }
+    ]
+  },
+  "analysis_cost": {
+    "WallMedianS": 16.259999999999998,
+    "WallMaxS": 23.109,
+    "UserMedianS": 22.628,
+    "SysMedianS": 9.756,
+    "RSSMedianMB": 905,
+    "RSSMaxMB": 925
+  },
+  "breakages": [
+    {
+      "id": 1,
+      "category": "function",
+      "operator": "change-literal",
+      "line": 859,
+      "description": "in nodes.findEdge, 1 becomes 2",
+      "file": "tree.go",
+      "start": 20261,
+      "end": 20262,
+      "new": "2",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..961726e 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -856,7 +856,7 @@ func (ns nodes) findEdge(label byte) *node {\n \tfor i \u003c= j {\n \t\tidx = i + (j-i)/2\n \t\tif label \u003e ns[idx].label {\n-\t\t\ti = idx + 1\n+\t\t\ti = idx + 2\n \t\t} else if label \u003c ns[idx].label {\n \t\t\tj = idx - 1\n \t\t} else {\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 19330,
+        "user_ms": 25312,
+        "sys_ms": 11052,
+        "max_rss_mb": 908
+      },
+      "plan_sha256": "6db74c65480ba6dfe95a81e4e523231492db7b3db1fd8305072d24c154195f3d",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(nodes).findEdge (tree.go:852)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 114,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.471488104,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [
+        ".::TestMountingSimilarPattern",
+        ".::TestMuxBasic",
+        ".::TestMuxBig",
+        ".::TestMuxComplicatedNotFound",
+        ".::TestMuxFind",
+        ".::TestMuxMatch",
+        ".::TestMuxNestedMethodNotAllowed",
+        ".::TestMuxNestedNotFound",
+        ".::TestMuxRegexpSuffixSlash",
+        ".::TestMuxSubrouterWildcardParam",
+        ".::TestMuxSubroutes",
+        ".::TestMuxWith",
+        ".::TestNestedGroups",
+        ".::TestQueryHTTPMethod",
+        ".::TestTree",
+        ".::TestTreeMoar",
+        "middleware::TestCompressor",
+        "middleware::TestCompressorRegistrationNormalization",
+        "middleware::TestGetHead",
+        "middleware::TestStripSlashesInRoute",
+        "middleware::TestSupressNotFoundMount",
+        "middleware::TestURLFormat"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 22,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": [
+              "middleware::TestCompressor",
+              "middleware::TestCompressorRegistrationNormalization",
+              "middleware::TestGetHead",
+              "middleware::TestStripSlashesInRoute",
+              "middleware::TestSupressNotFoundMount",
+              "middleware::TestURLFormat"
+            ]
+          },
+          "targeted": {
+            "selected": 114,
+            "share": 0.7450980392156863,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 2,
+      "category": "function",
+      "operator": "change-operator",
+      "line": 825,
+      "description": "in longestPrefix, \u003c becomes \u003c=",
+      "file": "tree.go",
+      "start": 19403,
+      "end": 19404,
+      "new": "\u003c=",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..6ed8323 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -822,7 +822,7 @@ func patParamKeys(pattern string) []string {\n \n // longestPrefix finds the length of the shared prefix of two strings\n func longestPrefix(k1, k2 string) (i int) {\n-\tfor i = 0; i \u003c min(len(k1), len(k2)); i++ {\n+\tfor i = 0; i \u003c= min(len(k1), len(k2)); i++ {\n \t\tif k1[i] != k2[i] {\n \t\t\tbreak\n \t\t}\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 16552,
+        "user_ms": 22636,
+        "sys_ms": 10121,
+        "max_rss_mb": 912
+      },
+      "plan_sha256": "1eb4a6fc69baf2d72a21c11f35f74f337219392221678384518f36c458a98e6a",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.longestPrefix (tree.go:824)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 114,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 194.403682568,
+        "tests_rerun_alone": 123
+      },
+      "failing_tests": [
+        ".::TestCustomHTTPMethod",
+        ".::TestMethodNotAllowed",
+        ".::TestMountingSimilarPattern",
+        ".::TestMuxBasic",
+        ".::TestMuxBig",
+        ".::TestMuxComplicatedNotFound",
+        ".::TestMuxFind",
+        ".::TestMuxMatch",
+        ".::TestMuxMiddlewareStack",
+        ".::TestMuxMounts",
+        ".::TestMuxNestedMethodNotAllowed",
+        ".::TestMuxNestedNotFound",
+        ".::TestMuxRegexp",
+        ".::TestMuxRegexp3",
+        ".::TestMuxRegexpSuffixSlash",
+        ".::TestMuxRouteGroups",
+        ".::TestMuxSubrouterWildcardParam",
+        ".::TestMuxSubroutes",
+        ".::TestMuxSubroutesBasic",
+        ".::TestMuxTrailingSlash",
+        ".::TestNestedGroups",
+        ".::TestPattern",
+        ".::TestQueryHTTPMethod",
+        ".::TestRoutesHidesMountStub",
+        ".::TestTree",
+        ".::TestTreeFindPattern",
+        ".::TestTreeMoar",
+        ".::TestTreeRegexMatchWholeParam",
+        ".::TestTreeRegexp",
+        ".::TestTreeRegexpRecursive",
+        ".::TestWalkInlineMiddlewaresAcrossSubrouter",
+        ".::TestWalkMiddlewaresAcrossGroupAndRoute",
+        ".::TestWalkRouteWithHandlerAndSubrouter",
+        ".::TestWalker",
+        "middleware::TestCompressor",
+        "middleware::TestGetHead",
+        "middleware::TestRedirectSlashes",
+        "middleware::TestStripPrefix",
+        "middleware::TestStripSlashes",
+        "middleware::TestStripSlashesInRoute",
+        "middleware::TestSupressNotFoundMount",
+        "middleware::TestURLFormat",
+        "middleware::TestURLFormatInSubRouter",
+        "middleware::TestXForwardForIP"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 44,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": [
+              "middleware::TestCompressor",
+              "middleware::TestGetHead",
+              "middleware::TestRedirectSlashes",
+              "middleware::TestStripPrefix",
+              "middleware::TestStripSlashes",
+              "middleware::TestStripSlashesInRoute",
+              "middleware::TestSupressNotFoundMount",
+              "middleware::TestURLFormat",
+              "middleware::TestURLFormatInSubRouter",
+              "middleware::TestXForwardForIP"
+            ]
+          },
+          "targeted": {
+            "selected": 114,
+            "share": 0.7450980392156863,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 3,
+      "category": "function",
+      "operator": "negate-condition",
+      "line": 463,
+      "description": "in node.findRoute, the if condition is negated",
+      "file": "tree.go",
+      "start": 11338,
+      "end": 11370,
+      "new": "!(!xn.rex.MatchString(xsearch[:p]))",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..e1390e7 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -460,7 +460,7 @@ func (n *node) findRoute(rctx *Context, method methodTyp, path string) *node {\n \t\t\t\t}\n \n \t\t\t\tif ntyp == ntRegexp \u0026\u0026 xn.rex != nil {\n-\t\t\t\t\tif !xn.rex.MatchString(xsearch[:p]) {\n+\t\t\t\t\tif !(!xn.rex.MatchString(xsearch[:p])) {\n \t\t\t\t\t\tcontinue\n \t\t\t\t\t}\n \t\t\t\t}\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 14220,
+        "user_ms": 20033,
+        "sys_ms": 8755,
+        "max_rss_mb": 907
+      },
+      "plan_sha256": "88fe9b001bf0ddabc35edf787d925598614767218662b65b2a7678cabaa062c7",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(*node).findRoute (tree.go:410)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 114,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 31.040162222,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [
+        ".::TestMuxMissingParams",
+        ".::TestMuxRegexp2",
+        ".::TestMuxRegexp3",
+        ".::TestMuxRegexpSuffixSlash",
+        ".::TestTreeRegexMatchWholeParam",
+        ".::TestTreeRegexp",
+        ".::TestTreeRegexpRecursive"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 7,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 114,
+            "share": 0.7450980392156863,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "category": "function",
+      "operator": "panic-body",
+      "line": 137,
+      "description": "body of Mux.MethodFunc replaced by a panic",
+      "file": "mux.go",
+      "start": 4469,
+      "end": 4509,
+      "new": "\n\tpanic(\"reverberations: injected\")\n",
+      "diff": "diff --git a/mux.go b/mux.go\nindex 7cfc614..767dbb7 100644\n--- a/mux.go\n+++ b/mux.go\n@@ -135,7 +135,7 @@ func (mx *Mux) Method(method, pattern string, handler http.Handler) {\n // MethodFunc adds the route `pattern` that matches `method` http method to\n // execute the `handlerFn` http.HandlerFunc.\n func (mx *Mux) MethodFunc(method, pattern string, handlerFn http.HandlerFunc) {\n-\tmx.Method(method, pattern, handlerFn)\n+\tpanic(\"reverberations: injected\")\n }\n \n // Connect adds the route `pattern` that matches a CONNECT http method to\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 17171,
+        "user_ms": 23514,
+        "sys_ms": 11191,
+        "max_rss_mb": 897
+      },
+      "plan_sha256": "a4bed4c3762b58f214a16630c4b018ee35a8d29dd0f6384f1419a16c76ebed13",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(*Mux).MethodFunc (mux.go:137)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 3,
+        "targeted_dirs": [
+          "."
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 100.955186917,
+        "tests_rerun_alone": 54
+      },
+      "failing_tests": [
+        ".::TestCustomHTTPMethod",
+        ".::TestMuxBasic",
+        ".::TestQueryHTTPMethod"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 3,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 3,
+            "share": 0.0196078431372549,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "category": "function",
+      "operator": "zero-return",
+      "line": 157,
+      "description": "in Context.RoutePattern, return routePattern becomes return \"\"",
+      "file": "context.go",
+      "start": 4795,
+      "end": 4807,
+      "new": "\"\"",
+      "diff": "diff --git a/context.go b/context.go\nindex c5c9a74..a7aa9a5 100644\n--- a/context.go\n+++ b/context.go\n@@ -154,7 +154,7 @@ func (x *Context) RoutePattern() string {\n \t\troutePattern = strings.TrimSuffix(routePattern, \"//\")\n \t\troutePattern = strings.TrimSuffix(routePattern, \"/\")\n \t}\n-\treturn routePattern\n+\treturn \"\"\n }\n \n // replaceWildcards takes a route pattern and replaces all occurrences of\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 15182,
+        "user_ms": 19746,
+        "sys_ms": 8040,
+        "max_rss_mb": 903
+      },
+      "plan_sha256": "c55fb593e48414cc2bd61f5896dab16276b7ad21025672d4f8a55d1ffae2e428",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(*Context).RoutePattern (context.go:147)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 2,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.170661682,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [
+        ".::TestPattern",
+        ".::TestRoutePattern",
+        "middleware::TestSupressNotFoundRoutePattern"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 3,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": [
+              "middleware::TestSupressNotFoundRoutePattern"
+            ]
+          },
+          "targeted": {
+            "selected": 2,
+            "share": 0.013071895424836602,
+            "missed": [
+              ".::TestPattern"
+            ]
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "category": "function",
+      "operator": "change-literal",
+      "line": 340,
+      "description": "in Mux.Mount, \"/\" gains a trailing x",
+      "file": "mux.go",
+      "start": 11613,
+      "end": 11616,
+      "new": "\"/x\"",
+      "diff": "diff --git a/mux.go b/mux.go\nindex 7cfc614..10ea6f7 100644\n--- a/mux.go\n+++ b/mux.go\n@@ -337,7 +337,7 @@ func (mx *Mux) Mount(pattern string, handler http.Handler) {\n \n \tif pattern == \"\" || pattern[len(pattern)-1] != '/' {\n \t\tmx.handle(mALL|mSTUB, pattern, mountHandler)\n-\t\tmx.handle(mALL|mSTUB, pattern+\"/\", mountHandler)\n+\t\tmx.handle(mALL|mSTUB, pattern+\"/x\", mountHandler)\n \t\tpattern += \"/\"\n \t}\n \n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 13223,
+        "user_ms": 21552,
+        "sys_ms": 9010,
+        "max_rss_mb": 887
+      },
+      "plan_sha256": "2495f981ee38c8163547cd35cf6fb8a6c6529bb64cc0863cbfb28bdf88a7f485",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(*Mux).Mount (mux.go:295)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 31,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.292086935,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 31,
+            "share": 0.20261437908496732,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 7,
+      "category": "function",
+      "operator": "change-operator",
+      "line": 846,
+      "description": "in nodes.tailSort, - becomes +",
+      "file": "tree.go",
+      "start": 20072,
+      "end": 20073,
+      "new": "+",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..71094f6 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -843,7 +843,7 @@ func (ns nodes) Less(i, j int) bool { return ns[i].label \u003c ns[j].label }\n func (ns nodes) tailSort() {\n \tfor i, n := range slices.Backward(ns) {\n \t\tif n.typ \u003e ntStatic \u0026\u0026 n.tail == '/' {\n-\t\t\tns.Swap(i, len(ns)-1)\n+\t\t\tns.Swap(i, len(ns)+1)\n \t\t\treturn\n \t\t}\n \t}\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 13335,
+        "user_ms": 21980,
+        "sys_ms": 9989,
+        "max_rss_mb": 872
+      },
+      "plan_sha256": "695d1143c03cc94eadf519e89aa975422427cd306fa44e8c56994b2ad0e91ec4",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(nodes).tailSort (tree.go:843)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 114,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 170.143357503,
+        "tests_rerun_alone": 115
+      },
+      "failing_tests": [
+        ".::TestEscapedURLParams",
+        ".::TestMuxBasic",
+        ".::TestMuxBig",
+        ".::TestMuxContextIsThreadSafe",
+        ".::TestMuxEmptyParams",
+        ".::TestMuxFind",
+        ".::TestMuxHandlePatternValidation",
+        ".::TestMuxMatch",
+        ".::TestMuxMissingParams",
+        ".::TestMuxMounts",
+        ".::TestMuxNestedMethodNotAllowed",
+        ".::TestMuxRegexp",
+        ".::TestMuxRegexp3",
+        ".::TestMuxRegexpSuffixSlash",
+        ".::TestMuxSubrouterWildcardParam",
+        ".::TestMuxSubroutes",
+        ".::TestMuxSubroutesBasic",
+        ".::TestMuxTrailingSlash",
+        ".::TestPathValue",
+        ".::TestPattern",
+        ".::TestRoutesHidesMountStub",
+        ".::TestTree",
+        ".::TestTreeFindPattern",
+        ".::TestTreeMoar",
+        ".::TestTreeRegexMatchWholeParam",
+        ".::TestTreeRegexp",
+        ".::TestTreeRegexpRecursive",
+        ".::TestWalkRouteWithHandlerAndSubrouter",
+        ".::TestWalker",
+        "middleware::TestGetHead",
+        "middleware::TestRedirectSlashes",
+        "middleware::TestStripPrefix",
+        "middleware::TestStripSlashes",
+        "middleware::TestStripSlashesInRoute",
+        "middleware::TestSupressNotFoundMount",
+        "middleware::TestSupressNotFoundRoutePattern",
+        "middleware::TestURLFormat",
+        "middleware::TestURLFormatInSubRouter"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 38,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": [
+              "middleware::TestGetHead",
+              "middleware::TestRedirectSlashes",
+              "middleware::TestStripPrefix",
+              "middleware::TestStripSlashes",
+              "middleware::TestStripSlashesInRoute",
+              "middleware::TestSupressNotFoundMount",
+              "middleware::TestSupressNotFoundRoutePattern",
+              "middleware::TestURLFormat",
+              "middleware::TestURLFormatInSubRouter"
+            ]
+          },
+          "targeted": {
+            "selected": 114,
+            "share": 0.7450980392156863,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 8,
+      "category": "function",
+      "operator": "drop-assignment",
+      "line": 386,
+      "description": "in node.FindRoute, the assignment \"rctx.routeParams.Keys = rctx.routeParams.Keys[:0]\" is dropped",
+      "file": "tree.go",
+      "start": 9338,
+      "end": 9389,
+      "new": "",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..2222b25 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -383,7 +383,6 @@ func (n *node) setEndpoint(method methodTyp, handler http.Handler, pattern strin\n func (n *node) FindRoute(rctx *Context, method methodTyp, path string) (*node, endpoints, http.Handler) {\n \t// Reset the context routing pattern and params\n \trctx.routePattern = \"\"\n-\trctx.routeParams.Keys = rctx.routeParams.Keys[:0]\n \trctx.routeParams.Values = rctx.routeParams.Values[:0]\n \n \t// Find the routing handlers for the path\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 14636,
+        "user_ms": 20317,
+        "sys_ms": 7854,
+        "max_rss_mb": 906
+      },
+      "plan_sha256": "885ec7b84df1fcab1b53c7d4c53d9d2ed73017b2535ab1f7138ecc3c8a82f73e",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(*node).FindRoute (tree.go:383)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 114,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.617145888,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [
+        ".::TestMuxBig",
+        ".::TestMuxComplicatedNotFound",
+        ".::TestMuxFind",
+        ".::TestMuxMounts",
+        ".::TestMuxNestedMethodNotAllowed",
+        ".::TestMuxNestedNotFound",
+        ".::TestMuxRegexp",
+        ".::TestMuxRegexp3",
+        ".::TestMuxSubrouterWildcardParam",
+        ".::TestMuxSubroutes",
+        ".::TestMuxSubroutesBasic",
+        ".::TestMuxTrailingSlash",
+        ".::TestNestedGroups",
+        ".::TestPattern",
+        "middleware::TestGetHead",
+        "middleware::TestRedirectSlashes",
+        "middleware::TestStripSlashes",
+        "middleware::TestStripSlashesInRoute",
+        "middleware::TestSupressNotFoundMount",
+        "middleware::TestURLFormat",
+        "middleware::TestURLFormatInSubRouter"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 21,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": [
+              "middleware::TestGetHead",
+              "middleware::TestRedirectSlashes",
+              "middleware::TestStripSlashes",
+              "middleware::TestStripSlashesInRoute",
+              "middleware::TestSupressNotFoundMount",
+              "middleware::TestURLFormat",
+              "middleware::TestURLFormatInSubRouter"
+            ]
+          },
+          "targeted": {
+            "selected": 114,
+            "share": 0.7450980392156863,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 9,
+      "category": "constant",
+      "operator": "const-literal",
+      "line": 40,
+      "description": "const methodQuery, \"QUERY\" gains a trailing x",
+      "file": "tree.go",
+      "start": 804,
+      "end": 811,
+      "new": "\"QUERYx\"",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..70f48da 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -37,7 +37,7 @@ var mALL = mCONNECT | mDELETE | mGET | mHEAD |\n // methodQuery is the HTTP QUERY method (RFC 10008), a safe, idempotent\n // method that conveys a request body. It is defined here until net/http\n // provides an equivalent constant, at which point this is a 1-1 swap.\n-const methodQuery = \"QUERY\"\n+const methodQuery = \"QUERYx\"\n \n var methodMap = map[string]methodTyp{\n \thttp.MethodConnect: mCONNECT,\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 15036,
+        "user_ms": 21387,
+        "sys_ms": 8724,
+        "max_rss_mb": 876
+      },
+      "plan_sha256": "46c473c02ba9b781d66546688616f30392b437bad3575ab9d1bc6b0ef5b0e568",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "const github.com/go-chi/chi/v5.methodQuery (tree.go)"
+        ],
+        "targeted_tests": 115,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 53.42674893,
+        "tests_rerun_alone": 19
+      },
+      "failing_tests": [
+        ".::TestQueryHTTPMethod"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 1,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 115,
+            "share": 0.7516339869281046,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "category": "constant",
+      "operator": "var-literal",
+      "line": 31,
+      "description": "var defaultCompressibleContentTypes, \"image/svg+xml\" gains a trailing x",
+      "file": "middleware/compress.go",
+      "start": 451,
+      "end": 466,
+      "new": "\"image/svg+xmlx\"",
+      "diff": "diff --git a/middleware/compress.go b/middleware/compress.go\nindex 8317991..b6dad24 100644\n--- a/middleware/compress.go\n+++ b/middleware/compress.go\n@@ -28,7 +28,7 @@ var defaultCompressibleContentTypes = []string{\n \t\"application/rss+xml\",\n \t\"application/xml\",\n \t\"text/xml\",\n-\t\"image/svg+xml\",\n+\t\"image/svg+xmlx\",\n }\n \n // Compress is a middleware that compresses response\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 18539,
+        "user_ms": 21467,
+        "sys_ms": 8646,
+        "max_rss_mb": 902
+      },
+      "plan_sha256": "94235e6cf53b275ebf9db929c77cb01ea95660052a60764794468302a6e3b722",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "var github.com/go-chi/chi/v5/middleware.defaultCompressibleContentTypes (middleware/compress.go)"
+        ],
+        "targeted_tests": 6,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 31.191657241,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 6,
+            "share": 0.0392156862745098,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 11,
+      "category": "constant",
+      "operator": "const-literal",
+      "line": 11,
+      "description": "const errTimedOut, \"Timed out while waiting for a pending request to complete.\" gains a trailing x",
+      "file": "middleware/throttle.go",
+      "start": 145,
+      "end": 205,
+      "new": "\"Timed out while waiting for a pending request to complete.x\"",
+      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..48764c9 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -8,7 +8,7 @@ import (\n \n const (\n \terrCapacityExceeded = \"Server capacity exceeded.\"\n-\terrTimedOut         = \"Timed out while waiting for a pending request to complete.\"\n+\terrTimedOut         = \"Timed out while waiting for a pending request to complete.x\"\n \terrContextCanceled  = \"Context was canceled.\"\n )\n \n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 16500,
+        "user_ms": 23782,
+        "sys_ms": 9589,
+        "max_rss_mb": 884
+      },
+      "plan_sha256": "c960cb4261793d4c0de5f8ca2f1e27dfeec22edc91e0f0a10b870bd52a6a26c0",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "const github.com/go-chi/chi/v5/middleware.errTimedOut (middleware/throttle.go)"
+        ],
+        "targeted_tests": 61,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.872441156,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 61,
+            "share": 0.39869281045751637,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 12,
+      "category": "constant",
+      "operator": "var-literal",
+      "line": 17,
+      "description": "var defaultCompressibleContentTypes, \"text/html\" gains a trailing x",
+      "file": "middleware/compress.go",
+      "start": 186,
+      "end": 197,
+      "new": "\"text/htmlx\"",
+      "diff": "diff --git a/middleware/compress.go b/middleware/compress.go\nindex 8317991..5ba84b9 100644\n--- a/middleware/compress.go\n+++ b/middleware/compress.go\n@@ -14,7 +14,7 @@ import (\n )\n \n var defaultCompressibleContentTypes = []string{\n-\t\"text/html\",\n+\t\"text/htmlx\",\n \t\"text/css\",\n \t\"text/plain\",\n \t\"text/javascript\",\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 13873,
+        "user_ms": 21909,
+        "sys_ms": 9528,
+        "max_rss_mb": 906
+      },
+      "plan_sha256": "94235e6cf53b275ebf9db929c77cb01ea95660052a60764794468302a6e3b722",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "var github.com/go-chi/chi/v5/middleware.defaultCompressibleContentTypes (middleware/compress.go)"
+        ],
+        "targeted_tests": 6,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 29.965260314,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 6,
+            "share": 0.0392156862745098,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "category": "constant",
+      "operator": "const-literal",
+      "line": 21,
+      "description": "const mSTUB, 1 becomes 2",
+      "file": "tree.go",
+      "start": 376,
+      "end": 377,
+      "new": "2",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..b8acfea 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -18,7 +18,7 @@ import (\n type methodTyp uint\n \n const (\n-\tmSTUB methodTyp = 1 \u003c\u003c iota\n+\tmSTUB methodTyp = 2 \u003c\u003c iota\n \tmCONNECT\n \tmDELETE\n \tmGET\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 16627,
+        "user_ms": 23387,
+        "sys_ms": 10805,
+        "max_rss_mb": 912
+      },
+      "plan_sha256": "f4e9955e030be38dac09db09815471534548d6fc93d3cb3208059368c14e5a1c",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "const github.com/go-chi/chi/v5.mCONNECT (tree.go)",
+          "const github.com/go-chi/chi/v5.mDELETE (tree.go)",
+          "const github.com/go-chi/chi/v5.mGET (tree.go)",
+          "const github.com/go-chi/chi/v5.mHEAD (tree.go)",
+          "const github.com/go-chi/chi/v5.mOPTIONS (tree.go)",
+          "const github.com/go-chi/chi/v5.mPATCH (tree.go)",
+          "const github.com/go-chi/chi/v5.mPOST (tree.go)",
+          "const github.com/go-chi/chi/v5.mPUT (tree.go)",
+          "const github.com/go-chi/chi/v5.mQUERY (tree.go)",
+          "const github.com/go-chi/chi/v5.mSTUB (tree.go)",
+          "const github.com/go-chi/chi/v5.mTRACE (tree.go)"
+        ],
+        "targeted_tests": 116,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.350621456,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 116,
+            "share": 0.7581699346405228,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 14,
+      "category": "constant",
+      "operator": "var-literal",
+      "line": 19,
+      "description": "var noCacheHeaders, \"X-Accel-Expires\" gains a trailing x",
+      "file": "middleware/nocache.go",
+      "start": 476,
+      "end": 493,
+      "new": "\"X-Accel-Expiresx\"",
+      "diff": "diff --git a/middleware/nocache.go b/middleware/nocache.go\nindex 27d49d7..0775129 100644\n--- a/middleware/nocache.go\n+++ b/middleware/nocache.go\n@@ -16,7 +16,7 @@ var noCacheHeaders = map[string]string{\n \t\"Expires\":         epoch,\n \t\"Cache-Control\":   \"no-cache, no-store, no-transform, must-revalidate, private, max-age=0\",\n \t\"Pragma\":          \"no-cache\",\n-\t\"X-Accel-Expires\": \"0\",\n+\t\"X-Accel-Expiresx\": \"0\",\n }\n \n // NoCache is a simple piece of middleware that sets a number of HTTP headers to prevent\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 16354,
+        "user_ms": 24127,
+        "sys_ms": 10240,
+        "max_rss_mb": 874
+      },
+      "plan_sha256": "6375e7041961071290bbea678a0e40f96b616e4d3e14795ddd6853fc6b7f4210",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "var github.com/go-chi/chi/v5/middleware.noCacheHeaders (middleware/nocache.go)"
+        ],
+        "targeted_tests": 63,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 31.455316774,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [
+        "middleware::TestNoCacheConditionalRequests",
+        "middleware::TestNoCacheConditionalUpdates",
+        "middleware::TestNoCachePreservesRequestPreconditionHeaders"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 3,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 63,
+            "share": 0.4117647058823529,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 15,
+      "category": "constant",
+      "operator": "const-literal",
+      "line": 12,
+      "description": "const errContextCanceled, \"Context was canceled.\" gains a trailing x",
+      "file": "middleware/throttle.go",
+      "start": 229,
+      "end": 252,
+      "new": "\"Context was canceled.x\"",
+      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..e2dfaed 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -9,7 +9,7 @@ import (\n const (\n \terrCapacityExceeded = \"Server capacity exceeded.\"\n \terrTimedOut         = \"Timed out while waiting for a pending request to complete.\"\n-\terrContextCanceled  = \"Context was canceled.\"\n+\terrContextCanceled  = \"Context was canceled.x\"\n )\n \n var (\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 18495,
+        "user_ms": 22447,
+        "sys_ms": 9754,
+        "max_rss_mb": 915
+      },
+      "plan_sha256": "650f4c62c32cec1411f964c877942fa62ca8d7fdfc85f686f283b52e8e83a6e7",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "const github.com/go-chi/chi/v5/middleware.errContextCanceled (middleware/throttle.go)"
+        ],
+        "targeted_tests": 61,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 29.762579509,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 61,
+            "share": 0.39869281045751637,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 16,
+      "category": "constant",
+      "operator": "var-literal",
+      "line": 12,
+      "description": "var epoch, 0 becomes 1",
+      "file": "middleware/nocache.go",
+      "start": 197,
+      "end": 198,
+      "new": "1",
+      "diff": "diff --git a/middleware/nocache.go b/middleware/nocache.go\nindex 27d49d7..950fde1 100644\n--- a/middleware/nocache.go\n+++ b/middleware/nocache.go\n@@ -9,7 +9,7 @@ import (\n )\n \n // Unix epoch time\n-var epoch = time.Unix(0, 0).UTC().Format(http.TimeFormat)\n+var epoch = time.Unix(1, 0).UTC().Format(http.TimeFormat)\n \n // Taken from https://github.com/mytrile/nocache\n var noCacheHeaders = map[string]string{\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 14991,
+        "user_ms": 21512,
+        "sys_ms": 8858,
+        "max_rss_mb": 883
+      },
+      "plan_sha256": "8bc3edb9e2fa3868d6c5aa9ea07cc86f6db89f55328e58ba2a617599d0751afb",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "var github.com/go-chi/chi/v5/middleware.epoch (middleware/nocache.go)"
+        ],
+        "targeted_tests": 63,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 29.444658024,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [
+        "middleware::TestNoCacheConditionalRequests",
+        "middleware::TestNoCacheConditionalUpdates",
+        "middleware::TestNoCachePreservesRequestPreconditionHeaders"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 3,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 63,
+            "share": 0.4117647058823529,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 17,
+      "category": "type",
+      "operator": "field-order",
+      "line": 26,
+      "description": "fields ThrottleOpts.BacklogLimit and BacklogTimeout swap places",
+      "file": "middleware/throttle.go",
+      "start": 683,
+      "end": 733,
+      "new": "\tBacklogTimeout time.Duration\n\tBacklogLimit   int\n",
+      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..fcf339b 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -23,8 +23,8 @@ type ThrottleOpts struct {\n \t// header carries a non-negative integer (RFC 9110 section 10.2.3).\n \tRetryAfterFn   func(ctxDone bool) time.Duration\n \tLimit          int\n-\tBacklogLimit   int\n \tBacklogTimeout time.Duration\n+\tBacklogLimit   int\n \tStatusCode     int\n }\n \n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 16166,
+        "user_ms": 26563,
+        "sys_ms": 10369,
+        "max_rss_mb": 886
+      },
+      "plan_sha256": "e8465996d1541f5b3c8557dfce7a942c75ef153007474b5572c23a4e5bd03d16",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "type github.com/go-chi/chi/v5/middleware.ThrottleOpts (middleware/throttle.go)"
+        ],
+        "targeted_tests": 61,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.320210635,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 61,
+            "share": 0.39869281045751637,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 18,
+      "category": "type",
+      "operator": "struct-tag",
+      "line": 24,
+      "description": "field ThrottleOpts.RetryAfterFn gets the tag json:\"-\"",
+      "file": "middleware/throttle.go",
+      "start": 662,
+      "end": 662,
+      "new": " `json:\"-\"`",
+      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..80bdedb 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -21,7 +21,7 @@ type ThrottleOpts struct {\n \t// RetryAfterFn, if set, enables the Retry-After header on rejected requests.\n \t// The result is rounded up to whole seconds and clamped at 0, because the\n \t// header carries a non-negative integer (RFC 9110 section 10.2.3).\n-\tRetryAfterFn   func(ctxDone bool) time.Duration\n+\tRetryAfterFn   func(ctxDone bool) time.Duration `json:\"-\"`\n \tLimit          int\n \tBacklogLimit   int\n \tBacklogTimeout time.Duration\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 13037,
+        "user_ms": 22217,
+        "sys_ms": 9928,
+        "max_rss_mb": 909
+      },
+      "plan_sha256": "1b068b5c272c0fe8a8a5ae3d72dc537a1f19aedbd81ff8c985391319fd4ee6c5",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "field github.com/go-chi/chi/v5/middleware.ThrottleOpts.RetryAfterFn (middleware/throttle.go)"
+        ],
+        "targeted_tests": 61,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.614096738,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 61,
+            "share": 0.39869281045751637,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 19,
+      "category": "type",
+      "operator": "type-definition",
+      "line": 88,
+      "description": "type nodeTyp is defined as uint16 instead of uint8",
+      "file": "tree.go",
+      "start": 1984,
+      "end": 1989,
+      "new": "uint16",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..4e38b05 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -85,7 +85,7 @@ func RegisterMethod(method string) {\n \tmALL |= mt\n }\n \n-type nodeTyp uint8\n+type nodeTyp uint16\n \n const (\n \tntStatic   nodeTyp = iota // /home\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 18558,
+        "user_ms": 23329,
+        "sys_ms": 10851,
+        "max_rss_mb": 910
+      },
+      "plan_sha256": "f707f2d35baa6a8c10bde9d988d950e7418b25dedbb1f396b9608d494f73c286",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "type github.com/go-chi/chi/v5.nodeTyp (tree.go)"
+        ],
+        "targeted_tests": 134,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 31.396019336,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 134,
+            "share": 0.8758169934640523,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 20,
+      "category": "type",
+      "operator": "field-order",
+      "line": 136,
+      "description": "fields defaultLogEntry.buf and useColor swap places",
+      "file": "middleware/logger.go",
+      "start": 3923,
+      "end": 3962,
+      "new": "\tuseColor bool\n\tbuf      *bytes.Buffer\n",
+      "diff": "diff --git a/middleware/logger.go b/middleware/logger.go\nindex 72e735f..9311a31 100644\n--- a/middleware/logger.go\n+++ b/middleware/logger.go\n@@ -133,8 +133,8 @@ func (l *DefaultLogFormatter) NewLogEntry(r *http.Request) LogEntry {\n type defaultLogEntry struct {\n \t*DefaultLogFormatter\n \trequest  *http.Request\n-\tbuf      *bytes.Buffer\n \tuseColor bool\n+\tbuf      *bytes.Buffer\n }\n \n func (l *defaultLogEntry) Write(status, bytes int, header http.Header, elapsed time.Duration, extra any) {\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 23109,
+        "user_ms": 25290,
+        "sys_ms": 12663,
+        "max_rss_mb": 909
+      },
+      "plan_sha256": "5a115561294540d8ac5f289370ae9cb4d40fc18a5512bf55533a5adf4dd8457b",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "type github.com/go-chi/chi/v5/middleware.defaultLogEntry (middleware/logger.go)"
+        ],
+        "targeted_tests": 63,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 29.567663036,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 63,
+            "share": 0.4117647058823529,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 21,
+      "category": "type",
+      "operator": "struct-tag",
+      "line": 55,
+      "description": "field Context.RoutePath gets the tag json:\"-\"",
+      "file": "context.go",
+      "start": 1465,
+      "end": 1465,
+      "new": " `json:\"-\"`",
+      "diff": "diff --git a/context.go b/context.go\nindex c5c9a74..0d17583 100644\n--- a/context.go\n+++ b/context.go\n@@ -52,7 +52,7 @@ type Context struct {\n \n \t// Routing path/method override used during the route search.\n \t// See Mux#routeHTTP method.\n-\tRoutePath   string\n+\tRoutePath   string `json:\"-\"`\n \tRouteMethod string\n \n \t// URLParams are the stack of routeParams captured during the\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 13174,
+        "user_ms": 22089,
+        "sys_ms": 9482,
+        "max_rss_mb": 907
+      },
+      "plan_sha256": "46a76c8b8691e9e9b8ce333818b1adec20a8ebf6b57162e4393bd3ffcc944d87",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "field github.com/go-chi/chi/v5.Context.RoutePath (context.go)"
+        ],
+        "targeted_tests": 132,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 29.366466457,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 132,
+            "share": 0.8627450980392157,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 22,
+      "category": "type",
+      "operator": "type-definition",
+      "line": 18,
+      "description": "type methodTyp is defined as uint64 instead of uint",
+      "file": "tree.go",
+      "start": 343,
+      "end": 347,
+      "new": "uint64",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..d573aad 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -15,7 +15,7 @@ import (\n \t\"strings\"\n )\n \n-type methodTyp uint\n+type methodTyp uint64\n \n const (\n \tmSTUB methodTyp = 1 \u003c\u003c iota\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 17132,
+        "user_ms": 23267,
+        "sys_ms": 9638,
+        "max_rss_mb": 887
+      },
+      "plan_sha256": "045c44b445318988145ee76eb8dbcada6bf381c13f6f7f9bd51037270db4f22c",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "type github.com/go-chi/chi/v5.methodTyp (tree.go)"
+        ],
+        "targeted_tests": 137,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.388014515,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 137,
+            "share": 0.8954248366013072,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 23,
+      "category": "type",
+      "operator": "field-order",
+      "line": 93,
+      "description": "fields DefaultLogFormatter.Logger and NoColor swap places",
+      "file": "middleware/logger.go",
+      "start": 2948,
+      "end": 2987,
+      "new": "\tNoColor bool\n\tLogger  LoggerInterface\n",
+      "diff": "diff --git a/middleware/logger.go b/middleware/logger.go\nindex 72e735f..660a23e 100644\n--- a/middleware/logger.go\n+++ b/middleware/logger.go\n@@ -90,8 +90,8 @@ type LoggerInterface interface {\n \n // DefaultLogFormatter is a simple logger that implements a LogFormatter.\n type DefaultLogFormatter struct {\n-\tLogger  LoggerInterface\n \tNoColor bool\n+\tLogger  LoggerInterface\n }\n \n // NewLogEntry creates a new LogEntry for the request.\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 18756,
+        "user_ms": 22620,
+        "sys_ms": 9758,
+        "max_rss_mb": 910
+      },
+      "plan_sha256": "6e40d16307120e958745b6df65759c0abe2d1f7efdb3bcdc6f7c6aff3d1e7b5c",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "type github.com/go-chi/chi/v5/middleware.DefaultLogFormatter (middleware/logger.go)"
+        ],
+        "targeted_tests": 63,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.005038597,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 63,
+            "share": 0.4117647058823529,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 24,
+      "category": "deletion",
+      "operator": "delete-case",
+      "line": 107,
+      "description": "in ThrottleWithOpts, the case comm of a select is deleted",
+      "file": "middleware/throttle.go",
+      "start": 3177,
+      "end": 3300,
+      "new": "",
+      "diff": "diff --git a/middleware/throttle.go b/middleware/throttle.go\nindex 22c5595..9131527 100644\n--- a/middleware/throttle.go\n+++ b/middleware/throttle.go\n@@ -104,10 +104,6 @@ func ThrottleWithOpts(opts ThrottleOpts) func(http.Handler) http.Handler {\n \n \t\t\t\ttimer := time.NewTimer(t.backlogTimeout)\n \t\t\t\tselect {\n-\t\t\t\tcase \u003c-timer.C:\n-\t\t\t\t\tt.setRetryAfterHeaderIfNeeded(w, false)\n-\t\t\t\t\thttp.Error(w, errTimedOut, t.statusCode)\n-\t\t\t\t\treturn\n \t\t\t\tcase \u003c-ctx.Done():\n \t\t\t\t\ttimer.Stop()\n \t\t\t\t\tt.setRetryAfterHeaderIfNeeded(w, true)\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 17775,
+        "user_ms": 23045,
+        "sys_ms": 11248,
+        "max_rss_mb": 910
+      },
+      "plan_sha256": "c6c9a07cb53970e4dff2e4ddabd8358aa97c57d8b846297a335636fee1978fbe",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5/middleware.ThrottleWithOpts (middleware/throttle.go:47)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 61,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 40.554607067,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [
+        "middleware::TestThrottleTriggerGatewayTimeout"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 1,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 61,
+            "share": 0.39869281045751637,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 25,
+      "category": "deletion",
+      "operator": "delete-element",
+      "line": 26,
+      "description": "in bYellow, the literal element \"'1'\" is deleted",
+      "file": "middleware/terminal.go",
+      "start": 791,
+      "end": 796,
+      "new": "",
+      "diff": "diff --git a/middleware/terminal.go b/middleware/terminal.go\nindex 5613318..e359413 100644\n--- a/middleware/terminal.go\n+++ b/middleware/terminal.go\n@@ -23,7 +23,7 @@ var (\n \tbBlack   = []byte{'\\033', '[', '3', '0', ';', '1', 'm'}\n \tbRed     = []byte{'\\033', '[', '3', '1', ';', '1', 'm'}\n \tbGreen   = []byte{'\\033', '[', '3', '2', ';', '1', 'm'}\n-\tbYellow  = []byte{'\\033', '[', '3', '3', ';', '1', 'm'}\n+\tbYellow  = []byte{'\\033', '[', '3', '3', ';', 'm'}\n \tbBlue    = []byte{'\\033', '[', '3', '4', ';', '1', 'm'}\n \tbMagenta = []byte{'\\033', '[', '3', '5', ';', '1', 'm'}\n \tbCyan    = []byte{'\\033', '[', '3', '6', ';', '1', 'm'}\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 16713,
+        "user_ms": 23733,
+        "sys_ms": 11652,
+        "max_rss_mb": 867
+      },
+      "plan_sha256": "171ab26a46d5405ba4ad6680deb45f8f8b4cd423a14a4b690bd08f85dc82ea32",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "var github.com/go-chi/chi/v5/middleware.bYellow (middleware/terminal.go)"
+        ],
+        "targeted_tests": 63,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.99898409,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 63,
+            "share": 0.4117647058823529,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 26,
+      "category": "deletion",
+      "operator": "delete-statement",
+      "line": 96,
+      "description": "in HeaderRouter.Handler, the call statement is deleted",
+      "file": "middleware/route_headers.go",
+      "start": 3526,
+      "end": 3550,
+      "new": "",
+      "diff": "diff --git a/middleware/route_headers.go b/middleware/route_headers.go\nindex 49ea1e7..89d111f 100644\n--- a/middleware/route_headers.go\n+++ b/middleware/route_headers.go\n@@ -93,7 +93,6 @@ func (hr HeaderRouter) Handler(next http.Handler) http.Handler {\n \treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n \t\tif len(hr) == 0 {\n \t\t\t// skip if no routes set\n-\t\t\tnext.ServeHTTP(w, r)\n \t\t\treturn\n \t\t}\n \n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 13207,
+        "user_ms": 23451,
+        "sys_ms": 9509,
+        "max_rss_mb": 882
+      },
+      "plan_sha256": "8f90ea141801cc98806719f42273c6dcd8958b8883fcb7c3e4328c6fdb338a00",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5/middleware.(HeaderRouter).Handler (middleware/route_headers.go:92)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 66,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.448823781,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [
+        "middleware::TestRouteHeaders",
+        "middleware::TestRouteHeadersChangesAfterHandlerBinding"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 2,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 66,
+            "share": 0.43137254901960786,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 27,
+      "category": "deletion",
+      "operator": "delete-case",
+      "line": 257,
+      "description": "in node.addChild, the case ntStatic of a switch is deleted",
+      "file": "tree.go",
+      "start": 6249,
+      "end": 6265,
+      "new": "",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..7149032 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -254,7 +254,6 @@ func (n *node) addChild(child *node, prefix string) *node {\n \t// Add child depending on next up segment\n \tswitch segTyp {\n \n-\tcase ntStatic:\n \t\t// Search prefix is all static (that is, has no params in path)\n \t\t// noop\n \n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 16453,
+        "user_ms": 23148,
+        "sys_ms": 9627,
+        "max_rss_mb": 925
+      },
+      "plan_sha256": "75e9d6eb8967070387fb10d7e1d3cf12f359cfd2fba24716a1a9a3a06573de05",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(*node).addChild (tree.go:244)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 114,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 30.715247988,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [],
+      "not_observed_tests": [],
+      "score": {
+        "status": "uncaught",
+        "failing": 0,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 114,
+            "share": 0.7450980392156863,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 28,
+      "category": "deletion",
+      "operator": "delete-element",
+      "line": 23,
+      "description": "in defaultCompressibleContentTypes, the literal element \"\\\"text/vtt\\\"\" is deleted",
+      "file": "middleware/compress.go",
+      "start": 278,
+      "end": 291,
+      "new": "",
+      "diff": "diff --git a/middleware/compress.go b/middleware/compress.go\nindex 8317991..0769d21 100644\n--- a/middleware/compress.go\n+++ b/middleware/compress.go\n@@ -20,7 +20,6 @@ var defaultCompressibleContentTypes = []string{\n \t\"text/javascript\",\n \t\"text/markdown\",\n \t\"text/csv\",\n-\t\"text/vtt\",\n \t\"application/javascript\",\n \t\"application/x-javascript\",\n \t\"application/json\",\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 14834,
+        "user_ms": 22093,
+        "sys_ms": 10093,
+        "max_rss_mb": 919
+      },
+      "plan_sha256": "2b9e0f1ccc10e16d494cd0cf095b54027785f6d23a0a01ff59c5a9be2604d574",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [],
+        "changed_declarations": [
+          "var github.com/go-chi/chi/v5/middleware.defaultCompressibleContentTypes (middleware/compress.go)"
+        ],
+        "targeted_tests": 6,
+        "targeted_dirs": [
+          "middleware"
+        ],
+        "broader_dirs": [
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 31.33936012,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [
+        "middleware::TestCompressorDefaultTextTypes"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 1,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 6,
+            "share": 0.0392156862745098,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 95,
+            "share": 0.6209150326797386,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 29,
+      "category": "deletion",
+      "operator": "delete-statement",
+      "line": 192,
+      "description": "in Mux.Query, the call statement is deleted",
+      "file": "mux.go",
+      "start": 6483,
+      "end": 6522,
+      "new": "",
+      "diff": "diff --git a/mux.go b/mux.go\nindex 7cfc614..824bb51 100644\n--- a/mux.go\n+++ b/mux.go\n@@ -189,7 +189,6 @@ func (mx *Mux) Put(pattern string, handlerFn http.HandlerFunc) {\n // Query adds the route `pattern` that matches a QUERY http method to\n // execute the `handlerFn` http.HandlerFunc.\n func (mx *Mux) Query(pattern string, handlerFn http.HandlerFunc) {\n-\tmx.handle(mQUERY, pattern, handlerFn)\n }\n \n // Trace adds the route `pattern` that matches a TRACE http method to\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 14641,
+        "user_ms": 22348,
+        "sys_ms": 8575,
+        "max_rss_mb": 900
+      },
+      "plan_sha256": "479d3eeeabb4589900b07ae7ab21a5dba19514f88c010b310eab086d87c72d41",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(*Mux).Query (mux.go:191)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 1,
+        "targeted_dirs": [
+          "."
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 29.671165968,
+        "tests_rerun_alone": 0
+      },
+      "failing_tests": [
+        ".::TestQueryHTTPMethod"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 1,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 1,
+            "share": 0.006535947712418301,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    },
+    {
+      "id": 30,
+      "category": "deletion",
+      "operator": "delete-case",
+      "line": 609,
+      "description": "in node.findPattern, the case ntStatic of a switch is deleted",
+      "file": "tree.go",
+      "start": 14522,
+      "end": 14627,
+      "new": "",
+      "diff": "diff --git a/tree.go b/tree.go\nindex 33751dd..66131ad 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -606,11 +606,6 @@ func (n *node) findPattern(pattern string) bool {\n \t\tvar xpattern string\n \n \t\tswitch n.typ {\n-\t\tcase ntStatic:\n-\t\t\tidx = longestPrefix(pattern, n.prefix)\n-\t\t\tif idx \u003c len(n.prefix) {\n-\t\t\t\tcontinue\n-\t\t\t}\n \n \t\tcase ntParam, ntRegexp:\n \t\t\tidx = strings.IndexByte(pattern, '}') + 1\n",
+      "analysis": {
+        "exit_code": 0,
+        "wall_ms": 14261,
+        "user_ms": 24731,
+        "sys_ms": 10974,
+        "max_rss_mb": 904
+      },
+      "plan_sha256": "f7ba57394b766bf4526d4ecb0dfadb3d5406b738ef8f90d28d9171cf4ab88b70",
+      "plan": {
+        "result": "complete",
+        "changed_functions": [
+          "github.com/go-chi/chi/v5.(*node).findPattern (tree.go:593)"
+        ],
+        "changed_declarations": [],
+        "targeted_tests": 32,
+        "targeted_dirs": [
+          ".",
+          "middleware"
+        ],
+        "broader_dirs": [
+          ".",
+          "middleware"
+        ],
+        "gaps": [],
+        "recommendations": []
+      },
+      "suite": {
+        "seconds": 179.194284924,
+        "tests_rerun_alone": 114
+      },
+      "failing_tests": [
+        ".::TestMountingSimilarPattern",
+        ".::TestMuxBig",
+        ".::TestMuxComplicatedNotFound",
+        ".::TestMuxFind",
+        ".::TestMuxMatch",
+        ".::TestMuxMounts",
+        ".::TestMuxNestedMethodNotAllowed",
+        ".::TestMuxNestedNotFound",
+        ".::TestMuxRegexp3",
+        ".::TestMuxSubrouterWildcardParam",
+        ".::TestMuxSubroutes",
+        ".::TestMuxSubroutesBasic",
+        ".::TestNestedGroups",
+        ".::TestTreeFindPattern",
+        ".::TestWalkMiddlewaresAcrossGroupAndRoute",
+        ".::TestWalker",
+        "middleware::TestGetHead",
+        "middleware::TestRedirectSlashes",
+        "middleware::TestStripSlashes",
+        "middleware::TestStripSlashesInRoute",
+        "middleware::TestURLFormat"
+      ],
+      "not_observed_tests": [],
+      "score": {
+        "status": "scored",
+        "failing": 21,
+        "not_observed": 0,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 58,
+            "share": 0.3790849673202614,
+            "missed": [
+              "middleware::TestGetHead",
+              "middleware::TestRedirectSlashes",
+              "middleware::TestStripSlashes",
+              "middleware::TestStripSlashesInRoute",
+              "middleware::TestURLFormat"
+            ]
+          },
+          "targeted": {
+            "selected": 32,
+            "share": 0.20915032679738563,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 153,
+            "share": 1,
+            "missed": []
+          }
+        }
+      }
+    }
+  ]
+}

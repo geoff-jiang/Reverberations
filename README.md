@@ -149,3 +149,29 @@ The whole suite type-checks the standard library for every case and takes severa
 
 Tests run the built CLI against temporary Git repositories (`internal/testrepo`). A test package
 must call `testrepo.Main(m)` from `TestMain`.
+
+## Evaluation
+
+`go run ./eval -repo chi -seed 1 -n 30` measures how many failing tests the plan misses on
+[chi](https://github.com/go-chi/chi) at the commit pinned in the spec (see "Evaluation" in [SPEC.md](SPEC.md)).
+It clones chi into `eval-work/chi`, builds the CLI, and uses it only through `reverberations plan --json`.
+It runs the unchanged suite 5 times and keeps the tests that pass every time, samples `-n` small
+breakages (functions, constants and variables, types, deletions) that still compile, and for each
+one plans, runs the whole suite and scores the plan against the failing tests. It writes
+`eval/results/chi-seed1.json` and `.md`. Needs Docker and network (to clone and fetch modules); `go test ./...`
+needs neither.
+
+- All third-party tests and compiled third-party code run in Docker: the image is pinned by digest, tests
+  have `--network none`, run as your user rather than root with CPU and memory limits, and see the checkout
+  read-only. Only the cache directories under the work directory are writable. Containers are removed after
+  each run; nothing else is created.
+- The run is resumable: the baseline, the sampled breakages and every finished breakage are saved under
+  `-work` (default `eval-work`), so an interrupted run continues where it stopped. Delete the work directory
+  to start over; it refuses to mix runs with a different seed, `-n` or commit.
+- The same seed and commit give the same breakages and plans. `-verify` samples and plans a second time and
+  reports whether they agree byte for byte.
+- Scoring is a unit of "package directory + top-level test". A test that panics, exits or times out is
+  counted as failing, the tests it stopped are rerun alone, and a package that fails without naming a test
+  fails as a whole. `go test ./eval` runs the scoring and sampling tests with hand-computed answers.
+- `eval/results/chi-seed1-causes.json` holds the investigated cause of each missed failure
+  (`"<breakage>:<dir>::<Test>"`); the report marks a miss with no cause as NOT EXPLAINED.
