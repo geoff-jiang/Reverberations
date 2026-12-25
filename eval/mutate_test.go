@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"os"
@@ -360,5 +361,51 @@ func TestFirstOperatorRotatesWithTheSeed(t *testing.T) {
 	}
 	if len(used) != 4 {
 		t.Errorf("40 seeds used only the operators %v", used)
+	}
+}
+
+// The tag operators change what encoding/json reads, not only the text: the
+// mutated tag is read back with reflect.StructTag, the parser encoding uses.
+func TestTagOperatorsChangeTheEncodedKey(t *testing.T) {
+	cands, _ := EnumerateSource("p.go", []byte(sample))
+	tagOf := func(src []byte, field string) reflect.StructTag {
+		fset := token.NewFileSet()
+		f, err := parser.ParseFile(fset, "p.go", src, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var tag reflect.StructTag
+		ast.Inspect(f, func(n ast.Node) bool {
+			if fl, ok := n.(*ast.Field); ok && len(fl.Names) == 1 && fl.Names[0].Name == field && fl.Tag != nil {
+				tag = reflect.StructTag(strings.Trim(fl.Tag.Value, "`"))
+			}
+			return true
+		})
+		return tag
+	}
+	want := map[string]struct{ field, key, before, after string }{
+		"tag-rename Item.Name":    {"Name", "json", "name", "name_x"},
+		"tag-rename Item.Note":    {"Note", "json", "note,omitempty", "note_x,omitempty"},
+		"tag-omitempty Item.Note": {"Note", "json", "note,omitempty", "note"},
+		"struct-tag Item.Count":   {"Count", "json", "", "-"},
+	}
+	found := 0
+	for _, c := range cands {
+		for k, w := range want {
+			op, field, _ := strings.Cut(k, " ")
+			if c.Operator != op || !strings.Contains(c.Desc, field+" ") && !strings.HasSuffix(c.Desc, field) {
+				continue
+			}
+			found++
+			if got := tagOf([]byte(sample), w.field).Get(w.key); got != w.before {
+				t.Errorf("%s: before %q, want %q", k, got, w.before)
+			}
+			if got := tagOf(c.Apply([]byte(sample)), w.field).Get(w.key); got != w.after {
+				t.Errorf("%s: after %q, want %q", k, got, w.after)
+			}
+		}
+	}
+	if found != len(want) {
+		t.Errorf("found %d of %d candidates", found, len(want))
 	}
 }

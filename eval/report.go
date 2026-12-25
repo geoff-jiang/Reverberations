@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -38,7 +39,14 @@ type Cost struct {
 }
 
 func (e *evaluator) results(meta Meta, base *Baseline, smp *Sampling, recs []Record, det *Determinism) *Results {
-	r := &Results{Repo: meta.Repo, Module: e.module, Commit: meta.Commit, Seed: meta.Seed, N: meta.N, Env: e.info,
+	env := e.info
+	// The work directory is a local path (often under a home directory): the
+	// published results name it <work>.
+	env.CLIEnv = nil
+	for _, v := range e.info.CLIEnv {
+		env.CLIEnv = append(env.CLIEnv, strings.ReplaceAll(v, filepath.Dir(e.work), "<work>"))
+	}
+	r := &Results{Repo: meta.Repo, Module: e.module, Commit: meta.Commit, Seed: meta.Seed, N: meta.N, Env: env,
 		Baseline: base, Sampling: SamplingInfo{smp.Shares, smp.Categories}, Determinism: det, Breakages: recs, RippleCost: map[string]Cost{}}
 	var scores []BreakageScore
 	runs := map[string][]CLIRun{}
