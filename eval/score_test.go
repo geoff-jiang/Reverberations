@@ -256,3 +256,28 @@ func TestStableTests(t *testing.T) {
 		t.Errorf("excluded = %v, want %v", excluded, want)
 	}
 }
+
+func TestSavedDeterminismBelongsToItsRun(t *testing.T) {
+	e := &evaluator{work: t.TempDir()}
+	smp := &Sampling{Breakages: []Breakage{{ID: 1}}}
+	recs := []Record{{Breakage: Breakage{ID: 1}, PlanSHA256: "aa"}}
+	id := runID(smp, recs)
+	if e.loadDeterminism(id) != nil {
+		t.Fatal("found a check that was never saved")
+	}
+	if err := writeJSON(e.detPath(), &Determinism{Checked: true, SamplingIdentical: true, PlansChecked: 1, PlansIdentical: 1, RunID: id}); err != nil {
+		t.Fatal(err)
+	}
+	if d := e.loadDeterminism(id); d == nil || d.PlansIdentical != 1 {
+		t.Errorf("saved check not found: %+v", d)
+	}
+	// other plans, other breakages, or a file without an id: not reused
+	recs[0].PlanSHA256 = "bb"
+	if e.loadDeterminism(runID(smp, recs)) != nil {
+		t.Error("reused a check made for other plans")
+	}
+	smp.Breakages[0].ID = 2
+	if e.loadDeterminism(runID(smp, recs)) != nil {
+		t.Error("reused a check made for other breakages")
+	}
+}

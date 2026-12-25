@@ -175,11 +175,7 @@ func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outD
 			return err
 		}
 	} else {
-		det = &Determinism{}
-		_ = readJSON(filepath.Join(work, "determinism.json"), det)
-		if !det.Checked {
-			det = nil
-		}
+		det = e.loadDeterminism(runID(smp, recs))
 	}
 	res := e.results(meta, base, smp, recs, det)
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
@@ -631,12 +627,37 @@ type Determinism struct {
 	PlansIdentical     int      `json:"plans_byte_identical"`
 	Mismatches         []string `json:"mismatches,omitempty"`
 	SamplingAttemptsOK bool     `json:"sampling_statistics_identical"`
+	RunID              string   `json:"run_id"` // the breakages and plans that were checked; see runID
+}
+
+// runID identifies what a determinism check was about: the sampled breakages and
+// the plan hash of each, so a saved check is never shown beside other results.
+func runID(smp *Sampling, recs []Record) string {
+	h := sha256.New()
+	b, _ := json.Marshal(smp.Breakages)
+	h.Write(b)
+	for _, r := range recs {
+		fmt.Fprintf(h, "\n%d %d %s", r.ID, r.Analysis.Exit, r.PlanSHA256)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// detPath is where both the writer and the reader of the check look.
+func (e *evaluator) detPath() string { return filepath.Join(e.work, "determinism.json") }
+
+// loadDeterminism returns the saved check if it was made for this run, else nil.
+func (e *evaluator) loadDeterminism(id string) *Determinism {
+	var d Determinism
+	if readJSON(e.detPath(), &d) != nil || !d.Checked || d.RunID != id {
+		return nil
+	}
+	return &d
 }
 
 // determinism samples a second time and plans every breakage a second time. The
 // plan JSON carries no time or memory, so the plans must be equal byte for byte.
 func (e *evaluator) determinism(n int, seed uint64, first *Sampling, recs []Record) (*Determinism, error) {
-	d := &Determinism{Checked: true}
+	d := &Determinism{Checked: true, RunID: runID(first, recs)}
 	var again Sampling
 	if err := e.drawSample(n, seed, &again); err != nil {
 		return nil, err
@@ -670,7 +691,7 @@ func (e *evaluator) determinism(n int, seed uint64, first *Sampling, recs []Reco
 		}
 		log.Printf("determinism: breakage %d %s", rec.ID, map[bool]string{true: "identical", false: "DIFFERENT"}[again.PlanSHA256 == rec.PlanSHA256])
 	}
-	return d, writeJSON(filepath.Join(e.work, "determinism.json"), d)
+	return d, writeJSON(e.detPath(), d)
 }
 
 func readJSON(p string, v any) error {

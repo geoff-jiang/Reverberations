@@ -734,6 +734,14 @@
       }
     ]
   },
+  "determinism": {
+    "checked": true,
+    "sampling_identical": true,
+    "plans_checked": 30,
+    "plans_byte_identical": 30,
+    "sampling_statistics_identical": true,
+    "run_id": "8dc563456ea0831b0d80c4c84d2e3b87851c0c48e925501b1ef394d056c24a5e"
+  },
   "totals": {
     "breakages": 30,
     "scored": 15,
