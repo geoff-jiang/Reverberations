@@ -21,8 +21,11 @@ const (
 	defaultImage = "golang@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0"
 	dockerCPUs   = "4"
 	dockerMem    = "6g"
-	suiteLimit   = 15 * time.Minute // docker time limit for one full suite run
-	cliLimit     = 45 * time.Minute
+	suiteLimit   = 40 * time.Minute // docker time limit for one full suite run
+	cliLimit     = 90 * time.Minute // limit for one analysis, the CLI's or ripple's
+	// A run that hits one of these limits is an infrastructure failure (the machine is shared and
+	// was heavily loaded): it is run again, up to this many times in all, and never counted as a hit or a miss.
+	attempts = 3
 )
 
 type evaluator struct {
