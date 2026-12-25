@@ -6,6 +6,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -27,11 +28,30 @@ type span struct {
 	decl                 bool // constant, variable or type declaration: declItems compares these
 }
 
+// importSpec is one import: the name written before the path, if any, and the path.
+type importSpec struct{ name, path string }
+
+// bound is the name the spec is known by without asking the go command: the one
+// written, else a guess from the path.
+func (s importSpec) bound() string {
+	if s.name != "" {
+		return s.name
+	}
+	return importName(s.path)
+}
+
+// qualUse is a use of the qualifier name at a line.
+type qualUse struct {
+	name string
+	line int
+}
+
 type parsed struct {
 	lines   []string
 	spans   []span
 	pkgName string
-	imports map[string]string // local name -> import path, blank and dot imports excluded
+	imports []importSpec
+	uses    []qualUse // every x in x.Sel that no declaration of the file explains: a package qualifier, or a name of another file
 	// comments holds the lines that contain only an ordinary comment: one that
 	// cannot affect behaviour (not a directive or cgo preamble).
 	comments map[int]bool
@@ -50,18 +70,23 @@ func (m *mapper) parse(src []byte, rel string) (*parsed, error) {
 	pkg := m.pkgPath(rel, f.Name.Name)
 	// Real positions: a //line directive must not move code away from the diff's lines.
 	line := func(p token.Pos) int { return fset.PositionFor(p, false).Line }
-	ps := &parsed{lines: strings.Split(string(src), "\n"), pkgName: f.Name.Name, imports: map[string]string{}}
+	ps := &parsed{lines: strings.Split(string(src), "\n"), pkgName: f.Name.Name}
 	for _, im := range f.Imports {
 		p, _ := strconv.Unquote(im.Path.Value)
-		name := importName(p)
+		s := importSpec{path: p}
 		if im.Name != nil {
-			name = im.Name.Name
+			s.name = im.Name.Name
 		}
-		if name == "_" || name == "." {
-			continue // these lines are never benign, so scan reports them
-		}
-		ps.imports[name] = p
+		ps.imports = append(ps.imports, s)
 	}
+	ast.Inspect(f, func(n ast.Node) bool {
+		if sel, ok := n.(*ast.SelectorExpr); ok {
+			if id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil {
+				ps.uses = append(ps.uses, qualUse{id.Name, line(id.Pos())})
+			}
+		}
+		return true
+	})
 	ps.comments, ps.directives = map[int]bool{}, map[int]bool{}
 	preamble := map[*ast.CommentGroup]bool{}
 	for _, d := range f.Decls {
@@ -286,7 +311,7 @@ func (m *mapper) goFile(f changedFile, rel string) {
 		if err != nil {
 			m.gap(f.path, 0, "cannot parse the base version: "+err.Error())
 		} else {
-			m.header(f.path, base, head)
+			m.header(f, rel, base, head)
 		}
 	}
 	for _, h := range hunks {
@@ -311,7 +336,7 @@ func (m *mapper) goFile(f changedFile, rel string) {
 				m.removedFns = append(m.removedFns, removedFn{*s.fn, f.path, s.declLine, strings.HasSuffix(rel, "_test.go")})
 			}
 		}
-		where := "base version lines " + itoa(h.oldStart) + "-" + itoa(h.oldStart+h.oldCount-1)
+		where := "base version lines " + strconv.Itoa(h.oldStart) + "-" + strconv.Itoa(h.oldStart+h.oldCount-1)
 		if outside > 0 && h.newCount == 0 {
 			m.gap(f.path, 0, "lines removed outside any function ("+where+")")
 		} else if outside > 0 && headOutside == 0 {
@@ -363,7 +388,7 @@ func (m *mapper) deletedFile(f changedFile, rel string) {
 			continue // the file was built; its constraint line says nothing more
 		}
 		if _, outside := base.scan(n+1, n+1); outside > 0 {
-			m.gap(f.path, 0, "deleted file had code outside any function that cannot be traced (base version line "+itoa(n+1)+": a directive or other non-declaration)")
+			m.gap(f.path, 0, "deleted file had code outside any function that cannot be traced (base version line "+strconv.Itoa(n+1)+": a directive or other non-declaration)")
 			return
 		}
 	}
@@ -415,15 +440,121 @@ func (m *mapper) markPkg(pkg, why string, own bool) {
 
 // header reports package clause and import changes that alter the meaning of
 // code whose own lines did not change.
-func (m *mapper) header(file string, base, head *parsed) {
+func (m *mapper) header(f changedFile, rel string, base, head *parsed) {
 	if base.pkgName != head.pkgName {
-		m.gap(file, 0, "package renamed from "+base.pkgName+" to "+head.pkgName)
+		m.gap(f.path, 0, "package renamed from "+base.pkgName+" to "+head.pkgName)
 	}
-	for name, p := range head.imports {
-		if old, ok := base.imports[name]; ok && old != p {
-			m.gap(file, 0, "import "+name+" now refers to "+p+" instead of "+old)
+	m.reboundImports(f, rel, base, head)
+}
+
+// reboundImports finds code that an import added to the file makes mean
+// something else although its own lines are the same: it names the package by
+// a name that the old import bound to another package, as when a directory is
+// swapped for one that declares the same package name. That code is changed.
+// A dot or blank import cannot be told from its lines: its changed line is
+// already reported by scan.
+func (m *mapper) reboundImports(f changedFile, rel string, base, head *parsed) {
+	had := map[importSpec]bool{}
+	for _, s := range base.imports {
+		had[s] = true
+	}
+	var added []importSpec
+	kept := map[string]bool{} // names that unchanged imports go by
+	for _, s := range head.imports {
+		switch {
+		case s.name == "_" || s.name == "." || s.path == "C":
+		case !had[s]:
+			added = append(added, s)
+		default:
+			kept[s.bound()] = true
+		}
+	}
+	var cands []qualUse
+	for _, u := range head.uses {
+		if !kept[u.name] {
+			cands = append(cands, u)
+		}
+	}
+	if len(added) == 0 || len(cands) == 0 {
+		return // an import added with the code that uses it needs nothing more
+	}
+	var unnamed []string
+	for _, s := range added {
+		if s.name == "" {
+			unnamed = append(unnamed, s.path)
+		}
+	}
+	names := m.packageNames(unnamed)
+	goes := map[string]bool{} // names the added imports go by
+	for _, s := range added {
+		if s.name != "" {
+			goes[s.name] = true
+		} else {
+			goes[names[s.path]] = true
+		}
+	}
+	pkg := m.pkgPath(rel, head.pkgName)
+	for _, u := range cands {
+		if !goes[u.name] {
+			continue
+		}
+		if fn := head.funcAt(u.line); fn != nil {
+			m.changedFn(f, rel, *fn)
+		} else if it := head.declAt(u.line); it != nil {
+			m.plan.ChangedDeclarations = append(m.plan.ChangedDeclarations, plan.Declaration{Kind: it.kind, Package: pkg, Name: it.name, File: f.path, Line: it.line})
 		}
 	}
 }
 
-func itoa(n int) string { return strconv.Itoa(n) }
+// funcAt is the function whose lines include line.
+func (ps *parsed) funcAt(line int) *span {
+	for i, s := range ps.spans {
+		if s.fn != nil && s.start <= line && line <= s.end {
+			return &ps.spans[i]
+		}
+	}
+	return nil
+}
+
+// declAt is the smallest constant, variable, type, field or method whose lines include line.
+func (ps *parsed) declAt(line int) *declItem {
+	var in *declItem
+	for i, it := range ps.decls {
+		if it.start <= line && line <= it.end && (in == nil || it.end-it.start < in.end-in.start) {
+			in = &ps.decls[i]
+		}
+	}
+	return in
+}
+
+// packageNames asks the go command for the package name of each import path,
+// since a path only says what the package is called by convention. A path it
+// cannot resolve gets the name its last element suggests.
+func (m *mapper) packageNames(paths []string) map[string]string {
+	if m.pkgNames == nil {
+		m.pkgNames = map[string]string{}
+	}
+	var todo []string
+	for _, p := range paths {
+		if _, ok := m.pkgNames[p]; !ok {
+			todo = append(todo, p)
+		}
+	}
+	if len(todo) > 0 {
+		cmd := exec.Command("go", append([]string{"list", "-e", "-f", "{{.ImportPath}}\t{{.Name}}", "--"}, todo...)...)
+		cmd.Dir = filepath.Join(m.root, filepath.FromSlash(m.modRel))
+		cmd.Env = append(os.Environ(), m.goEnv...)
+		out, _ := cmd.Output() // a path that does not resolve has no name, and is guessed below
+		for _, line := range strings.Split(string(out), "\n") {
+			if p, n, ok := strings.Cut(line, "\t"); ok && n != "" {
+				m.pkgNames[p] = n
+			}
+		}
+		for _, p := range todo {
+			if _, ok := m.pkgNames[p]; !ok {
+				m.pkgNames[p] = importName(p)
+			}
+		}
+	}
+	return m.pkgNames
+}

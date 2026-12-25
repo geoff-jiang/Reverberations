@@ -33,7 +33,7 @@ func declItems(fset *token.FileSet, src []byte, f *ast.File) (items []declItem, 
 	toks := func(nodes ...ast.Node) string {
 		var sb strings.Builder
 		for _, n := range nodes {
-			a, b := fset.Position(n.Pos()).Offset, fset.Position(n.End()).Offset
+			a, b := fset.PositionFor(n.Pos(), false).Offset, fset.PositionFor(n.End(), false).Offset
 			var s scanner.Scanner
 			fs := token.NewFileSet()
 			s.Init(fs.AddFile("", fs.Base(), b-a), src[a:b], nil, 0)

@@ -25,7 +25,6 @@ const Generic = "has changed code"
 func (l *loaded) broader(modPath string, marks []Mark) []plan.BroaderPackage {
 	type m struct {
 		why  string
-		self bool // a test of this directory is affected whatever it imports
 		deep bool // importers are affected too
 	}
 	by := map[string]*m{}
@@ -36,7 +35,7 @@ func (l *loaded) broader(modPath string, marks []Mark) []plan.BroaderPackage {
 			e = &m{}
 			by[pkg] = e
 		}
-		e.self, e.deep = true, e.deep || !k.Own
+		e.deep = e.deep || !k.Own
 		if e.why == "" || e.why == Generic {
 			e.why = k.Why
 		}

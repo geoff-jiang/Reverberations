@@ -56,8 +56,9 @@ func (g git) withPrivateIndex() (_ git, cleanup func(), err error) {
 	return g, cleanup, nil
 }
 
-// run executes git without external diff drivers and with literal pathspecs so
-// odd names are safe.
+// run executes git with literal pathspecs, so odd names are safe. It does not
+// stop external diff drivers or textconv filters: a command that diffs must
+// pass --no-ext-diff and --no-textconv itself, as changedFiles and hunks do.
 func (g git) run(args ...string) ([]byte, error) {
 	cmd := g.cmd(args...)
 	var out, errb bytes.Buffer

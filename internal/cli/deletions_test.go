@@ -65,7 +65,7 @@ func delOf(t *testing.T, r *testrepo.Repo, args ...string) (delPlan, testrepo.Re
 // sameAgain fails unless a second run prints exactly what res printed.
 func sameAgain(t *testing.T, r *testrepo.Repo, res testrepo.Result, args ...string) {
 	t.Helper()
-	if again := r.Run(append([]string{"plan", "--json"}, args...)...); again.Stdout != res.Stdout {
+	if again := r.Run(append([]string{"plan", "--json"}, args...)...); withoutAnalysisTime(again.Stdout) != withoutAnalysisTime(res.Stdout) {
 		t.Fatalf("output differs between runs:\n%s\n---\n%s", res.Stdout, again.Stdout)
 	}
 }

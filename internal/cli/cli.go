@@ -65,6 +65,7 @@ func Run(args []string, stdout, stderr io.Writer, dir string) int {
 		out = p.Text()
 	}
 	if _, err := stdout.Write(out); err != nil {
+		fmt.Fprintf(stderr, "reverberations: writing the plan to standard output: %v\n", err)
 		return ExitFailure
 	}
 	if len(p.Gaps) > 0 {

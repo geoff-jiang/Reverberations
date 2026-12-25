@@ -168,7 +168,7 @@ func Top() int { return Long() + Zed() }
 	for i := 0; i < 6; i++ {
 		res := r.Run("plan", "--json")
 		if i == 0 {
-			first = res.Stdout
+			first = withoutAnalysisTime(res.Stdout)
 			as, _ := affectedOf(t, r)
 			if a := find(as, "TestTop"); a == nil || pathNames(a) != "TestTop>Top>Zed>X" {
 				t.Fatalf("not the shortest, smallest path: %+v", as)
@@ -176,7 +176,7 @@ func Top() int { return Long() + Zed() }
 			if a := find(as, "TestMid"); a == nil || pathNames(a) != "TestMid>Mid>Alpha>X" {
 				t.Fatalf("tie not broken by name: %+v", as)
 			}
-		} else if res.Stdout != first {
+		} else if withoutAnalysisTime(res.Stdout) != first {
 			t.Fatalf("run %d differs:\n%s\nvs\n%s", i, res.Stdout, first)
 		}
 	}

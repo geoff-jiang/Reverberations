@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"go/build"
 	"go/parser"
@@ -16,6 +17,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/geoff-jiang/Reverberations/internal/plan"
 	"github.com/geoff-jiang/Reverberations/internal/trace"
@@ -25,6 +27,7 @@ import (
 // It compares base (a revision) with the working tree, or with
 // head when that is not nil.
 func Plan(dir, base string, head *string) (*plan.Plan, error) {
+	start := time.Now()
 	probe := git{dir: dir}
 	out, err := probe.run("rev-parse", "--show-toplevel", "--show-prefix")
 	if err != nil {
@@ -74,11 +77,17 @@ func Plan(dir, base string, head *string) (*plan.Plan, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx, err := goBuildContext(filepath.Join(hroot, filepath.FromSlash(modRel)))
+	modDir := filepath.Join(hroot, filepath.FromSlash(modRel))
+	genv, cleanEnv, err := goEnv(modDir)
 	if err != nil {
 		return nil, err
 	}
-	m := &mapper{g: g, root: hroot, modRel: modRel, modPath: modPath, plan: p, ctx: ctx}
+	defer cleanEnv()
+	ctx, err := goBuildContext(modDir)
+	if err != nil {
+		return nil, err
+	}
+	m := &mapper{g: g, root: hroot, modRel: modRel, modPath: modPath, plan: p, ctx: ctx, goEnv: genv}
 	if snap != nil {
 		m.scrub = append(m.scrub, hroot)
 		for _, l := range snap.gitlinks {
@@ -99,6 +108,7 @@ func Plan(dir, base string, head *string) (*plan.Plan, error) {
 		}
 	}
 	p.Finalize(len(files))
+	p.AnalysisMS = time.Since(start).Milliseconds()
 	return p, nil
 }
 
@@ -173,9 +183,12 @@ type mapper struct {
 	ctx        build.Context
 	embeds     map[string]string // absolute path of an embedded file -> importing package
 	embedsDone bool
+	embedsErr  string // why go list could not tell which files are embedded; "" when it could
 	fullSuite  *plan.Recommendation
-	marks      []trace.Mark // packages whose tests the broader tier must consider
-	scrub      []string     // temporary directories whose names must not reach the output
+	marks      []trace.Mark      // packages whose tests the broader tier must consider
+	scrub      []string          // temporary directories whose names must not reach the output
+	goEnv      []string          // environment every go command of the head version gets, see goEnv
+	pkgNames   map[string]string // import path -> package name, see packageNames
 
 	// Removals are collected per file and settled once every changed file has
 	// been read: a declaration that moved to another file of its package is not removed.
@@ -234,7 +247,15 @@ func (m *mapper) embedded(abs string) (string, bool) {
 		m.embeds = map[string]string{}
 		cmd := exec.Command("go", "list", "-e", "-json=ImportPath,Dir,EmbedFiles,TestEmbedFiles,XTestEmbedFiles", "./...")
 		cmd.Dir = filepath.Join(m.root, filepath.FromSlash(m.modRel))
-		if out, err := cmd.Output(); err == nil {
+		cmd.Env = append(os.Environ(), m.goEnv...)
+		out, err := cmd.Output()
+		if err != nil {
+			m.embedsErr = err.Error()
+			var ee *exec.ExitError
+			if errors.As(err, &ee) && len(bytes.TrimSpace(ee.Stderr)) > 0 {
+				m.embedsErr = strings.Join(strings.Fields(string(ee.Stderr)), " ")
+			}
+		} else {
 			dec := json.NewDecoder(bytes.NewReader(out))
 			for {
 				var p struct {
@@ -276,7 +297,7 @@ func (m *mapper) file(f changedFile) {
 	if m.modRel != "" {
 		var ok bool
 		if rel, ok = strings.CutPrefix(f.path, m.modRel+"/"); !ok {
-			m.outside(f.path, f.status == 'D')
+			m.inAnalyzedModule(f.path, f.status == 'D')
 			return
 		}
 	}
@@ -288,7 +309,7 @@ func (m *mapper) file(f changedFile) {
 		m.modFile(f.path, "vendor directory")
 		return
 	}
-	if !m.outside(f.path, f.status == 'D') {
+	if !m.inAnalyzedModule(f.path, f.status == 'D') {
 		return
 	}
 	abs := filepath.Join(m.root, filepath.FromSlash(f.path))
@@ -299,6 +320,8 @@ func (m *mapper) file(f changedFile) {
 		} else if dir, ok := testDataOwner(rel); ok {
 			m.mark(strings.TrimPrefix(dir, "./"), "has changed testdata", true)
 			m.gapKind(plan.KindTestData, f.path, "test data file; the tests that read it cannot be traced, run the tests of "+dir+" (go test "+dir+")")
+		} else if m.embedsErr != "" {
+			m.gapKind(plan.KindNonGoFile, f.path, "not a Go file; the analysis cannot tell which tests depend on it, and the check for //go:embed files failed, so it may be embedded into a package ("+m.embedsErr+")")
 		} else {
 			m.gapKind(plan.KindNonGoFile, f.path, "not a Go file; the analysis cannot tell which tests depend on it")
 		}
@@ -365,10 +388,10 @@ func importsC(ctx build.Context, abs string) bool {
 	return false
 }
 
-// outside reports whether p belongs to the analyzed module (true), or records a
+// inAnalyzedModule reports whether p belongs to the analyzed module (true), or records a
 // gap naming the other module, or the absence of one, that it belongs to.
 // A deleted file belongs to the module it had in the base commit.
-func (m *mapper) outside(p string, deleted bool) bool {
+func (m *mapper) inAnalyzedModule(p string, deleted bool) bool {
 	dir := path.Dir(p)
 	if dir == "." {
 		dir = ""

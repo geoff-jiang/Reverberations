@@ -1,9 +1,11 @@
 package plan
 
 import (
+	"cmp"
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -103,25 +105,11 @@ func (p *Plan) Target(modRel string, importedBy, baseImportedBy map[string][]str
 		p.Targeted.Tests = append(p.Targeted.Tests, t)
 		byDir[pkg] = append(byDir[pkg], a.Name)
 	}
-	sort.Slice(p.Targeted.Tests, func(i, j int) bool {
-		a, b := p.Targeted.Tests[i], p.Targeted.Tests[j]
-		if a.Package != b.Package {
-			return a.Package < b.Package
-		}
-		if a.File != b.File {
-			return a.File < b.File
-		}
-		return a.Line < b.Line
+	slices.SortFunc(p.Targeted.Tests, func(a, b Test) int {
+		return cmp.Or(cmp.Compare(a.Package, b.Package), cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), compareFunctions(a.Function, b.Function))
 	})
-	sort.Slice(p.Targeted.Gone, func(i, j int) bool {
-		a, b := p.Targeted.Gone[i], p.Targeted.Gone[j]
-		if a.Package != b.Package {
-			return a.Package < b.Package
-		}
-		if a.Name != b.Name {
-			return a.Name < b.Name
-		}
-		return a.File < b.File
+	slices.SortFunc(p.Targeted.Gone, func(a, b Function) int {
+		return cmp.Or(cmp.Compare(a.Package, b.Package), cmp.Compare(a.Name, b.Name), cmp.Compare(a.File, b.File), compareFunctions(a, b))
 	})
 	pkgs := make([]string, 0, len(byDir))
 	for pkg := range byDir {
