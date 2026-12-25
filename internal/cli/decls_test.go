@@ -44,7 +44,7 @@ func declsOf(t *testing.T, r *testrepo.Repo) (declPlan, testrepo.Result) {
 	if err := json.Unmarshal([]byte(res.Stdout), &p); err != nil {
 		t.Fatalf("bad JSON: %v\n%s\n%s", err, res.Stdout, res.Stderr)
 	}
-	if again := r.Run("plan", "--json").Stdout; again != res.Stdout {
+	if again := r.Run("plan", "--json").Stdout; withoutAnalysisTime(again) != withoutAnalysisTime(res.Stdout) {
 		t.Fatal("output differs between runs")
 	}
 	return p, res

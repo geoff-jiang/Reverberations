@@ -2,7 +2,9 @@
 package plan
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
 	"sort"
 )
 
@@ -37,6 +39,10 @@ type Plan struct {
 	Limits []string `json:"limits"`
 	// Recommendations are machine-readable follow-ups, such as the full suite.
 	Recommendations []Recommendation `json:"recommendations"`
+	// AnalysisMS is how long the analysis took, in milliseconds. It is the only
+	// field of the JSON that differs between two runs on the same input, and it
+	// is not in the text.
+	AnalysisMS int64 `json:"analysis_ms"`
 }
 
 // Gap kinds classify why a change could not be mapped.
@@ -57,6 +63,7 @@ var StandingLimits = []string{
 	"callbacks given to code outside the module are not followed",
 	"//go:linkname and assembly links between functions are not followed",
 	"only the active build configuration (GOOS, GOARCH, tags, cgo) is analyzed",
+	"only tests of the analyzed module are considered; tests of other modules that depend on it are not",
 }
 
 // Recommendation is a follow-up action with an exact command.
@@ -159,19 +166,7 @@ func (g Gap) Location() string {
 // Finalize sorts and de-duplicates the findings and sets Result.
 // changedFiles is the number of files that differ between the compared inputs.
 func (p *Plan) Finalize(changedFiles int) {
-	sort.Slice(p.ChangedFunctions, func(i, j int) bool {
-		a, b := p.ChangedFunctions[i], p.ChangedFunctions[j]
-		if a.Package != b.Package {
-			return a.Package < b.Package
-		}
-		if a.Receiver != b.Receiver {
-			return a.Receiver < b.Receiver
-		}
-		if a.Name != b.Name {
-			return a.Name < b.Name
-		}
-		return a.File < b.File
-	})
+	slices.SortFunc(p.ChangedFunctions, compareFunctions)
 	fns := p.ChangedFunctions[:0]
 	for i, f := range p.ChangedFunctions {
 		if i == 0 || f != p.ChangedFunctions[i-1] {
@@ -179,18 +174,9 @@ func (p *Plan) Finalize(changedFiles int) {
 		}
 	}
 	p.ChangedFunctions = fns
-	sort.Slice(p.ChangedDeclarations, func(i, j int) bool {
-		a, b := p.ChangedDeclarations[i], p.ChangedDeclarations[j]
-		if a.Package != b.Package {
-			return a.Package < b.Package
-		}
-		if a.Name != b.Name {
-			return a.Name < b.Name
-		}
-		if a.Kind != b.Kind {
-			return a.Kind < b.Kind
-		}
-		return a.File < b.File
+	slices.SortFunc(p.ChangedDeclarations, func(a, b Declaration) int {
+		return cmp.Or(cmp.Compare(a.Package, b.Package), cmp.Compare(a.Name, b.Name), cmp.Compare(a.Kind, b.Kind),
+			cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), compareBool(a.Removed, b.Removed))
 	})
 	decls := p.ChangedDeclarations[:0]
 	for i, d := range p.ChangedDeclarations {
@@ -199,25 +185,11 @@ func (p *Plan) Finalize(changedFiles int) {
 		}
 	}
 	p.ChangedDeclarations = decls
-	sort.Slice(p.Affected, func(i, j int) bool {
-		a, b := p.Affected[i], p.Affected[j]
-		if a.Package != b.Package {
-			return a.Package < b.Package
-		}
-		if a.File != b.File {
-			return a.File < b.File
-		}
-		return a.Line < b.Line
+	slices.SortFunc(p.Affected, func(a, b Affected) int {
+		return cmp.Or(cmp.Compare(a.Package, b.Package), cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), compareFunctions(a.Function, b.Function))
 	})
-	sort.Slice(p.Gaps, func(i, j int) bool {
-		a, b := p.Gaps[i], p.Gaps[j]
-		if a.File != b.File {
-			return a.File < b.File
-		}
-		if a.Line != b.Line {
-			return a.Line < b.Line
-		}
-		return a.Reason < b.Reason
+	slices.SortFunc(p.Gaps, func(a, b Gap) int {
+		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Reason, b.Reason), cmp.Compare(a.Kind, b.Kind))
 	})
 	gaps := p.Gaps[:0]
 	for i, g := range p.Gaps {
@@ -244,4 +216,23 @@ func (p *Plan) Finalize(changedFiles int) {
 	default:
 		p.Result = Complete
 	}
+}
+
+// compareFunctions orders functions by package, receiver, name, file and line,
+// then by every remaining field, so that two different functions never tie
+// and the order does not depend on the sorting algorithm.
+func compareFunctions(a, b Function) int {
+	return cmp.Or(cmp.Compare(a.Package, b.Package), cmp.Compare(a.Receiver, b.Receiver), cmp.Compare(a.Name, b.Name),
+		cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Kind, b.Kind),
+		compareBool(a.Removed, b.Removed), compareBool(a.Base, b.Base))
+}
+
+func compareBool(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case b:
+		return -1
+	}
+	return 1
 }

@@ -413,11 +413,11 @@ func TestAwkwardPathsAndUserGitConfig(t *testing.T) {
 func TestChangesOutsideEditedLinesAreNeverSilent(t *testing.T) {
 	t.Parallel()
 	src := "package a\n\nimport \"text/template\"\n\nfunc F() string {\n\treturn `x\ny`\n}\n\nvar T = template.New\n"
-	for name, c := range map[string]struct{ old, new, attrs, wantGap, wantFn string }{
-		"import swapped":           {"text/template", "html/template", "", "import template now refers to html/template", ""},
-		"package renamed":          {"package a", "package z", "", "package renamed", ""},
-		"blank line in raw string": {"`x\n", "`x\n\n", "", "", "example.com/shop/a.F"},
-		"binary attribute":         {"return `x", "return `w", "*.go binary\n", "", "example.com/shop/a.F"},
+	for name, c := range map[string]struct{ old, new, attrs, wantGap, wantFn, wantDecl string }{
+		"import swapped":           {"text/template", "html/template", "", "", "", "T"}, // T uses template without a changed line
+		"package renamed":          {"package a", "package z", "", "package renamed", "", ""},
+		"blank line in raw string": {"`x\n", "`x\n\n", "", "", "example.com/shop/a.F", ""},
+		"binary attribute":         {"return `x", "return `w", "*.go binary\n", "", "example.com/shop/a.F", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := testrepo.New(t)
@@ -431,6 +431,9 @@ func TestChangesOutsideEditedLinesAreNeverSilent(t *testing.T) {
 			p := assertSamePlan(t, r)
 			if got := strings.Join(names(p), ","); got != c.wantFn {
 				t.Errorf("functions %q, want %q", got, c.wantFn)
+			}
+			if c.wantDecl != "" && (len(p.Declarations) != 1 || p.Declarations[0].Name != c.wantDecl) {
+				t.Errorf("declarations %+v, want %s", p.Declarations, c.wantDecl)
 			}
 			if c.wantGap == "" && len(p.Gaps) != 0 || c.wantGap != "" && (len(p.Gaps) != 1 || !strings.Contains(p.Gaps[0].Reason, c.wantGap)) {
 				t.Errorf("gaps %+v, want %q", p.Gaps, c.wantGap)

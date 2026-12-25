@@ -1,6 +1,8 @@
 package trace
 
 import (
+	"go/ast"
+	"go/token"
 	"maps"
 	"path/filepath"
 	"runtime"
@@ -43,9 +45,10 @@ type Result struct {
 
 // Removed is what the change removed, to be traced in the base version of the module.
 type Removed struct {
-	Dir, Root string // the module directory and the repository root of the base version
-	Seeds     []Seed // removed functions and methods
-	Decls     []Decl // removed constants, variables, types, fields and interface methods
+	Dir, Root string   // the module directory and the repository root of the base version
+	Env       []string // environment entries for its go commands
+	Seeds     []Seed   // removed functions and methods
+	Decls     []Decl   // removed constants, variables, types, fields and interface methods
 }
 
 // baseSide prefixes the gaps that come from loading the base version.
@@ -54,14 +57,15 @@ const baseSide = "base version: "
 // Run loads the module in dir (module path modPath, inside the repository at
 // root) and walks callers of seeds backwards through functions of that module.
 // Callers are found at any distance; each function is visited once, so cycles end.
+// goEnv is added to the environment of every go command, see analyze.goEnv.
 // decls are changed constants, variables, types, fields and interface methods:
 // the functions that refer to them are traced like seeds, and a declaration
 // nothing refers to becomes a mark with the reason.
 // removed, when not nil, is traced the same way in the base version, after the
 // head version has been released from memory; only tests that are still run at
 // head are kept.
-func Run(dir, root, modPath string, seeds []Seed, decls []Decl, marks []Mark, removed *Removed) *Result {
-	l, gaps := load(dir, root, modPath, "")
+func Run(dir, root, modPath string, goEnv []string, seeds []Seed, decls []Decl, marks []Mark, removed *Removed) *Result {
+	l, gaps := load(dir, root, modPath, goEnv, "")
 	res := &Result{Gaps: gaps}
 	if l == nil {
 		return res
@@ -92,11 +96,7 @@ func Run(dir, root, modPath string, seeds []Seed, decls []Decl, marks []Mark, re
 // traceHead walks callers of the changed functions in the loaded head version.
 // It returns the marks for packages whose initializers reach a change.
 func traceHead(l *loaded, root string, seeds []Seed, best chains, perRoot map[string]chains, tests map[testKey]testDecl, res *Result) []Mark {
-	prog, _ := ssautil.AllPackages(l.pkgs, ssa.InstantiateGenerics)
-	prog.Build()
-	all := ssautil.AllFunctions(prog)
-	g := vta.CallGraph(all, cha.CallGraph(prog))
-	w := &walker{prog: prog, g: g, l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}, tests: tests}
+	w, all := newWalker(l, root, tests)
 	var initPkgs []string
 	res.Affected, initPkgs = w.walk(all, seeds, best)
 	w.preferImported(all, seeds, perRoot, res.Affected)
@@ -114,7 +114,7 @@ func traceHead(l *loaded, root string, seeds []Seed, best chains, perRoot map[st
 // A kept test carries its path in the base version, every frame marked Base.
 // headTests are the tests of the head version.
 func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl, res *Result) []Mark {
-	l, gaps := load(r.Dir, r.Root, modPath, baseSide)
+	l, gaps := load(r.Dir, r.Root, modPath, r.Env, baseSide)
 	res.Gaps = append(res.Gaps, gaps...)
 	if l == nil {
 		return nil
@@ -139,11 +139,8 @@ func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl
 		}
 	}
 	if len(r.Seeds) > 0 || len(best) > 0 {
-		prog, _ := ssautil.AllPackages(l.pkgs, ssa.InstantiateGenerics)
-		prog.Build()
-		all := ssautil.AllFunctions(prog)
-		g := vta.CallGraph(all, cha.CallGraph(prog))
-		w := &walker{prog: prog, g: g, l: l, root: realPath(r.Root), fns: map[*ssa.Function]plan.Function{}, tests: tests, seen: map[Seed]bool{}}
+		w, all := newWalker(l, r.Root, tests)
+		w.seen = map[Seed]bool{}
 		found, initPkgs := w.walk(all, r.Seeds, best)
 		for _, s := range r.Seeds {
 			if !w.seen[s] {
@@ -184,6 +181,16 @@ func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl
 	return marks
 }
 
+// newWalker builds the SSA program, the VTA call graph and the walker of the
+// loaded module at repository root root, and returns it with every function.
+func newWalker(l *loaded, root string, tests map[testKey]testDecl) (*walker, map[*ssa.Function]bool) {
+	prog, _ := ssautil.AllPackages(l.pkgs, ssa.InstantiateGenerics)
+	prog.Build()
+	all := ssautil.AllFunctions(prog)
+	g := vta.CallGraph(all, cha.CallGraph(prog))
+	return &walker{prog: prog, g: g, l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}, tests: tests}, all
+}
+
 func realPath(p string) string {
 	if r, err := filepath.EvalSymlinks(p); err == nil {
 		return r
@@ -202,9 +209,12 @@ type walker struct {
 }
 
 // canon is the declared function a node belongs to: closures map to their
-// outermost enclosing function and generic instances to their origin.
+// outermost enclosing function and generic instances to their origin. A
+// function literal in a package-level declaration has no declared function
+// around it, only the compiler's package initializer, so it is its own
+// function (see describe).
 func canon(f *ssa.Function) *ssa.Function {
-	for f.Parent() != nil {
+	for f.Parent() != nil && f.Parent().Synthetic != initializer {
 		f = f.Parent()
 	}
 	if o := f.Origin(); o != nil {
@@ -212,6 +222,10 @@ func canon(f *ssa.Function) *ssa.Function {
 	}
 	return f
 }
+
+// initializer is the Synthetic of the function that runs a package's
+// package-level declarations.
+const initializer = "package initializer"
 
 // hidden functions are compiler-generated (wrappers, thunks, package initializers).
 func hidden(c *ssa.Function) bool {
@@ -233,12 +247,44 @@ func (w *walker) describe(c *ssa.Function) plan.Function {
 	if strings.HasPrefix(name, "init#") {
 		name = "init"
 	}
-	recv := recvOf(c.Signature)
-	file := pos.Filename
-	if rel, err := filepath.Rel(w.root, realPath(file)); err == nil {
-		file = filepath.ToSlash(rel)
+	if c.Parent() != nil { // a literal in a package-level declaration is named after it
+		name = w.declaredName(c, name)
 	}
-	return plan.Function{Package: basePath(c.Pkg.Pkg.Path()), Receiver: recv, Name: name, File: file, Line: pos.Line}
+	recv := recvOf(c.Signature)
+	return plan.Function{Package: basePath(c.Pkg.Pkg.Path()), Receiver: recv, Name: name, File: relFile(w.root)(pos.Filename), Line: pos.Line}
+}
+
+// declaredName is the name of the package-level variable whose initializer
+// holds the function literal c, or fallback when the source does not say.
+func (w *walker) declaredName(c *ssa.Function, fallback string) string {
+	pos := c.Pos()
+	for _, p := range w.l.pkgs {
+		for _, f := range p.Syntax {
+			if f.FileStart > pos || pos >= f.FileEnd {
+				continue
+			}
+			for _, d := range f.Decls {
+				g, ok := d.(*ast.GenDecl)
+				if !ok || g.Tok != token.VAR || g.Pos() > pos || pos >= g.End() {
+					continue
+				}
+				for _, s := range g.Specs {
+					vs := s.(*ast.ValueSpec)
+					if vs.Pos() > pos || pos >= vs.End() {
+						continue
+					}
+					for i, v := range vs.Values {
+						if v.Pos() <= pos && pos < v.End() && len(vs.Values) == len(vs.Names) {
+							return vs.Names[i].Name
+						}
+					}
+					return vs.Names[0].Name // var a, b = f(): the first name stands for the group
+				}
+			}
+			return fallback
+		}
+	}
+	return fallback
 }
 
 func less(a, b plan.Function) bool {
@@ -360,15 +406,30 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed, refs chains) ([]
 	}
 	// order is by declared function so the result never depends on map or pointer order
 	order := func(fs []*ssa.Function) {
-		sort.SliceStable(fs, func(i, j int) bool {
-			a, b := canon(fs[i]), canon(fs[j])
-			switch {
-			case hidden(a) != hidden(b):
-				return hidden(b)
-			case hidden(a):
-				return a.String() < b.String()
+		// Every key is made first: describing a function resolves symlinks, which
+		// a comparator must not do (it runs many times, and the file system may change).
+		type key struct {
+			hidden bool
+			name   string
+			fn     plan.Function
+		}
+		keys := make(map[*ssa.Function]key, len(fs))
+		for _, f := range fs {
+			if c := canon(f); hidden(c) {
+				keys[f] = key{hidden: true, name: c.String()}
+			} else {
+				keys[f] = key{fn: w.fn(c)}
 			}
-			return less(w.fn(a), w.fn(b))
+		}
+		sort.SliceStable(fs, func(i, j int) bool {
+			a, b := keys[fs[i]], keys[fs[j]]
+			switch {
+			case a.hidden != b.hidden:
+				return b.hidden
+			case a.hidden:
+				return a.name < b.name
+			}
+			return less(a.fn, b.fn)
 		})
 	}
 	var level []*ssa.Function
@@ -391,7 +452,7 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed, refs chains) ([]
 	for len(level) > 0 {
 		var next []*ssa.Function
 		for _, n := range level {
-			if canon(n).Synthetic == "package initializer" {
+			if canon(n).Synthetic == initializer {
 				continue // its callers are only the initializers of importing packages
 			}
 			cs := w.callers(n)
@@ -413,7 +474,7 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed, refs chains) ([]
 	done := map[plan.Function]bool{}
 	for _, f := range found {
 		c := canon(f)
-		if c.Synthetic == "package initializer" && c.Pkg != nil {
+		if c.Synthetic == initializer && c.Pkg != nil {
 			inits = append(inits, basePath(c.Pkg.Pkg.Path()))
 		}
 		if hidden(c) || seedOf(c) {

@@ -53,7 +53,8 @@ positioned relative to the repository root, or by package name when the file is 
 cache. If the tool was built with an older Go than the module's selected toolchain, or that toolchain is
 unavailable, one gap says which versions are involved and how to fix it.
 `limits` in JSON (and "Standing limits" in text) lists what static analysis never sees (reflection,
-callbacks through external code, linkname and assembly, other build configurations); it is not a gap and
+callbacks through external code, linkname and assembly, other build configurations) and that only the tests
+of the analyzed module are considered, not those of other modules that depend on it; it is not a gap and
 does not change the exit code.
 Tests are what `go test` runs, by the go command's own rules: `Test*`, `Fuzz*` (seed corpus) and `Example*`
 with an `// Output:` or `// Unordered output:` comment; benchmarks are never targeted. A call inside a
@@ -125,11 +126,41 @@ Temporary copies, including the private index copy, are removed on success, fail
 Run it anywhere inside a Go module that is inside a Git repository. File paths in the output are
 relative to the repository root. It never modifies the repository.
 
+**The go command cannot write your module files.** Every go command the tool starts, directly or through
+`go/packages` (`go list`, `go env`, the embed check, the package-name lookups), is made unable to write
+`go.mod`, `go.sum`, `go.work` or `go.work.sum`. `-mod=mod` in `GOFLAGS`, whether it comes from the
+environment or from `go env -w`, is replaced by `-mod=readonly`; every other flag (`-modfile`, `-modcacherw`,
+`-mod=vendor`, `-tags`) is left as it is. In workspace mode go would write the hashes it needs to
+`go.work.sum` whatever `-mod` says, so it works on a private copy of `go.work` and `go.work.sum`, removed
+afterwards. A module that only loads when go may edit its `go.mod` (a `replace` without a `require`, say)
+therefore shows up as a gap with go's own message: fix the file yourself (`go mod tidy`) and run again.
+A bare `-modfile` in `GOFLAGS`, without any `-mod` flag, is rejected by `go/packages` and becomes a gap too.
+
+**Changed imports.** Code whose own lines did not change can still mean something else when the file's
+imports did: `import "x/old"` swapped for `import "x/new"` while the code keeps calling `rate.Rate()`,
+because both packages are called `rate` (or `gopkg.in/yaml.v3` swapped for another package `yaml`). The
+tool asks the go command what an added import's package is called, and the functions and declarations of
+that file that use that name count as changed, with no gap. A changed dot or blank import is a gap (the
+changed line is outside any function). A package that cannot be named is guessed from its path.
+
+**Function literals in package-level declarations.** A literal in a variable, map, slice or struct at
+package level (`var Hook = func() int { return a.F() }`, a table of commands) is followed like any other
+caller. In a path it carries the variable's name and the file and line of the literal, never the
+compiler's name for it.
+
+**Time in the JSON.** `analysis_ms` (an integer, the milliseconds the analysis took) is the only field that
+differs between two runs on the same input. The text carries no time. Compare two JSON plans byte for byte
+only after removing that field.
+
+**What Git cannot show.** The change comes from Git, so a file marked `skip-worktree` or `assume-unchanged`
+is invisible when its content differs from the index, and so is a file that Git ignores: Git reports no change
+for them, and the plan lists no gap for them.
+
 | Exit code | Meaning |
 |---|---|
 | 0 | complete plan, including an empty diff |
 | 3 | plan with gaps |
-| 1 | no plan: not a Git repository, not a Go module, no commits yet, or a revision that is not a commit |
+| 1 | no plan: not a Git repository, not a Go module, no commits yet, a revision that is not a commit, or the plan could not be written to standard output (reported on standard error) |
 | 130, 143 | interrupted by SIGINT, SIGTERM |
 | 2 | bad usage, including `--head` without `--base` |
 
