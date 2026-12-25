@@ -147,6 +147,31 @@ func markdown(r *Results, causes map[string]string) string {
 		w("- Analysis failed on breakage %d (exit %d): %s\n", rec.ID, rec.Analysis.Exit, rec.Analysis.Stderr)
 	}
 
+	w("\n## By category\n\n| Category | Breakages | Scored | Uncaught | Analysis failed | Inconclusive | Failing tests | Missed, targeted | Missed, targeted+broader |\n|---|---|---|---|---|---|---|---|---|\n")
+	for _, cat := range Categories {
+		var n, sc, un, af, inc, fail, mt, mb int
+		for _, rec := range r.Breakages {
+			if rec.Category != cat {
+				continue
+			}
+			n++
+			switch rec.Score.Status {
+			case "scored":
+				sc++
+				fail += rec.Score.Failing
+				mt += len(rec.Score.Approaches[Targeted].Missed)
+				mb += len(rec.Score.Approaches[WithBroader].Missed)
+			case "uncaught":
+				un++
+			case "analysis_failed":
+				af++
+			case "inconclusive":
+				inc++
+			}
+		}
+		w("| %s | %d | %d | %d | %d | %d | %d | %d | %d |\n", cat, n, sc, un, af, inc, fail, mt, mb)
+	}
+
 	w("\n## Sampling\n\nStratified by category with the seed; operators take turns inside a category. A candidate counts only when every package and test binary still builds (checked in Docker).\n\n")
 	w("| Category | Share | Accepted | Attempts | Rejected | Candidates by operator | Accepted by operator |\n|---|---|---|---|---|---|---|\n")
 	for _, s := range r.Sampling.Categories {
@@ -187,6 +212,7 @@ func markdown(r *Results, causes map[string]string) string {
 	for _, x := range r.Baseline.Excluded {
 		w("- `%s`: %s\n", x.Test, x.Reason)
 	}
+	w("\nInvestigations that go beyond one miss (a reproduction of the CLI limit behind it, what the sample cannot say, CLI speed measurements) are in `%s-seed%d-findings.md`.\n", r.Repo, r.Seed)
 	w("\n## Limits\n\nDeliberate breakages may not resemble real bugs. The numbers describe %s at this commit and these %d breakages only. A test that panicked, exited or timed out counts as failing, and so does every test still running at that moment (a parallel test may be blamed for another's panic); tests that never started were rerun alone. A package that failed without naming a test counts all its tests as failing.\n", r.Repo, r.N)
 	return b.String()
 }

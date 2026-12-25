@@ -1,0 +1,3 @@
+{
+  "5:.::TestPattern": "The test never calls RoutePattern. It sends a request through Mux.ServeHTTP and reads r.Pattern, which routeHTTP sets with `r.Pattern = rctx.RoutePattern()` (mux.go:489). The plan does list routeHTTP as an affected function, but no path goes on from there: Mux hands it to net/http as a method value, `mx.handler = chain(mx.middlewares, http.HandlerFunc(mx.routeHTTP))` (mux.go:526, also :443), and the only caller is net/http's HandlerFunc.ServeHTTP, which is outside the module. This is the documented standing limit \"callbacks given to code outside the module are not followed\", so the plan had no gap to show. The broader tier covers the miss because it selects the whole package. Minimal reproduction: chi-seed1-findings.md, finding 1."
+}

@@ -255,14 +255,31 @@ func setup(ctx context.Context, repo repoSpec, work string) (*evaluator, error) 
 			return nil, err
 		}
 	}
-	e.info, err = e.environment()
-	return e, err
+	// The environment is recorded when the work directory starts, so a resumed or
+	// regenerated report keeps the provenance of the runs it holds. The CLI must
+	// not have changed since.
+	cur, err := e.environment()
+	if err != nil {
+		return nil, err
+	}
+	e.info = cur
+	var saved Environment
+	if p := filepath.Join(w, "environment.json"); readJSON(p, &saved) == nil {
+		if saved.ToolSource != cur.ToolSource {
+			return nil, fmt.Errorf("the CLI changed since %s was started (source %s, now %s); use another -work", work, saved.ToolSource, cur.ToolSource)
+		}
+		e.info = saved
+	} else if err := writeJSON(p, cur); err != nil {
+		return nil, err
+	}
+	return e, nil
 }
 
 // Environment records what produced the results.
 type Environment struct {
 	ToolCommit    string   `json:"tool_commit"`
-	ToolDirty     bool     `json:"tool_dirty"` // uncommitted changes outside eval/
+	ToolSource    string   `json:"tool_source_trees"` // git trees of cmd/ and internal/: what the CLI is made of
+	ToolDirty     bool     `json:"tool_dirty"`        // uncommitted changes outside eval/
 	ToolGo        string   `json:"go_version_host"`
 	DockerImage   string   `json:"docker_image"`
 	DockerImageID string   `json:"docker_image_id"`
@@ -278,6 +295,11 @@ func (e *evaluator) environment() (Environment, error) {
 		return env, err
 	}
 	env.ToolCommit = strings.TrimSpace(c)
+	trees, err := e.sh(".", "git", "rev-parse", "HEAD:cmd", "HEAD:internal", "HEAD:go.mod")
+	if err != nil {
+		return env, err
+	}
+	env.ToolSource = strings.Join(strings.Fields(trees), " ")
 	d, err := e.sh(".", "git", "status", "--porcelain", "--", ".", ":(exclude)eval")
 	if err != nil {
 		return env, err
