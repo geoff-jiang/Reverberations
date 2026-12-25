@@ -3,6 +3,7 @@ package trace
 import (
 	"maps"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -30,10 +31,25 @@ type Result struct {
 	ImportedBy map[string][]string
 	// Gaps are problems that may have hidden callers.
 	Gaps []plan.Gap
+	// BaseImportedBy is ImportedBy for the base version; nil unless it was traced.
+	BaseImportedBy map[string][]string
+	// Gone lists tests of the base version, removed or reaching removed code,
+	// that go test does not run at head. They are never recommended.
+	Gone []plan.Function
 	// Broader lists the test directories whose imports reach a seed's package or
 	// a mark; Package, Chain and Reason are set.
 	Broader []plan.BroaderPackage
 }
+
+// Removed is what the change removed, to be traced in the base version of the module.
+type Removed struct {
+	Dir, Root string // the module directory and the repository root of the base version
+	Seeds     []Seed // removed functions and methods
+	Decls     []Decl // removed constants, variables, types, fields and interface methods
+}
+
+// baseSide prefixes the gaps that come from loading the base version.
+const baseSide = "base version: "
 
 // Run loads the module in dir (module path modPath, inside the repository at
 // root) and walks callers of seeds backwards through functions of that module.
@@ -41,13 +57,17 @@ type Result struct {
 // decls are changed constants, variables, types, fields and interface methods:
 // the functions that refer to them are traced like seeds, and a declaration
 // nothing refers to becomes a mark with the reason.
-func Run(dir, root, modPath string, seeds []Seed, decls []Decl, marks []Mark) *Result {
-	l, gaps := load(dir, root, modPath)
+// removed, when not nil, is traced the same way in the base version, after the
+// head version has been released from memory; only tests that are still run at
+// head are kept.
+func Run(dir, root, modPath string, seeds []Seed, decls []Decl, marks []Mark, removed *Removed) *Result {
+	l, gaps := load(dir, root, modPath, "")
 	res := &Result{Gaps: gaps}
 	if l == nil {
 		return res
 	}
 	res.ImportedBy = l.importedBy
+	tests := testKinds(l.pkgs, l.inModule)
 	var best chains
 	var perRoot map[string]chains
 	if len(decls) > 0 {
@@ -57,24 +77,111 @@ func Run(dir, root, modPath string, seeds []Seed, decls []Decl, marks []Mark) *R
 			marks = append(marks, Mark{Package: d.Package, Why: "has a changed " + d.Kind + " " + d.Name + " that no function in the module refers to (or that is not in the loaded program), so no test could be traced to it"})
 		}
 	}
-	if len(seeds) == 0 && len(best) == 0 { // only marks: nothing to trace, the imports are enough
-		res.Broader = l.broader(modPath, marks)
-		return res
+	if len(seeds) > 0 || len(best) > 0 { // otherwise only marks: nothing to trace, the imports are enough
+		marks = append(marks, traceHead(l, root, seeds, best, perRoot, tests, res)...)
 	}
+	if removed != nil {
+		l.pkgs = nil // the broader tier needs only the import graph
+		runtime.GC()
+		marks = append(marks, removed.trace(modPath, root, tests, res)...)
+	}
+	res.Broader = l.broader(modPath, marks)
+	return res
+}
+
+// traceHead walks callers of the changed functions in the loaded head version.
+// It returns the marks for packages whose initializers reach a change.
+func traceHead(l *loaded, root string, seeds []Seed, best chains, perRoot map[string]chains, tests map[testKey]testDecl, res *Result) []Mark {
 	prog, _ := ssautil.AllPackages(l.pkgs, ssa.InstantiateGenerics)
 	prog.Build()
 	all := ssautil.AllFunctions(prog)
 	g := vta.CallGraph(all, cha.CallGraph(prog))
+	w := &walker{prog: prog, g: g, l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}, tests: tests}
 	var initPkgs []string
-	w := &walker{prog: prog, g: g, l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}, tests: testKinds(l.pkgs, l.inModule)}
 	res.Affected, initPkgs = w.walk(all, seeds, best)
 	w.preferImported(all, seeds, perRoot, res.Affected)
 	w.changedTests(all, seeds, res)
+	var marks []Mark
 	for _, p := range initPkgs {
 		marks = append(marks, Mark{Package: p, Why: "has a package-level variable initializer that reaches a changed function"})
 	}
-	res.Broader = l.broader(modPath, marks)
-	return res
+	return marks
+}
+
+// trace finds, in the base version, the tests that reach the removed code, and
+// keeps those that go test still runs at head: same package, same name, found
+// by the loader under the build configuration, and not already found at head.
+// A kept test carries its path in the base version, every frame marked Base.
+// headTests are the tests of the head version.
+func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl, res *Result) []Mark {
+	l, gaps := load(r.Dir, r.Root, modPath, baseSide)
+	res.Gaps = append(res.Gaps, gaps...)
+	if l == nil {
+		return nil
+	}
+	res.BaseImportedBy = l.importedBy
+	var marks []Mark
+	var best chains
+	if len(r.Decls) > 0 {
+		var unref []Decl
+		best, _, unref = buildRefs(l).reach(r.Decls, relFile(realPath(r.Root)))
+		for _, d := range unref {
+			marks = append(marks, Mark{Package: d.Package, Why: "had a removed " + d.Kind + " " + d.Name + " that no function in the module referred to (or that is not in the loaded program), so no test could be traced to it"})
+		}
+	}
+	tests := testKinds(l.pkgs, l.inModule)
+	baseRel, headRel := relFile(realPath(r.Root)), relFile(realPath(headRoot))
+	gone := map[testKey]plan.Function{}
+	for _, s := range r.Seeds { // a removed test is never recommended, and is worth saying so
+		k := testKey{s.Package, s.Name}
+		if d := tests[k]; s.Receiver == "" && d.kind == runs && headTests[k].kind != runs {
+			gone[k] = plan.Function{Package: s.Package, Name: s.Name, File: baseRel(d.file), Line: d.line, Base: true}
+		}
+	}
+	if len(r.Seeds) > 0 || len(best) > 0 {
+		prog, _ := ssautil.AllPackages(l.pkgs, ssa.InstantiateGenerics)
+		prog.Build()
+		all := ssautil.AllFunctions(prog)
+		g := vta.CallGraph(all, cha.CallGraph(prog))
+		w := &walker{prog: prog, g: g, l: l, root: realPath(r.Root), fns: map[*ssa.Function]plan.Function{}, tests: tests, seen: map[Seed]bool{}}
+		found, initPkgs := w.walk(all, r.Seeds, best)
+		for _, s := range r.Seeds {
+			if !w.seen[s] {
+				res.Gaps = append(res.Gaps, plan.Gap{File: s.Package, Reason: baseSide + "the removed function " + s.Name + " was not found in the loaded program, so the tests that reached it were not traced"})
+			}
+		}
+		for _, p := range initPkgs {
+			marks = append(marks, Mark{Package: p, Why: "had a package-level variable initializer that reached removed code"})
+		}
+		atHead := map[testKey]bool{}
+		for _, a := range res.Affected {
+			if a.IsTest {
+				atHead[testKey{a.Package, a.Name}] = true
+			}
+		}
+		for _, a := range found {
+			k := testKey{a.Package, a.Name}
+			if !a.IsTest {
+				continue // shortcut: only the tests a base path leads to are listed, not the other functions on it; list them when a reader needs them
+			}
+			path := a.Path
+			for i := range path {
+				path[i].Base = true
+			}
+			if d := headTests[k]; d.kind != runs {
+				f := a.Function
+				f.Base = true
+				gone[k] = f
+			} else if !atHead[k] {
+				res.Affected = append(res.Affected, plan.Affected{
+					Function: plan.Function{Package: k.pkg, Name: k.name, File: headRel(d.file), Line: d.line}, IsTest: true, Path: path})
+			}
+		}
+	}
+	for _, f := range gone {
+		res.Gone = append(res.Gone, f)
+	}
+	return marks
 }
 
 func realPath(p string) string {
@@ -90,7 +197,8 @@ type walker struct {
 	l     *loaded
 	root  string
 	fns   map[*ssa.Function]plan.Function // memo: sorting asks for these many times
-	tests map[testKey]testKind
+	tests map[testKey]testDecl
+	seen  map[Seed]bool // when not nil, the seeds found in the program
 }
 
 // canon is the declared function a node belongs to: closures map to their
@@ -235,7 +343,11 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed, refs chains) ([]
 			return false
 		}
 		d := w.fn(c)
-		return isSeed[Seed{d.Package, d.Receiver, d.Name}]
+		k := Seed{d.Package, d.Receiver, d.Name}
+		if isSeed[k] && w.seen != nil {
+			w.seen[k] = true
+		}
+		return isSeed[k]
 	}
 	refOf := func(f *ssa.Function) ([]plan.Function, bool) {
 		c := canon(f)

@@ -24,11 +24,19 @@ const (
 
 type testKey struct{ pkg, name string }
 
+// testDecl is a top-level test function: what go test does with it, and where
+// it is declared (file as the loader reports it, line of its name).
+type testDecl struct {
+	kind testKind
+	file string
+	line int
+}
+
 // testKinds classifies the top-level functions of the module's _test.go files
 // with the go command's own rules (cmd/go/internal/load/test.go: isTest,
 // isTestFunc) and go/doc's example parser, so it agrees with `go test -list`.
-func testKinds(pkgs []*packages.Package, inModule map[string]bool) map[testKey]testKind {
-	out := map[testKey]testKind{}
+func testKinds(pkgs []*packages.Package, inModule map[string]bool) map[testKey]testDecl {
+	out := map[testKey]testDecl{}
 	for _, p := range pkgs {
 		pkg := basePath(p.PkgPath)
 		if !inModule[pkg] {
@@ -38,11 +46,21 @@ func testKinds(pkgs []*packages.Package, inModule map[string]bool) map[testKey]t
 			if !strings.HasSuffix(p.Fset.File(f.Pos()).Name(), "_test.go") {
 				continue
 			}
+			decls := map[string]*ast.FuncDecl{}
+			at := func(name string, k testKind) testDecl {
+				fd := decls[name]
+				if fd == nil {
+					return testDecl{kind: k}
+				}
+				pos := p.Fset.PositionFor(fd.Name.Pos(), false)
+				return testDecl{k, pos.Filename, pos.Line}
+			}
 			for _, d := range f.Decls {
 				if fd, ok := d.(*ast.FuncDecl); ok && fd.Recv == nil {
 					n := fd.Name.Name
+					decls[n] = fd
 					if n != "TestMain" && (isTest(n, "Test") && isTestFunc(fd, "T") || isTest(n, "Fuzz") && isTestFunc(fd, "F")) {
-						out[testKey{pkg, n}] = runs
+						out[testKey{pkg, n}] = at(n, runs)
 					}
 				}
 			}
@@ -51,7 +69,7 @@ func testKinds(pkgs []*packages.Package, inModule map[string]bool) map[testKey]t
 				if e.Output != "" || e.EmptyOutput {
 					k = runs
 				}
-				out[testKey{pkg, "Example" + e.Name}] = k
+				out[testKey{pkg, "Example" + e.Name}] = at("Example"+e.Name, k)
 			}
 		}
 	}
@@ -62,7 +80,7 @@ func (w *walker) kind(f plan.Function) testKind {
 	if f.Receiver != "" {
 		return notTest
 	}
-	return w.tests[testKey{f.Package, f.Name}]
+	return w.tests[testKey{f.Package, f.Name}].kind
 }
 
 // isTest is the go command's name rule: "Test" alone is a test, "Testify" is not.

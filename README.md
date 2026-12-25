@@ -31,8 +31,8 @@ the code that selects it, uses it as a literal key or builds an unkeyed literal,
 value of the type as a whole (conversion, `==`, passed as an interface, so `encoding/json` reads the tags),
 but not every function that merely mentions the type. A changed type reaches every function whose
 expressions have that type, including type switches, conversions and constraints. A declaration that no
-function refers to is not a gap: its package goes to the broader tier with that reason. A removed
-declaration is still a gap. `var _ I = T{}` is a compile-time check and names nothing; a `//go:embed` or
+function refers to is not a gap: its package goes to the broader tier with that reason.
+`var _ I = T{}` is a compile-time check and names nothing; a `//go:embed` or
 `//go:linkname` directive that changes keeps its gap beside the changed variable.
 
 **Broader tier** (text: after the targeted commands; JSON: `broader`): every module directory with tests
@@ -60,10 +60,32 @@ with an `// Output:` or `// Unordered output:` comment; benchmarks are never tar
 `t.Run` closure targets the top-level test. A changed or new test function is targeted itself (a one-frame
 path), including an edit inside a `t.Run` closure or an Example's output comment. An Example without an
 output comment is only compiled by `go test`, so it is not targeted: one that is reached is listed with the
-other affected functions, and one that is changed is a `compile_only` gap. A deleted test is never recommended. Suite methods run by reflection
+other affected functions, and one that is changed is a `compile_only` gap. A deleted test is never recommended (see Deletions). Suite methods run by reflection
 (testify) are not traced to the method.
-Packages are loaded whenever a Go package is involved in a change (not for non-Go changes only). Anything it cannot map yet (removed declarations, deleted
-lines, non-Go files, files outside the module) is listed as a **gap**.
+Packages are loaded whenever a Go package is involved in a change (not for non-Go changes only). Anything it cannot map (non-Go files,
+files outside the module, code outside functions that was removed) is listed as a **gap**.
+
+**Deletions.** Deleted lines are mapped with the base version of the file. A line deleted from a function
+that is still there makes it a changed function (at its head line), also beside an edit to another
+function of the same file. A function, method, type, struct field, interface method, constant or
+variable that the base version had and head has not is **removed**: it is listed in `changed_functions` /
+`changed_declarations` with `"removed": true`, at the file and line it had in the base version (text:
+`(removed; file and line are in the base version)`). This covers deleted files and packages, and renames:
+the old name is a removal and the new name a change. A declaration that only moved to another file of its
+package is not removed (the file that gained it reports it as changed). Removed code is traced in the
+**base version**, which is exported and loaded only when something was removed (the plan needs about
+twice the time and, though the head program is released before, more memory then). The tests it finds are
+kept only when `go test` still runs them at head: the same package and name, found by the same rules as at
+head (build tags, `_test.go` naming, `Test`/`Fuzz`/`Example` rules). A path found in the base version
+carries `"base": true` on every frame, its file and line are the base version's, and the text prints
+`(base version)` after each frame. A test reached both at head and in the base appears once, with its head
+path. A test of the base version that no longer runs at head (deleted, renamed, moved to another package,
+turned into a compile-only Example, excluded by a build tag) is never recommended: it is listed in
+`targeted.gone` (text: "Tests of the base version that no longer run at head, not recommended"), and when
+it was the only one, `targeted.reason` says so. A removed `init` or `TestMain` cannot be traced by name; its
+package goes to the broader tier. If the base version does not load or type-check (or needs a newer
+toolchain than this tool was built with) that is a gap, prefixed `base version:`, and the head results
+are still shown. Only the tests that a base path leads to are listed, not the other functions on that path.
 
 Gaps carry a `kind` in JSON (`module_file`, `non_go_file`, `embedded_file`, `test_data`,
 `build_excluded`, `other_module`, `outside_module`, `compile_only`) and a reason with advice:
@@ -118,8 +140,12 @@ Only the plan goes to standard output; errors go to standard error.
 Needs Go 1.21 or later, which downloads the Go version named in `go.mod`. The tool can only analyze modules that need the same Go version or an older one.
 
 ```
-gofmt -l . && go vet ./... && go test ./...
+gofmt -l . && go vet ./... && go test -timeout 30m ./...
 ```
+
+The whole suite type-checks the standard library for every case and takes several minutes on a laptop
+(about 9 minutes on 12 cores), so Go's default 10 minute timeout is too short for `./...`; use
+`-run` to select the cases you work on.
 
 Tests run the built CLI against temporary Git repositories (`internal/testrepo`). A test package
 must call `testrepo.Main(m)` from `TestMain`.

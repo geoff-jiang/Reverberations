@@ -2,6 +2,7 @@ package analyze
 
 import (
 	"go/ast"
+	"go/build/constraint"
 	"go/parser"
 	"go/token"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/geoff-jiang/Reverberations/internal/plan"
+	"github.com/geoff-jiang/Reverberations/internal/trace"
 )
 
 type funcKey struct{ pkg, recv, name string }
@@ -216,7 +218,28 @@ func (ps *parsed) scan(lo, hi int) (fns []span, outside int) {
 	return fns, outside
 }
 
+// removedFn is a function the base version had in a changed file and that the
+// head version of that file lacks; removals() settles whether it is really gone.
+type removedFn struct {
+	key  funcKey
+	file string
+	line int
+	test bool // declared in a _test.go file
+}
+
+// removedDecl is the same for a constant, variable, type, field or interface method.
+type removedDecl struct {
+	pkg  string
+	it   declItem
+	file string
+	test bool
+}
+
 func (m *mapper) goFile(f changedFile, rel string) {
+	if f.status == 'D' {
+		m.deletedFile(f, rel)
+		return
+	}
 	src, err := os.ReadFile(filepath.Join(m.root, filepath.FromSlash(f.path)))
 	if err != nil {
 		m.gap(f.path, 0, "cannot read file: "+err.Error())
@@ -226,6 +249,22 @@ func (m *mapper) goFile(f changedFile, rel string) {
 	if err != nil {
 		m.gap(f.path, 0, "cannot parse the head version: "+err.Error())
 		return
+	}
+	if m.headFns == nil {
+		m.headFns, m.headDecls = map[funcKey]bool{}, map[string]bool{}
+	}
+	headFn := map[funcKey]span{}
+	for _, s := range head.spans {
+		if s.fn != nil {
+			m.headFns[*s.fn] = true
+			if _, ok := headFn[*s.fn]; !ok {
+				headFn[*s.fn] = s
+			}
+		}
+	}
+	pkg := m.pkgPath(rel, head.pkgName)
+	for _, it := range head.decls {
+		m.headDecls[pkg+" "+it.key] = true
 	}
 	var hunks []hunk
 	if f.untracked || f.status == 'A' {
@@ -251,21 +290,11 @@ func (m *mapper) goFile(f changedFile, rel string) {
 		}
 	}
 	for _, h := range hunks {
-		touched := map[funcKey]bool{}
 		headOutside := 0
 		if h.newCount > 0 {
 			fns, outside := head.scan(h.newStart, h.newStart+h.newCount-1)
 			for _, s := range fns {
-				touched[*s.fn] = true
-				if s.fn.name == "init" && s.fn.recv == "" {
-					m.mark(path.Dir(rel), "has a changed init function", strings.HasSuffix(rel, "_test.go"))
-					continue
-				}
-				if s.fn.name == "TestMain" && s.fn.recv == "" && strings.HasSuffix(rel, "_test.go") {
-					m.mark(path.Dir(rel), "has a changed TestMain", true)
-				}
-				m.plan.ChangedFunctions = append(m.plan.ChangedFunctions, plan.Function{
-					Package: s.fn.pkg, Receiver: s.fn.recv, Name: s.fn.name, File: f.path, Line: s.declLine})
+				m.changedFn(f, rel, s)
 			}
 			if headOutside = outside; outside > 0 {
 				m.gap(f.path, outside, "change outside any function (import, directive, comment or package clause)")
@@ -275,23 +304,113 @@ func (m *mapper) goFile(f changedFile, rel string) {
 			continue
 		}
 		fns, outside := base.scan(h.oldStart, h.oldStart+h.oldCount-1)
-		where := "base version lines " + itoa(h.oldStart) + "-" + itoa(h.oldStart+h.oldCount-1)
-		if h.newCount == 0 {
-			if len(fns) > 0 || outside > 0 {
-				m.gap(f.path, 0, "lines removed ("+where+")")
-			}
-			continue
-		}
 		for _, s := range fns {
-			if !touched[*s.fn] {
-				m.gap(f.path, 0, "function "+s.fn.name+" removed or renamed ("+where+")")
+			if hs, ok := headFn[*s.fn]; ok {
+				m.changedFn(f, rel, hs) // lines were deleted from a function that is still there
+			} else {
+				m.removedFns = append(m.removedFns, removedFn{*s.fn, f.path, s.declLine, strings.HasSuffix(rel, "_test.go")})
 			}
 		}
-		if outside > 0 && headOutside == 0 {
+		where := "base version lines " + itoa(h.oldStart) + "-" + itoa(h.oldStart+h.oldCount-1)
+		if outside > 0 && h.newCount == 0 {
+			m.gap(f.path, 0, "lines removed outside any function ("+where+")")
+		} else if outside > 0 && headOutside == 0 {
 			m.gap(f.path, 0, "code outside functions was replaced ("+where+")")
 		}
 	}
 	m.declarations(f, rel, base, head, hunks)
+}
+
+// changedFn records a function of the head version that a hunk touches.
+func (m *mapper) changedFn(f changedFile, rel string, s span) {
+	if s.fn.name == "init" && s.fn.recv == "" {
+		m.mark(path.Dir(rel), "has a changed init function", strings.HasSuffix(rel, "_test.go"))
+		return
+	}
+	if s.fn.name == "TestMain" && s.fn.recv == "" && strings.HasSuffix(rel, "_test.go") {
+		m.mark(path.Dir(rel), "has a changed TestMain", true)
+	}
+	m.plan.ChangedFunctions = append(m.plan.ChangedFunctions, plan.Function{
+		Package: s.fn.pkg, Receiver: s.fn.recv, Name: s.fn.name, File: f.path, Line: s.declLine})
+}
+
+// deletedFile takes everything the base version of a deleted Go file declared
+// as a removal candidate, and reports what cannot be traced to a declaration.
+func (m *mapper) deletedFile(f changedFile, rel string) {
+	blob, err := m.g.baseBlob(f.path)
+	var base *parsed
+	if err == nil {
+		base, err = m.parse(blob, rel)
+	}
+	if err != nil {
+		m.gap(f.path, 0, "cannot parse the base version of the deleted file: "+err.Error())
+		return
+	}
+	test := strings.HasSuffix(rel, "_test.go")
+	for _, s := range base.spans {
+		if s.fn != nil {
+			m.removedFns = append(m.removedFns, removedFn{*s.fn, f.path, s.declLine, test})
+		}
+	}
+	pkg := m.pkgPath(rel, base.pkgName)
+	for _, it := range base.decls {
+		if it.parent == "" { // a removed type already says its fields and methods are gone
+			m.removedDecls = append(m.removedDecls, removedDecl{pkg, it, f.path, test})
+		}
+	}
+	for n := range base.lines {
+		if l := strings.TrimSpace(base.lines[n]); constraint.IsGoBuild(l) || constraint.IsPlusBuild(l) {
+			continue // the file was built; its constraint line says nothing more
+		}
+		if _, outside := base.scan(n+1, n+1); outside > 0 {
+			m.gap(f.path, 0, "deleted file had code outside any function that cannot be traced (base version line "+itoa(n+1)+": a directive or other non-declaration)")
+			return
+		}
+	}
+}
+
+// removals settles the removal candidates once every changed file has been
+// read. A declaration that head has in another file of its package moved, it
+// was not removed; the file that gained it reports it as changed. The rest are
+// named (Removed) and handed to the base trace. init functions and TestMain
+// cannot be told apart by name, so they only mark their package.
+func (m *mapper) removals() {
+	seen := map[funcKey]bool{}
+	for _, r := range m.removedFns {
+		k := r.key
+		switch {
+		case k.recv == "" && k.name == "init":
+			m.markPkg(k.pkg, "had an init function that was removed", r.test)
+			continue
+		case k.recv == "" && k.name == "TestMain" && r.test:
+			m.markPkg(k.pkg, "had a TestMain that was removed", true)
+			continue
+		case m.headFns[k] || seen[k]:
+			continue
+		}
+		seen[k] = true
+		m.plan.ChangedFunctions = append(m.plan.ChangedFunctions, plan.Function{
+			Package: k.pkg, Receiver: k.recv, Name: k.name, File: r.file, Line: r.line, Removed: true})
+		m.rSeeds = append(m.rSeeds, trace.Seed{Package: k.pkg, Receiver: k.recv, Name: k.name})
+		m.markPkg(k.pkg, "has a removed function "+k.name, r.test)
+	}
+	seenDecl := map[string]bool{}
+	for _, r := range m.removedDecls {
+		id := r.pkg + " " + r.it.key
+		if m.headDecls[id] || seenDecl[id] {
+			continue
+		}
+		seenDecl[id] = true
+		m.plan.ChangedDeclarations = append(m.plan.ChangedDeclarations, plan.Declaration{
+			Kind: r.it.kind, Package: r.pkg, Name: r.it.name, File: r.file, Line: r.it.line, Removed: true})
+		m.rDecls = append(m.rDecls, trace.Decl{Kind: r.it.kind, Package: r.pkg, Name: r.it.name})
+		m.markPkg(r.pkg, "has a removed "+r.it.kind+" "+r.it.name, r.test)
+	}
+}
+
+// markPkg is mark for a package path.
+func (m *mapper) markPkg(pkg, why string, own bool) {
+	m.marks = append(m.marks, trace.Mark{Package: pkg, Why: why, Own: own})
 }
 
 // header reports package clause and import changes that alter the meaning of

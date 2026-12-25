@@ -184,7 +184,8 @@ func declItems(fset *token.FileSet, src []byte, f *ast.File) (items []declItem, 
 }
 
 // declarations names the declarations of head that differ from base (all that
-// overlap a hunk when there is no base version) and reports removed ones as gaps.
+// overlap a hunk when there is no base version) and lists the ones base had and
+// head lacks as removal candidates.
 func (m *mapper) declarations(f changedFile, rel string, base, head *parsed, hunks []hunk) {
 	pkg := m.pkgPath(rel, head.pkgName)
 	old := map[string]declItem{}
@@ -219,7 +220,7 @@ func (m *mapper) declarations(f changedFile, rel string, base, head *parsed, hun
 		if now[it.key] || it.parent != "" && !hasType(head.decls, it.parent) {
 			continue // a removed type already says its fields and methods are gone
 		}
-		m.gap(f.path, 0, it.kind+" "+it.name+" removed or renamed (base version line "+itoa(it.line)+"); code that used it is not traced")
+		m.removedDecls = append(m.removedDecls, removedDecl{pkg, it, f.path, strings.HasSuffix(rel, "_test.go")})
 	}
 	// Reordering fields changes the layout without changing any one field.
 	for typ, order := range head.fieldOrder {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"go/build"
 	"go/build/constraint"
+	"io"
 	"os"
 	"os/exec"
 	"sort"
@@ -47,7 +48,8 @@ func goBuildContext(dir string) (build.Context, error) {
 // excludedReason explains why ctx does not build the Go file abs.
 func excludedReason(ctx build.Context, abs string) string {
 	dir, name := splitPath(abs)
-	if _, err := os.Stat(abs); err != nil {
+	src, err := readCtx(ctx, abs)
+	if err != nil {
 		return "cannot be read: " + err.Error()
 	}
 	if !ctx.CgoEnabled {
@@ -75,7 +77,7 @@ func excludedReason(ctx build.Context, abs string) string {
 	case len(oses) > 0:
 		return "excluded by the active build configuration: GOOS/GOARCH-specific: builds only for GOOS " + keys(oses) + " and GOARCH " + keys(arches) + "; the active pair is " + ctx.GOOS + "/" + ctx.GOARCH
 	}
-	if expr := buildConstraint(abs); expr != "" {
+	if expr := buildConstraint(src); expr != "" {
 		return "excluded by the active build configuration: build tags not satisfied (" + expr + "; active tags: " + activeTags(ctx) + ")"
 	}
 	return "excluded by the active build configuration"
@@ -103,13 +105,22 @@ func activeTags(ctx build.Context) string {
 	return strings.Join(t, ",")
 }
 
-// buildConstraint returns the //go:build (or // +build) line of a file, if any.
-func buildConstraint(abs string) string {
-	b, err := os.ReadFile(abs)
-	if err != nil {
-		return ""
+// readCtx reads a file the way ctx does, so that a deleted file can be read from the base commit.
+func readCtx(ctx build.Context, abs string) ([]byte, error) {
+	if ctx.OpenFile == nil {
+		return os.ReadFile(abs)
 	}
-	for _, l := range strings.Split(string(b), "\n") {
+	rc, err := ctx.OpenFile(abs)
+	if err != nil {
+		return nil, err
+	}
+	defer rc.Close()
+	return io.ReadAll(rc)
+}
+
+// buildConstraint returns the //go:build (or // +build) line of a file's source, if any.
+func buildConstraint(src []byte) string {
+	for _, l := range strings.Split(string(src), "\n") {
 		l = strings.TrimSpace(l)
 		if l == "" {
 			continue

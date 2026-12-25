@@ -1,6 +1,7 @@
 package analyze
 
 import (
+	"path"
 	"path/filepath"
 
 	"github.com/geoff-jiang/Reverberations/internal/trace"
@@ -14,15 +15,59 @@ func (m *mapper) trace() {
 	}
 	var seeds []trace.Seed
 	for _, f := range m.plan.ChangedFunctions {
-		seeds = append(seeds, trace.Seed{Package: f.Package, Receiver: f.Receiver, Name: f.Name})
+		if !f.Removed { // removed code is traced in the base version
+			seeds = append(seeds, trace.Seed{Package: f.Package, Receiver: f.Receiver, Name: f.Name})
+		}
 	}
 	var decls []trace.Decl
 	for _, d := range m.plan.ChangedDeclarations {
-		decls = append(decls, trace.Decl{Kind: d.Kind, Package: d.Package, Name: d.Name})
+		if !d.Removed {
+			decls = append(decls, trace.Decl{Kind: d.Kind, Package: d.Package, Name: d.Name})
+		}
 	}
-	res := trace.Run(filepath.Join(m.root, filepath.FromSlash(m.modRel)), m.root, m.modPath, seeds, decls, m.marks)
+	removed, cleanup := m.baseVersion()
+	defer cleanup()
+	res := trace.Run(filepath.Join(m.root, filepath.FromSlash(m.modRel)), m.root, m.modPath, seeds, decls, m.marks, removed)
 	m.plan.Affected = res.Affected
 	m.plan.Gaps = append(m.plan.Gaps, res.Gaps...)
-	m.plan.Target(m.modRel, res.ImportedBy)
+	m.plan.Targeted.Gone = res.Gone
+	m.plan.Target(m.modRel, res.ImportedBy, res.BaseImportedBy)
 	m.plan.Broaden(m.modRel, res.Broader, res.ImportedBy != nil)
+}
+
+// baseVersion exports the base commit and returns what to trace in it, or nil
+// when nothing was removed. It is the only place the base is exported or loaded,
+// so a change that removes nothing costs nothing. A base that cannot be used
+// becomes a gap. cleanup removes the export.
+func (m *mapper) baseVersion() (removed *trace.Removed, cleanup func()) {
+	cleanup = func() {}
+	if len(m.rSeeds) == 0 && len(m.rDecls) == 0 {
+		return nil, cleanup
+	}
+	gap := func(reason string) {
+		m.gap(path.Join(m.modRel, "go.mod"), 0, "base version: "+reason+", so tests that reached the removed code were not traced")
+	}
+	snap, err := m.g.snapshot(m.g.base)
+	if err != nil {
+		gap("cannot export the base commit (" + err.Error() + ")")
+		return nil, cleanup
+	}
+	m.scrub = append(m.scrub, snap.dir)
+	owner, modPath, err := findModule(diskModules(snap.dir), m.modRel)
+	switch {
+	case err != nil || owner != m.modRel:
+		snap.cleanup()
+		gap("the module did not exist there")
+		return nil, cleanup
+	case modPath != m.modPath:
+		snap.cleanup()
+		gap("the module path was " + modPath + ", not " + m.modPath)
+		return nil, cleanup
+	}
+	for _, l := range snap.gitlinks {
+		if m.inModule(l) {
+			m.gap(l, 0, "submodule: its files are not part of the base snapshot, so code that uses them was analyzed without them")
+		}
+	}
+	return &trace.Removed{Dir: filepath.Join(snap.dir, filepath.FromSlash(m.modRel)), Root: snap.dir, Seeds: m.rSeeds, Decls: m.rDecls}, snap.cleanup
 }

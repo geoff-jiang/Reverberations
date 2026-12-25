@@ -61,10 +61,12 @@ type jsonPlan struct {
 	Functions []struct {
 		Package, Receiver, Name, File string
 		Line                          int
+		Removed                       bool
 	} `json:"changed_functions"`
 	Declarations []struct {
 		Kind, Package, Name, File string
 		Line                      int
+		Removed                   bool
 	} `json:"changed_declarations"`
 	Gaps []struct {
 		File   string
@@ -100,10 +102,10 @@ func assertSamePlan(t *testing.T, r *testrepo.Repo) jsonPlan {
 	}
 	var want []string
 	for _, f := range p.Functions {
-		want = append(want, fmt.Sprintf("  %s  %s:%d", qualified(f.Package, f.Receiver, f.Name), f.File, f.Line))
+		want = append(want, fmt.Sprintf("  %s  %s:%d%s", qualified(f.Package, f.Receiver, f.Name), f.File, f.Line, removedNote(f.Removed)))
 	}
 	for _, d := range p.Declarations {
-		want = append(want, fmt.Sprintf("  %s %s.%s  %s:%d", d.Kind, d.Package, d.Name, d.File, d.Line))
+		want = append(want, fmt.Sprintf("  %s %s.%s  %s:%d%s", d.Kind, d.Package, d.Name, d.File, d.Line, removedNote(d.Removed)))
 	}
 	for _, g := range p.Gaps {
 		loc := g.File
@@ -127,6 +129,13 @@ func assertSamePlan(t *testing.T, r *testrepo.Repo) jsonPlan {
 		t.Fatalf("text summary count wrong:\n%s", tres.Stdout)
 	}
 	return p
+}
+
+func removedNote(removed bool) string {
+	if removed {
+		return "  (removed; file and line are in the base version)"
+	}
+	return ""
 }
 
 func names(p jsonPlan) []string {
@@ -193,28 +202,27 @@ func TestSeveralEditsInOneFileAreIndependent(t *testing.T) {
 	}
 }
 
-func TestPureDeletionBesideFunctionEditIsAGap(t *testing.T) {
+func TestPureDeletionBesideFunctionEditReportsBothFunctions(t *testing.T) {
 	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
-	src := "package a\n\nfunc One() int {\n\tx := 1\n\ty := 2\n\treturn x + y\n}\n\nfunc Two() int { return 1 }\n"
+	src := "package a\n\nfunc One() int {\n\tx := 1\n\tx += 5\n\treturn x\n}\n\nfunc Two() int { return 1 }\n"
 	r.Write("a/a.go", src)
 	r.Commit("init")
-	r.Write("a/a.go", strings.NewReplacer("\ty := 2\n", "", "func Two() int { return 1 }", "func Two() int { return 2 }").Replace(src))
-	p, res := planJSON(t, r)
-	if res.Code != 3 || len(p.Gaps) == 0 {
-		t.Fatalf("code %d gaps %+v", res.Code, p.Gaps)
+	r.Write("a/a.go", strings.NewReplacer("\tx += 5\n", "", "func Two() int { return 1 }", "func Two() int { return 2 }").Replace(src))
+	p := assertSamePlan(t, r)
+	if got := strings.Join(names(p), ","); got != "example.com/shop/a.One,example.com/shop/a.Two" || len(p.Gaps) != 0 {
+		t.Fatalf("got %s gaps %+v", got, p.Gaps)
 	}
-	// A line deletion with nothing else changing must be a gap too.
+	// A line deletion with nothing else changing is a changed function too.
 	r.Git("checkout", "--", "a/a.go")
-	r.Write("a/a.go", strings.Replace(src, "\ty := 2\n", "", 1))
-	// The edit leaves y undefined, so packages are loaded too and add their own gaps.
-	if p, res = planJSON(t, r); res.Code != 3 || !strings.Contains(p.Gaps[0].Reason, "removed") {
+	r.Write("a/a.go", strings.Replace(src, "\tx += 5\n", "", 1))
+	if p, res := planJSON(t, r); res.Code != 0 || strings.Join(names(p), ",") != "example.com/shop/a.One" || p.Functions[0].Line != 3 || len(p.Gaps) != 0 {
 		t.Fatalf("deletion-only: code %d %+v", res.Code, p)
 	}
 }
 
-func TestRemovedFunctionAndReplacedConstAreGaps(t *testing.T) {
+func TestRemovedFunctionBesideNeighbouringEditIsNamedNotAGap(t *testing.T) {
 	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
@@ -222,15 +230,16 @@ func TestRemovedFunctionAndReplacedConstAreGaps(t *testing.T) {
 	r.Commit("init")
 	// One hunk: Gone is removed and Stay is edited right below it.
 	r.Write("a/a.go", "package a\n\nconst K = 1\n\nfunc Stay() int { return 2 }\n")
-	p, res := planJSON(t, r)
-	if res.Code != 3 || strings.Join(names(p), ",") != "example.com/shop/a.Stay" || len(p.Gaps) == 0 {
-		t.Fatalf("removal hidden by neighbouring edit: code %d %+v", res.Code, p)
+	p := assertSamePlan(t, r)
+	if len(p.Gaps) != 0 || strings.Join(names(p), ",") != "example.com/shop/a.Gone,example.com/shop/a.Stay" || !p.Functions[0].Removed || p.Functions[0].Line != 5 || p.Functions[1].Removed {
+		t.Fatalf("removal hidden by neighbouring edit: %+v", p)
 	}
-	// A const replaced by a function in one hunk.
+	// A const replaced by a function in one hunk: the const is removed, the function is new.
 	r.Git("checkout", "--", "a/a.go")
 	r.Write("a/a.go", "package a\n\nfunc K() int { return 1 }\n\nfunc Gone() {}\n\nfunc Stay() int { return 1 }\n")
-	if p, res = planJSON(t, r); res.Code != 3 || len(p.Gaps) == 0 {
-		t.Fatalf("replaced const hidden: code %d %+v", res.Code, p)
+	p = assertSamePlan(t, r)
+	if len(p.Gaps) != 0 || strings.Join(names(p), ",") != "example.com/shop/a.K" || len(p.Declarations) != 1 || !p.Declarations[0].Removed || p.Declarations[0].Kind != "const" || p.Declarations[0].Name != "K" {
+		t.Fatalf("replaced const hidden: %+v", p)
 	}
 }
 
@@ -251,7 +260,8 @@ func TestOtherChangesAreGaps(t *testing.T) {
 	r.Write("sub/x.go", "package sub\n\nfunc X() {}\n")
 	r.Write("a/broken.go", "package a\n\nfunc (\n")
 	p, res := planJSON(t, r)
-	if res.Code != 3 || len(p.Functions) != 0 {
+	// gone.go was deleted: its function is removed, which is traced rather than a gap.
+	if res.Code != 3 || len(p.Functions) != 1 || p.Functions[0].Name != "G" || !p.Functions[0].Removed {
 		t.Fatalf("code %d functions %v", res.Code, names(p))
 	}
 	reasons := map[string]string{}
@@ -259,7 +269,7 @@ func TestOtherChangesAreGaps(t *testing.T) {
 		reasons[g.File] += g.Reason + "; "
 	}
 	for file, frag := range map[string]string{
-		"a/data.txt": "not a Go file", "go.mod": "go.mod changed", "a/gone.go": "deleted",
+		"a/data.txt": "not a Go file", "go.mod": "go.mod changed",
 		"a/win_windows.go": "build configuration", "sub/x.go": "nested module", "a/broken.go": "cannot parse",
 	} {
 		if !strings.Contains(reasons[file], frag) {

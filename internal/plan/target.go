@@ -34,6 +34,11 @@ type Tier struct {
 	Tests    []Test       `json:"tests"`
 	Commands []PackageRun `json:"commands"`
 	Reason   string       `json:"reason,omitempty"`
+	// Gone lists tests of the base version that reach, or are, removed code and
+	// that `go test` does not run at head (deleted, renamed, moved to another
+	// package, or excluded by the build). They are never recommended; file and
+	// line are the base version's.
+	Gone []Function `json:"gone,omitempty"`
 }
 
 var shellSafe = regexp.MustCompile(`^[A-Za-z0-9_@%+=:,./-]+$`)
@@ -60,7 +65,10 @@ func newRun(runFrom, pkg string, names []string) Run {
 // included) the changed function's package; importedBy is the trace's reverse
 // import map, nil when the module could not be loaded. Commands are grouped by
 // package directory, so an external test package shares its package's command.
-func (p *Plan) Target(modRel string, importedBy map[string][]string) {
+// A test found through a path in the base version is judged by baseImportedBy,
+// the base version's import map, because it can import a package that head dropped.
+// Gone is set by the caller; it is sorted here.
+func (p *Plan) Target(modRel string, importedBy, baseImportedBy map[string][]string) {
 	runFrom := modRel
 	if runFrom == "" {
 		runFrom = "."
@@ -73,7 +81,11 @@ func (p *Plan) Target(modRel string, importedBy map[string][]string) {
 		}
 		tests++
 		seed := a.Path[len(a.Path)-1].Package
-		if !contains(importedBy[seed], a.Package) {
+		imports := importedBy
+		if a.Path[0].Base {
+			imports = baseImportedBy
+		}
+		if !contains(imports[seed], a.Package) {
 			continue
 		}
 		dir := path.Dir(a.File) // test files live in their package's directory
@@ -101,6 +113,16 @@ func (p *Plan) Target(modRel string, importedBy map[string][]string) {
 		}
 		return a.Line < b.Line
 	})
+	sort.Slice(p.Targeted.Gone, func(i, j int) bool {
+		a, b := p.Targeted.Gone[i], p.Targeted.Gone[j]
+		if a.Package != b.Package {
+			return a.Package < b.Package
+		}
+		if a.Name != b.Name {
+			return a.Name < b.Name
+		}
+		return a.File < b.File
+	})
 	pkgs := make([]string, 0, len(byDir))
 	for pkg := range byDir {
 		pkgs = append(pkgs, pkg)
@@ -123,8 +145,16 @@ func (p *Plan) Target(modRel string, importedBy map[string][]string) {
 		p.Targeted.Reason = "no function changed, so there was nothing to trace to a test"
 	case importedBy == nil:
 		p.Targeted.Reason = "the module could not be loaded, so no test could be traced to the change; see the gaps"
+	case tests == 0 && len(p.Targeted.Gone) > 0:
+		names := make([]string, len(p.Targeted.Gone))
+		for i, g := range p.Targeted.Gone {
+			names[i] = g.Name
+		}
+		p.Targeted.Reason = "the test(s) that reach the removed code in the base version no longer exist at head, or are no longer run by go test (" + strings.Join(names, ", ") + "), so none is recommended"
 	case len(p.Affected) == 0 && len(p.ChangedDeclarations) > 0:
 		p.Targeted.Reason = "no function in the module calls a changed function or refers to a changed declaration"
+	case len(p.Affected) == 0 && p.hasRemoved():
+		p.Targeted.Reason = "no other function in the module calls the changed function(s), and none called the removed code in the base version"
 	case len(p.Affected) == 0:
 		p.Targeted.Reason = "no other function in the module calls the changed function(s)"
 	case tests == 0:
@@ -132,6 +162,21 @@ func (p *Plan) Target(modRel string, importedBy map[string][]string) {
 	default:
 		p.Targeted.Reason = fmt.Sprintf("%d test(s) reach the change through calls, but none is in a package that imports the changed package", tests)
 	}
+}
+
+// hasRemoved reports whether the change removes a function or declaration.
+func (p *Plan) hasRemoved() bool {
+	for _, f := range p.ChangedFunctions {
+		if f.Removed {
+			return true
+		}
+	}
+	for _, d := range p.ChangedDeclarations {
+		if d.Removed {
+			return true
+		}
+	}
+	return false
 }
 
 func contains(s []string, v string) bool {
