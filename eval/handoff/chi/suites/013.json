@@ -1,0 +1,12 @@
+{
+  "failing_tests": [
+    "middleware::TestNoCacheConditionalRequests",
+    "middleware::TestNoCacheConditionalUpdates",
+    "middleware::TestNoCachePreservesRequestPreconditionHeaders"
+  ],
+  "not_observed_tests": [],
+  "suite": {
+    "seconds": 36.265263477,
+    "tests_rerun_alone": 0
+  }
+}

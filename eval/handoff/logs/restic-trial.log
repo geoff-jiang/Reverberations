@@ -1,0 +1,10 @@
+20:45:41 cloning https://github.com/restic/restic.git
+20:46:04 fetching modules (the only step with network)
+20:52:42 baseline run 1/5 done
+20:53:47 baseline run 2/5 done
+20:54:59 baseline run 3/5 done
+20:56:01 baseline run 4/5 done
+20:56:58 baseline run 5/5 done
+20:56:58 baseline: 690 tests stable, 27 excluded
+20:56:59 32843 candidate breakages in 262 files
+20:57:16 error: context canceled

@@ -1,0 +1,66 @@
+{
+  "exit_code": 0,
+  "wall_ms": 52529,
+  "user_ms": 44708,
+  "sys_ms": 23485,
+  "max_rss_mb": 1463,
+  "stderr": "Building dependency graph…\nBuilding call graph (RTA)…",
+  "ignored_warnings": 13,
+  "info": {
+    "changed_symbols": [
+      "Mount"
+    ],
+    "symbol_sources": [
+      "git diff"
+    ],
+    "packages": 2,
+    "whole_packages": 0,
+    "filtered_packages": 2,
+    "skipped_packages": 0,
+    "named_tests": 46,
+    "names_matching_nothing": 20,
+    "names_matching_nothing_samples": [
+      ".::BenchmarkMux",
+      ".::BenchmarkMux$7",
+      ".::TestMountingSelf$1",
+      ".::TestMountingSelf$2",
+      ".::TestMuxComplicatedNotFound$1"
+    ],
+    "invalid_filters": 0,
+    "selected_tests": 32
+  },
+  "selected": [
+    ".::TestMountingExistingPath",
+    ".::TestMountingSimilarPattern",
+    ".::TestMuxBig",
+    ".::TestMuxFind",
+    ".::TestMuxMatch",
+    ".::TestMuxMatch_DoesNotHaveBasePath",
+    ".::TestMuxMatch_HasBasePath",
+    ".::TestMuxMounts",
+    ".::TestMuxNestedMethodNotAllowed",
+    ".::TestMuxNestedNotFound",
+    ".::TestMuxRegexp",
+    ".::TestMuxRegexp2",
+    ".::TestMuxRegexp3",
+    ".::TestMuxRegexpSuffixSlash",
+    ".::TestMuxRouteGroups",
+    ".::TestMuxSubrouterWildcardParam",
+    ".::TestMuxSubroutes",
+    ".::TestMuxSubroutesBasic",
+    ".::TestMuxTrailingSlash",
+    ".::TestNestedGroups",
+    ".::TestWalkMiddlewaresAcrossGroupAndRoute",
+    ".::TestWalkRouteWithHandlerAndSubrouter",
+    ".::TestWalker",
+    "middleware::TestGetHead",
+    "middleware::TestRedirectSlashes",
+    "middleware::TestRedirectSlashes_PreventBackslashRelativeOpenRedirect",
+    "middleware::TestStripSlashes",
+    "middleware::TestStripSlashesInRoute",
+    "middleware::TestStripSlashesWithNilContext",
+    "middleware::TestSupressNotFoundMount",
+    "middleware::TestURLFormat",
+    "middleware::TestURLFormatInSubRouter"
+  ]
+}

@@ -1,0 +1,18 @@
+2026/12/24 23:25:28 fetching modules (the only step with network)
+2026/12/24 23:25:40 baseline: 153 tests stable, 0 excluded
+2026/12/24 23:25:51 breakage 1: change-literal tree.go:859
+2026/12/24 23:26:52   cli: exit 0, 60.5s 920MB
+2026/12/24 23:26:52 breakage 2: change-operator tree.go:825
+2026/12/24 23:28:41   cli: exit 0, 108.5s 910MB
+2026/12/24 23:28:41 breakage 3: negate-condition tree.go:463
+2026/12/24 23:29:46   cli: exit 0, 64.6s 913MB
+2026/12/24 23:29:47 breakage 4: panic-body mux.go:137
+2026/12/24 23:58:44   cli: exit 0, 1737.6s 849MB
+2026/12/24 23:58:45 breakage 5: zero-return context.go:157
+2026/12/25 00:00:51   cli: exit 0, 126.2s 863MB
+2026/12/25 00:00:52 breakage 6: change-literal mux.go:340
+2026/12/25 00:07:18   cli: exit 0, 385.8s 823MB
+2026/12/25 00:07:18 breakage 7: change-operator tree.go:846
+2026/12/25 00:07:45   cli: exit 0, 26.7s 880MB
+2026/12/25 00:07:45 breakage 8: drop-assignment tree.go:386
+2026/12/25 00:07:55 error: context canceled

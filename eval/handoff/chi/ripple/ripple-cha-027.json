@@ -1,0 +1,28 @@
+{
+  "exit_code": 0,
+  "wall_ms": 63637,
+  "user_ms": 44136,
+  "sys_ms": 27227,
+  "max_rss_mb": 1389,
+  "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+  "ignored_warnings": 13,
+  "info": {
+    "changed_symbols": [
+      "AllowContentEncoding"
+    ],
+    "symbol_sources": [
+      "file (no diff available)"
+    ],
+    "packages": 1,
+    "whole_packages": 0,
+    "filtered_packages": 1,
+    "skipped_packages": 0,
+    "named_tests": 1,
+    "names_matching_nothing": 0,
+    "invalid_filters": 0,
+    "selected_tests": 1
+  },
+  "selected": [
+    "middleware::TestContentEncodingMiddleware"
+  ]
+}

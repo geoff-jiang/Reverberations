@@ -1,0 +1,30 @@
+{
+  "exit_code": 0,
+  "wall_ms": 26474,
+  "user_ms": 37397,
+  "sys_ms": 17223,
+  "max_rss_mb": 1436,
+  "stderr": "Building dependency graph…\nBuilding call graph (CHA)…",
+  "ignored_warnings": 13,
+  "info": {
+    "changed_symbols": [
+      "MethodFunc"
+    ],
+    "symbol_sources": [
+      "git diff"
+    ],
+    "packages": 1,
+    "whole_packages": 0,
+    "filtered_packages": 1,
+    "skipped_packages": 0,
+    "named_tests": 3,
+    "names_matching_nothing": 0,
+    "invalid_filters": 0,
+    "selected_tests": 3
+  },
+  "selected": [
+    ".::TestCustomHTTPMethod",
+    ".::TestMuxBasic",
+    ".::TestQueryHTTPMethod"
+  ]
+}

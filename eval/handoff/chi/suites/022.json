@@ -1,0 +1,8 @@
+{
+  "failing_tests": [],
+  "not_observed_tests": [],
+  "suite": {
+    "seconds": 32.765386948,
+    "tests_rerun_alone": 0
+  }
+}

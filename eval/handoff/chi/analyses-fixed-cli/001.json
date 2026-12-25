@@ -1,0 +1,28 @@
+{
+  "analysis": {
+    "exit_code": 0,
+    "wall_ms": 60518,
+    "user_ms": 28589,
+    "sys_ms": 16874,
+    "max_rss_mb": 920
+  },
+  "plan_sha256": "ebeb02d6a52e95a19fb64089f31358ba1bd4571912c48664a4e2fdd7228d8157",
+  "plan": {
+    "result": "complete",
+    "changed_functions": [
+      "github.com/go-chi/chi/v5.(nodes).findEdge (tree.go:852)"
+    ],
+    "changed_declarations": [],
+    "targeted_tests": 114,
+    "targeted_dirs": [
+      ".",
+      "middleware"
+    ],
+    "broader_dirs": [
+      ".",
+      "middleware"
+    ],
+    "gaps": [],
+    "recommendations": []
+  }
+}

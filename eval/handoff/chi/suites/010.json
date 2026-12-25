@@ -1,0 +1,20 @@
+{
+  "failing_tests": [
+    "middleware::Example_clientIPFromXFFTrustedProxies",
+    "middleware::TestAdvisory_GHSA_3fxj_6jh8_hvhx",
+    "middleware::TestAdvisory_GHSA_9g5q_2w5x_hmxf",
+    "middleware::TestAdvisory_GHSA_rjr7_jggh_pgcp",
+    "middleware::TestClientIPFromXFFTrustedProxies",
+    "middleware::TestClientIPFromXFF_SingleTrustedHop",
+    "middleware::TestClientIPFromXFF_TrustedPrefixes",
+    "middleware::TestClientIPLastWriteWins",
+    "middleware::TestClientIP_TrustedPeer",
+    "middleware::TestXFF_FailClosedOnUnparseable",
+    "middleware::TestXFF_MultipleHeadersMerged"
+  ],
+  "not_observed_tests": [],
+  "suite": {
+    "seconds": 32.454983102,
+    "tests_rerun_alone": 0
+  }
+}

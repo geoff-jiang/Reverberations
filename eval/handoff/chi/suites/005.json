@@ -1,0 +1,12 @@
+{
+  "failing_tests": [
+    ".::TestPattern",
+    ".::TestRoutePattern",
+    "middleware::TestSupressNotFoundRoutePattern"
+  ],
+  "not_observed_tests": [],
+  "suite": {
+    "seconds": 31.797838856,
+    "tests_rerun_alone": 0
+  }
+}

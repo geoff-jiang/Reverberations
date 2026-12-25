@@ -1,0 +1,626 @@
+{
+  "runs": 5,
+  "universe": [
+    {
+      "dir": ".",
+      "name": "TestContext_Clone"
+    },
+    {
+      "dir": ".",
+      "name": "TestCustomHTTPMethod"
+    },
+    {
+      "dir": ".",
+      "name": "TestEscapedURLParams"
+    },
+    {
+      "dir": ".",
+      "name": "TestMethodNotAllowed"
+    },
+    {
+      "dir": ".",
+      "name": "TestMiddlewarePanicOnLateUse"
+    },
+    {
+      "dir": ".",
+      "name": "TestMountingExistingPath"
+    },
+    {
+      "dir": ".",
+      "name": "TestMountingSelf"
+    },
+    {
+      "dir": ".",
+      "name": "TestMountingSimilarPattern"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxBasic"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxBig"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxComplicatedNotFound"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxContextIsThreadSafe"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxEmptyParams"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxEmptyRoutes"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxFind"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxHandlePatternValidation"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxMatch"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxMatch_DoesNotHaveBasePath"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxMatch_HasBasePath"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxMiddlewareStack"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxMissingParams"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxMounts"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxNestedMethodNotAllowed"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxNestedNotFound"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxPlain"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxRegexp"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxRegexp2"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxRegexp3"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxRegexpSuffixSlash"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxRouteGroups"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxSubrouterWildcardParam"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxSubroutes"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxSubroutesBasic"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxTrailingSlash"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxWildcardRoute"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxWildcardRouteCheckTwo"
+    },
+    {
+      "dir": ".",
+      "name": "TestMuxWith"
+    },
+    {
+      "dir": ".",
+      "name": "TestNestedGroups"
+    },
+    {
+      "dir": ".",
+      "name": "TestPathValue"
+    },
+    {
+      "dir": ".",
+      "name": "TestPattern"
+    },
+    {
+      "dir": ".",
+      "name": "TestQueryHTTPMethod"
+    },
+    {
+      "dir": ".",
+      "name": "TestReplaceWildcardsConsecutive"
+    },
+    {
+      "dir": ".",
+      "name": "TestRoutePattern"
+    },
+    {
+      "dir": ".",
+      "name": "TestRouterFromMuxWith"
+    },
+    {
+      "dir": ".",
+      "name": "TestRoutesHidesMountStub"
+    },
+    {
+      "dir": ".",
+      "name": "TestServeHTTPExistingContext"
+    },
+    {
+      "dir": ".",
+      "name": "TestServerBaseContext"
+    },
+    {
+      "dir": ".",
+      "name": "TestSingleHandler"
+    },
+    {
+      "dir": ".",
+      "name": "TestTree"
+    },
+    {
+      "dir": ".",
+      "name": "TestTreeFindPattern"
+    },
+    {
+      "dir": ".",
+      "name": "TestTreeMoar"
+    },
+    {
+      "dir": ".",
+      "name": "TestTreeRegexMatchWholeParam"
+    },
+    {
+      "dir": ".",
+      "name": "TestTreeRegexp"
+    },
+    {
+      "dir": ".",
+      "name": "TestTreeRegexpRecursive"
+    },
+    {
+      "dir": ".",
+      "name": "TestWalkInlineMiddlewaresAcrossSubrouter"
+    },
+    {
+      "dir": ".",
+      "name": "TestWalkMiddlewaresAcrossGroupAndRoute"
+    },
+    {
+      "dir": ".",
+      "name": "TestWalkRouteWithHandlerAndSubrouter"
+    },
+    {
+      "dir": ".",
+      "name": "TestWalker"
+    },
+    {
+      "dir": "middleware",
+      "name": "Example_clientIP"
+    },
+    {
+      "dir": "middleware",
+      "name": "Example_clientIPFromXFFTrustedProxies"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestAdvisory_GHSA_3fxj_6jh8_hvhx"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestAdvisory_GHSA_9g5q_2w5x_hmxf"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestAdvisory_GHSA_j6qf_3m9c_vwj3"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestAdvisory_GHSA_rjr7_jggh_pgcp"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestBasicAuth"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestBasicWriterDiscardsWritesToOriginalResponseWriter"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestBasicWritesTeesWritesWithoutDiscard"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestCleanPath"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromHeader"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromHeader_MultiValueLastWins"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromHeader_PanicsOnBadPrefix"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromRemoteAddr"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromRemoteAddr_V4MappedIsUnmapped"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromXFFTrustedProxies"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromXFFTrustedProxies_PanicsOnZero"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromXFF_PanicsOnBadPrefix"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromXFF_PanicsOnNoPrefixes"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromXFF_SingleTrustedHop"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPFromXFF_TrustedPrefixes"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIPLastWriteWins"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestClientIP_TrustedPeer"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestCompressor"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestCompressorAcceptEncoding"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestCompressorBlankRegistration"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestCompressorDefaultTextTypes"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestCompressorRegistrationNormalization"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestCompressorWildcards"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestContentCharset"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestContentCharsetMediaParameters"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestContentEncoding"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestContentEncodingMiddleware"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestContentType"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestDeprecation"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestGetClientIPAddr_RoundTrip"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestGetClientIPAddr_Unset"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestGetHead"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestHeartbeat"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestHttpFancyWriterReadFromByteCountWithTee"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestHttpFancyWriterReadFromHonorsDiscard"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestInvalidIP"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestMatchAcceptEncoding"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestMaybeBuildsMiddlewareOnce"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestNew"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestNoCacheConditionalRequests"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestNoCacheConditionalUpdates"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestNoCachePreservesRequestPreconditionHeaders"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestPathRewrite"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestPattern"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRecoverer"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRecovererAbortHandler"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRecovererNoColor"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRedirectSlashes"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRedirectSlashes_PreventBackslashRelativeOpenRedirect"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRequestID"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRequestLogger"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRequestLoggerReadFrom"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRequestSize"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRouteHeaders"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRouteHeadersChangesAfterHandlerBinding"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRouteHeadersDeterministicPrecedence"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRouteHeadersHostAuthority"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRouteHeadersHostWithPort"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestRouteHeadersSubdomainExample"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestSplit"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestStripPrefix"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestStripSlashes"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestStripSlashesInRoute"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestStripSlashesWithNilContext"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestSunset"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestSupressNotFoundMount"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestSupressNotFoundRoutePattern"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestThrottleBacklog"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestThrottleClientTimeout"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestThrottleCustomStatusCode"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestThrottleMaximum"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestThrottleRetryAfter"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestThrottleRetryAfterRounding"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestThrottleTriggerGatewayTimeout"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestURLFormat"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestURLFormatInSubRouter"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestWithValue"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestWrapResponseWriterReadFromStatus"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestWrapResponseWriterStatusWhenFlushed"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestWrapWriterHTTP2"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestXFF_FailClosedOnUnparseable"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestXFF_IPv6ZoneIDBypassesTrustedV6Prefix"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestXFF_MultipleHeadersMerged"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestXFF_V4MappedIPv6BypassesTrustedV4Prefix"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestXForwardForIP"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestXForwardForXRealIPPrecedence"
+    },
+    {
+      "dir": "middleware",
+      "name": "TestXRealIP"
+    },
+    {
+      "dir": "middleware",
+      "name": "Test_cW"
+    },
+    {
+      "dir": "middleware",
+      "name": "Test_contextKey_String"
+    }
+  ],
+  "excluded": null,
+  "tests_seen": 153,
+  "suite_seconds": [
+    96.239075149,
+    29.979286008,
+    31.237545455,
+    36.783262414,
+    32.133502938
+  ]
+}

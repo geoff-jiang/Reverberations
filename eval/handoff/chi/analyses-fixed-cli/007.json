@@ -1,0 +1,28 @@
+{
+  "analysis": {
+    "exit_code": 0,
+    "wall_ms": 26666,
+    "user_ms": 26407,
+    "sys_ms": 12133,
+    "max_rss_mb": 880
+  },
+  "plan_sha256": "06c1bf6381ea036372b943ad02c17971d4486c7feeabcbefd6868b689b852081",
+  "plan": {
+    "result": "complete",
+    "changed_functions": [
+      "github.com/go-chi/chi/v5.(nodes).tailSort (tree.go:843)"
+    ],
+    "changed_declarations": [],
+    "targeted_tests": 114,
+    "targeted_dirs": [
+      ".",
+      "middleware"
+    ],
+    "broader_dirs": [
+      ".",
+      "middleware"
+    ],
+    "gaps": [],
+    "recommendations": []
+  }
+}

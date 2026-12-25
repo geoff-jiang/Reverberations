@@ -1,0 +1,16 @@
+2026/12/24 23:23:27 fetching modules (the only step with network)
+2026/12/24 23:23:35 baseline: 690 tests stable, 27 excluded
+2026/12/24 23:23:37 32950 candidate breakages in 262 files
+2026/12/24 23:24:56   function  panic-body        internal/repository/repository.go:584: accepted
+2026/12/24 23:25:48   function  zero-return       internal/backend/limiter/static_limiter.go:143: accepted
+2026/12/24 23:26:34   function  change-literal    internal/backend/swift/swift.go:202: accepted
+2026/12/24 23:27:26   function  change-operator   cmd/restic/cmd_forget.go:354: accepted
+2026/12/24 23:29:01   function  drop-assignment   internal/repository/prune.go:574: accepted
+2026/12/24 23:29:56   function  negate-condition  cmd/restic/cmd_find.go:203: accepted
+2026/12/24 23:31:01   function  panic-body        internal/archiver/tree.go:235: accepted
+2026/12/24 23:39:06   function  zero-return       cmd/restic/cmd_ls.go:506: accepted
+2026/12/24 23:46:19   constant  const-literal     internal/repository/pack/pack.go:259: accepted
+2026/12/24 23:58:39   constant  var-literal       internal/ui/format.go:275: accepted
+2026/12/25 00:00:18   constant  const-literal     internal/repository/index/indexmap.go:208: accepted
+2026/12/25 00:01:36   constant  var-literal       helpers/build-release-binaries/main.go:251: accepted
+2026/12/25 00:03:35 error: context canceled

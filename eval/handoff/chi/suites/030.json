@@ -1,0 +1,11 @@
+{
+  "failing_tests": [
+    ".::TestMuxRegexpSuffixSlash",
+    ".::TestTreeMoar"
+  ],
+  "not_observed_tests": [],
+  "suite": {
+    "seconds": 34.967241836,
+    "tests_rerun_alone": 0
+  }
+}

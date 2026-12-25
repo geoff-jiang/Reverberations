@@ -1,0 +1,12 @@
+{
+  "failing_tests": [
+    ".::TestCustomHTTPMethod",
+    ".::TestMuxBasic",
+    ".::TestQueryHTTPMethod"
+  ],
+  "not_observed_tests": [],
+  "suite": {
+    "seconds": 197.332319911,
+    "tests_rerun_alone": 54
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "failing_tests": [
+    ".::TestMuxBig",
+    ".::TestMuxComplicatedNotFound",
+    ".::TestMuxFind",
+    ".::TestMuxMounts",
+    ".::TestMuxNestedMethodNotAllowed",
+    ".::TestMuxNestedNotFound",
+    ".::TestMuxRegexp",
+    ".::TestMuxRegexp3",
+    ".::TestMuxSubrouterWildcardParam",
+    ".::TestMuxSubroutes",
+    ".::TestMuxSubroutesBasic",
+    ".::TestMuxTrailingSlash",
+    ".::TestNestedGroups",
+    ".::TestPattern",
+    "middleware::TestGetHead",
+    "middleware::TestRedirectSlashes",
+    "middleware::TestStripSlashes",
+    "middleware::TestStripSlashesInRoute",
+    "middleware::TestSupressNotFoundMount",
+    "middleware::TestURLFormat",
+    "middleware::TestURLFormatInSubRouter"
+  ],
+  "not_observed_tests": [],
+  "suite": {
+    "seconds": 32.85527659,
+    "tests_rerun_alone": 0
+  }
+}

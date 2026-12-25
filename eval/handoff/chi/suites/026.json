@@ -1,0 +1,12 @@
+{
+  "failing_tests": [
+    "middleware::TestRecovererNoColor",
+    "middleware::TestRequestLogger",
+    "middleware::TestRequestLoggerReadFrom"
+  ],
+  "not_observed_tests": [],
+  "suite": {
+    "seconds": 181.902208101,
+    "tests_rerun_alone": 59
+  }
+}

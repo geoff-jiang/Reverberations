@@ -1,0 +1,122 @@
+2026/12/24 21:09:32 fetching modules (the only step with network)
+2026/12/24 21:09:41 baseline: 153 tests stable, 0 excluded
+2026/12/24 21:09:58 breakage 1: change-literal tree.go:859
+2026/12/24 21:11:23   ripple-cha: exit 0, 84.6s 1384MB, 151 tests selected, failure ""
+2026/12/24 21:12:46   ripple-rta: exit 0, 82.9s 1332MB, 151 tests selected, failure ""
+2026/12/24 21:12:47 breakage 2: change-operator tree.go:825
+2026/12/24 21:13:35   ripple-cha: exit 0, 48.7s 1397MB, 151 tests selected, failure ""
+2026/12/24 21:14:06   ripple-rta: exit 0, 30.4s 1283MB, 91 tests selected, failure ""
+2026/12/24 21:18:49   suite: 44 failing, 0 not observed, 284s
+2026/12/24 21:18:49 breakage 3: negate-condition tree.go:463
+2026/12/24 21:19:20   ripple-cha: exit 0, 30.5s 1456MB, 151 tests selected, failure ""
+2026/12/24 21:20:01   ripple-rta: exit 0, 40.6s 1357MB, 151 tests selected, failure ""
+2026/12/24 21:20:33   suite: 7 failing, 0 not observed, 33s
+2026/12/24 21:20:33 breakage 4: panic-body mux.go:137
+2026/12/24 21:21:00   ripple-cha: exit 0, 26.5s 1436MB, 3 tests selected, failure ""
+2026/12/24 21:21:34   ripple-rta: exit 0, 34.2s 1390MB, 3 tests selected, failure ""
+2026/12/24 21:24:51   suite: 3 failing, 0 not observed, 197s
+2026/12/24 21:24:52 breakage 5: zero-return context.go:157
+2026/12/24 21:25:48   ripple-cha: exit 0, 56.2s 1362MB, 151 tests selected, failure ""
+2026/12/24 21:26:46   ripple-rta: exit 0, 58.2s 1359MB, 151 tests selected, failure ""
+2026/12/24 21:27:18   suite: 3 failing, 0 not observed, 32s
+2026/12/24 21:27:18 breakage 6: change-literal mux.go:340
+2026/12/24 21:27:49   ripple-cha: exit 0, 31.6s 1347MB, 32 tests selected, failure ""
+2026/12/24 21:28:42   ripple-rta: exit 0, 52.5s 1463MB, 32 tests selected, failure ""
+2026/12/24 21:29:14   suite: 0 failing, 0 not observed, 32s
+2026/12/24 21:29:14 breakage 7: change-operator tree.go:846
+2026/12/24 21:29:53   ripple-cha: exit 0, 38.4s 1432MB, 151 tests selected, failure ""
+2026/12/24 21:30:21   ripple-rta: exit 0, 28.8s 1284MB, 91 tests selected, failure ""
+2026/12/24 21:35:08   suite: 38 failing, 0 not observed, 287s
+2026/12/24 21:35:08 breakage 8: drop-assignment tree.go:386
+2026/12/24 21:36:01   ripple-cha: exit 0, 52.9s 1446MB, 151 tests selected, failure ""
+2026/12/24 21:36:37   ripple-rta: exit 0, 35.5s 1371MB, 151 tests selected, failure ""
+2026/12/24 21:37:10   suite: 21 failing, 0 not observed, 33s
+2026/12/24 21:37:10 breakage 9: var-literal middleware/compress.go:26
+2026/12/24 21:43:31   ripple-cha: exit 0, 381.3s 1393MB, 95 tests selected, failure ""
+2026/12/24 21:44:00   ripple-rta: exit 0, 29.0s 1397MB, 95 tests selected, failure ""
+2026/12/24 21:44:32   suite: 0 failing, 0 not observed, 32s
+2026/12/24 21:44:32 breakage 10: const-literal middleware/client_ip.go:17
+2026/12/24 21:45:00   ripple-cha: exit 0, 28.4s 1450MB, 95 tests selected, failure ""
+2026/12/24 21:45:48   ripple-rta: exit 0, 47.7s 1385MB, 95 tests selected, failure ""
+2026/12/24 21:46:20   suite: 11 failing, 0 not observed, 32s
+2026/12/24 21:46:21 breakage 11: var-literal middleware/nocache.go:17
+2026/12/24 21:46:48   ripple-cha: exit 0, 27.3s 1395MB, 95 tests selected, failure ""
+2026/12/24 21:47:34   ripple-rta: exit 0, 45.7s 1456MB, 95 tests selected, failure ""
+2026/12/24 21:48:07   suite: 3 failing, 0 not observed, 34s
+2026/12/24 21:48:08 breakage 12: const-literal tree.go:40
+2026/12/24 21:49:02   ripple-cha: exit 0, 54.6s 1437MB, 153 tests selected, failure ""
+2026/12/24 21:49:55   ripple-rta: exit 0, 52.8s 1380MB, 153 tests selected, failure ""
+2026/12/24 21:51:20   suite: 1 failing, 0 not observed, 85s
+2026/12/24 21:51:20 breakage 13: var-literal middleware/nocache.go:18
+2026/12/24 21:52:24   ripple-cha: exit 0, 63.3s 1382MB, 95 tests selected, failure ""
+2026/12/24 21:53:35   ripple-rta: exit 0, 71.4s 1432MB, 95 tests selected, failure ""
+2026/12/24 21:54:11   suite: 3 failing, 0 not observed, 36s
+2026/12/24 21:54:11 breakage 14: const-literal middleware/throttle.go:12
+2026/12/24 21:55:10   ripple-cha: exit 0, 59.1s 1350MB, 95 tests selected, failure ""
+2026/12/24 21:56:12   ripple-rta: exit 0, 61.2s 1470MB, 95 tests selected, failure ""
+2026/12/24 21:56:48   suite: 0 failing, 0 not observed, 36s
+2026/12/24 21:56:48 breakage 15: var-literal context.go:37
+2026/12/24 21:57:47   ripple-cha: exit 0, 58.8s 1375MB, 153 tests selected, failure ""
+2026/12/24 21:59:14   ripple-rta: exit 0, 87.1s 1461MB, 153 tests selected, failure ""
+2026/12/24 21:59:49   suite: 0 failing, 0 not observed, 36s
+2026/12/24 21:59:50 breakage 16: const-literal tree.go:21
+2026/12/24 22:00:21   ripple-cha: exit 0, 31.0s 1467MB, 153 tests selected, failure ""
+2026/12/24 22:00:52   ripple-rta: exit 0, 31.7s 1448MB, 153 tests selected, failure ""
+2026/12/24 22:01:27   suite: 0 failing, 0 not observed, 35s
+2026/12/24 22:01:27 breakage 17: struct-tag context.go:55
+2026/12/24 22:02:30   ripple-cha: exit 0, 62.6s 1385MB, 153 tests selected, failure ""
+2026/12/24 22:03:25   ripple-rta: exit 0, 54.5s 1456MB, 153 tests selected, failure ""
+2026/12/24 22:04:00   suite: 0 failing, 0 not observed, 36s
+2026/12/24 22:04:00 breakage 18: type-definition middleware/request_id.go:18
+2026/12/24 22:04:46   ripple-cha: exit 0, 46.0s 1311MB, 95 tests selected, failure ""
+2026/12/24 22:05:49   ripple-rta: exit 0, 62.2s 1283MB, 95 tests selected, failure ""
+2026/12/24 22:06:22   suite: 0 failing, 0 not observed, 33s
+2026/12/24 22:06:22 breakage 19: field-order middleware/wrap_writer.go:78
+2026/12/24 22:06:52   ripple-cha: exit 0, 30.5s 1304MB, 95 tests selected, failure ""
+2026/12/24 22:07:25   ripple-rta: exit 0, 33.1s 1283MB, 95 tests selected, failure ""
+2026/12/24 22:08:00   suite: 0 failing, 0 not observed, 34s
+2026/12/24 22:08:00 breakage 20: interface-method chi.go:108
+2026/12/24 22:08:44   ripple-cha: exit 0, 44.4s 1391MB, 151 tests selected, failure ""
+2026/12/24 22:09:10   ripple-rta: exit 0, 25.8s 1282MB, 91 tests selected, failure ""
+2026/12/24 22:09:42   suite: 0 failing, 0 not observed, 32s
+2026/12/24 22:09:43 breakage 21: struct-tag middleware/throttle.go:26
+2026/12/24 22:10:15   ripple-cha: exit 0, 32.5s 1457MB, 95 tests selected, failure ""
+2026/12/24 22:10:41   ripple-rta: exit 0, 25.8s 1433MB, 95 tests selected, failure ""
+2026/12/24 22:11:13   suite: 0 failing, 0 not observed, 32s
+2026/12/24 22:11:13 breakage 22: type-definition tree.go:88
+2026/12/24 22:11:50   ripple-cha: exit 0, 37.3s 1450MB, 153 tests selected, failure ""
+2026/12/24 22:12:26   ripple-rta: exit 0, 35.4s 1392MB, 153 tests selected, failure ""
+2026/12/24 22:12:58   suite: 0 failing, 0 not observed, 33s
+2026/12/24 22:12:59 breakage 23: field-order middleware/throttle.go:25
+2026/12/24 22:14:08   ripple-cha: exit 0, 69.3s 1428MB, 95 tests selected, failure ""
+2026/12/24 22:15:15   ripple-rta: exit 0, 67.1s 1349MB, 95 tests selected, failure ""
+2026/12/24 22:15:51   suite: 0 failing, 0 not observed, 36s
+2026/12/24 22:15:52 breakage 24: delete-statement tree.go:448
+2026/12/24 22:16:52   ripple-cha: exit 0, 60.4s 1385MB, 151 tests selected, failure ""
+2026/12/24 22:17:45   ripple-rta: exit 0, 53.0s 1376MB, 151 tests selected, failure ""
+2026/12/24 22:19:15   suite: 29 failing, 0 not observed, 89s
+2026/12/24 22:19:15 breakage 25: delete-case tree.go:508
+2026/12/24 22:20:15   ripple-cha: exit 0, 60.5s 1310MB, 151 tests selected, failure ""
+2026/12/24 22:21:00   ripple-rta: exit 0, 44.4s 1347MB, 151 tests selected, failure ""
+2026/12/24 22:21:33   suite: 22 failing, 0 not observed, 34s
+2026/12/24 22:21:33 breakage 26: delete-element middleware/logger.go:103
+2026/12/24 22:23:01   ripple-cha: exit 0, 87.1s 1380MB, 93 tests selected, failure ""
+2026/12/24 23:07:33   ripple-rta: exit 0, 2671.9s 1475MB, 93 tests selected, failure ""
+2026/12/24 23:10:34   suite: 3 failing, 0 not observed, 182s
+2026/12/24 23:10:35 breakage 27: delete-statement middleware/content_encoding.go:26
+2026/12/24 23:11:38   ripple-cha: exit 0, 63.6s 1389MB, 1 tests selected, failure ""
+2026/12/24 23:12:34   ripple-rta: exit 0, 55.5s 1449MB, 1 tests selected, failure ""
+2026/12/24 23:13:07   suite: 1 failing, 0 not observed, 33s
+2026/12/24 23:13:07 breakage 28: delete-case middleware/throttle.go:111
+2026/12/24 23:14:02   ripple-cha: exit 0, 55.3s 1381MB, 93 tests selected, failure ""
+2026/12/24 23:15:26   ripple-rta: exit 0, 83.9s 1439MB, 93 tests selected, failure ""
+2026/12/24 23:16:13   suite: 0 failing, 0 not observed, 47s
+2026/12/24 23:16:14 breakage 29: delete-element middleware/terminal.go:32
+2026/12/24 23:17:46   ripple-cha: exit 0, 91.9s 1461MB, 95 tests selected, failure ""
+2026/12/24 23:18:58   ripple-rta: exit 0, 72.9s 1406MB, 95 tests selected, failure ""
+2026/12/24 23:19:38   suite: 0 failing, 0 not observed, 39s
+2026/12/24 23:19:38 breakage 30: delete-statement tree.go:459
+2026/12/24 23:21:16   ripple-cha: exit 0, 98.1s 1302MB, 151 tests selected, failure ""
+2026/12/24 23:22:16   ripple-rta: exit 0, 60.0s 1391MB, 151 tests selected, failure ""
+2026/12/24 23:22:51   suite: 2 failing, 0 not observed, 35s
+2026/12/24 23:22:51 stages {Suite:true Ripple:true Plan:false} done; results are written when all stages are complete
