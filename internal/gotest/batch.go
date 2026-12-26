@@ -95,11 +95,12 @@ func overlap(a, b map[string]bool) bool {
 	return false
 }
 
-var testFunc = regexp.MustCompile(`(?m)^\s*func\s+((?:Test|Fuzz|Example)[^\s(\[]*)`)
+var testName = regexp.MustCompile(`\b(?:Test|Fuzz|Example)[\pL\pN_]*`)
 
-// testsIn names the tests in the files of a package directory. It also finds
-// those that the current build excludes or that are commented out, which only
-// means that a package may get a command of its own without need.
+// testsIn names everything in the test files of a package directory that has
+// the name of a test, however it is written. What is no test, or not one in the
+// current build, only means that a package may get a command of its own without
+// need.
 func testsIn(dir string) ([]string, error) {
 	files, err := os.ReadDir(dir)
 	if err != nil {
@@ -114,9 +115,7 @@ func testsIn(dir string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		for _, m := range testFunc.FindAllSubmatch(src, -1) {
-			names = append(names, string(m[1]))
-		}
+		names = append(names, testName.FindAllString(string(src), -1)...)
 	}
 	return names, nil
 }

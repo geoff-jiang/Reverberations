@@ -86,6 +86,8 @@ optional: without the flag Docker is never started or needed. Planning always ha
 - When Docker, the image, something the packages import, or the C compiler for cgo is missing, when the tests need more memory
   than the limit, or when the container stops early, that is an error (exit code 1) and not a failing test. The report names
   the image in `sandbox`.
+- Packages that are tested at the same time share the 6 GB. If that is too little for yours, set `GOFLAGS=-p=1`, also for the
+  MCP server: it applies in the container and tests one package at a time.
 
 **It protects against** tests that change or delete your files, read your home directory or your secrets in the environment,
 send anything over the network, leave processes behind, or take all memory and processors.
@@ -302,16 +304,21 @@ readable only by you, and is used again when nothing it was made from has change
 error. All of these must be the same as before:
 
 - the base revision, its commit, and the content of every file that differs from it;
-- the content of every Go file and `go.mod` that was read, also of those that Git ignores and of modules in a `replace`
-  directory or a workspace, and which Go files and directories are beside them;
-- `go.sum`, `go.work`, the version and the settings of the go command (`go env`), and this program.
+- which Go files there are in the module, and their content: for a link that of its target, and also for files that Git
+  ignores. The same for modules in a `replace` directory or a workspace that the module uses, and for the packages it uses
+  from a `vendor` directory;
+- `go.mod`, `go.sum` and `vendor/modules.txt` of the module and of every module in the workspace, the `go.mod` of every
+  `replace` directory, and `go.work`;
+- the version and the settings of the go command (`go env`), and this program.
 
 Plans of `--head`, and plans of a module that did not load without problems, are not kept: a missing download, for example,
 is not visible in any file of yours. Nor is a plan during which one of the files was edited.
 
-One thing can be missed: a new Go file deep inside a directory that Git ignores and from which the last plan read nothing.
-`REVERBERATIONS_CACHE=off` always makes a new plan; any other value is the directory to keep plans in. Plans older than 30
-days are removed.
+Not compared are the standard library and the module cache, which nobody should edit. An edit during the analysis is noticed
+by the time of the file, so not when it gives the file an old time, as `cp -p` does.
+
+`REVERBERATIONS_CACHE=off` always makes a new plan; any other value is the directory to keep plans in. Choose one outside the
+repository, or one that Git ignores: otherwise the saved plan is itself a change. Plans older than 30 days are removed.
 
 ## Repeatable output
 

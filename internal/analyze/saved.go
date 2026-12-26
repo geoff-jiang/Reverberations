@@ -6,13 +6,18 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
+
+	"golang.org/x/mod/modfile"
 
 	"github.com/geoff-jiang/Reverberations/internal/plan"
 )
@@ -24,7 +29,7 @@ type saved struct {
 	Commit string            // what it was
 	Files  map[string]string // see State
 	Env    string            // see environment
-	Read   []string          // the files the analysis read, those that Git ignores included
+	Read   []string          // see trace.Result.Files
 	Code   string            // their fingerprint, see fingerprint
 	Plan   *plan.Plan
 }
@@ -54,7 +59,7 @@ func Current(dir, base string) (p *plan.Plan, before *State, reused bool, err er
 	if err != nil || len(read) == 0 {
 		return p, before, false, err
 	}
-	if code := fingerprint(read, start); code != "" {
+	if code := fingerprint(read, start); code != "" && environment(dir) == env {
 		// Saving is a convenience: without it the next plan takes longer.
 		_ = save(file, saved{Base: base, Commit: before.base, Files: before.files, Env: env, Read: read, Code: code, Plan: p})
 	}
@@ -79,10 +84,9 @@ func savedFile(dir string) string {
 	return filepath.Join(where, "plan-"+hex.EncodeToString(id[:16])+".json")
 }
 
-// environment is all that decides about a plan and is not in the code: this
-// program, and the settings of the go command, which include its version and
-// the module and workspace in use. It is "" when that cannot be known.
-func environment(dir string) string {
+// program identifies this program, "" when that cannot be known. It is read at
+// the start: an update can replace the file while a server runs.
+var program = func() string {
 	exe, err := os.Executable()
 	if err != nil {
 		return ""
@@ -91,84 +95,170 @@ func environment(dir string) string {
 	if err != nil {
 		return ""
 	}
+	return fmt.Sprintln(exe, st.Size(), st.ModTime().UnixNano())
+}()
+
+// environment is all that decides about a plan and is not in the Go files: this
+// program, the settings of the go command, which include its version, and the
+// files that say which modules are in use. It is "" when that cannot be known.
+func environment(dir string) string {
 	cmd := exec.Command("go", "env", "-json")
 	cmd.Dir = dir
 	out, err := cmd.Output()
 	var env map[string]string
-	if err != nil || json.Unmarshal(out, &env) != nil {
+	if program == "" || err != nil || json.Unmarshal(out, &env) != nil {
 		return ""
 	}
 	if f := env["GOFLAGS"]; strings.Contains(f, "-modfile") || strings.Contains(f, "-overlay") {
 		return "" // they name files that are not looked at here
 	}
+	files, err := moduleFiles(env["GOMOD"], env["GOWORK"])
+	if err != nil {
+		return ""
+	}
 	delete(env, "GOGCCFLAGS") // names a new temporary directory each time
 	h := sha256.New()
-	fmt.Fprintln(h, exe, st.Size(), st.ModTime().UnixNano(), os.Getenv("GOPACKAGESDRIVER"))
+	fmt.Fprintln(h, program, os.Getenv("GOPACKAGESDRIVER"))
 	for _, k := range slices.Sorted(maps.Keys(env)) {
 		fmt.Fprintf(h, "%s=%q\n", k, env[k])
 	}
-	if work := env["GOWORK"]; work != "" && work != "off" {
-		for _, f := range []string{work, work + ".sum"} {
-			if err := hashFile(h, f); err != nil {
-				fmt.Fprintln(h, err)
-			}
-		}
+	for _, f := range files {
+		hashContent(h, f)
 	}
 	return hex.EncodeToString(h.Sum(nil))
 }
 
-// fingerprint identifies the content of files, and which Go files and
-// directories are beside them and above them in their module: a new file can
-// belong to a package too. It is "" when one of them was written after a given
-// time, because the analysis may then have read something else.
-func fingerprint(files []string, before time.Time) string {
-	h := sha256.New()
-	roots, dirs := map[string]bool{}, map[string]bool{}
-	late := func(name string) bool {
-		st, err := os.Lstat(name)
-		return !before.IsZero() && (err != nil || !st.ModTime().Before(before))
+// moduleFiles names every file that has a say in which version of which module
+// is used, for the go.mod and go.work files that are in use. That includes
+// go.mod files of modules from which no package is loaded. Some of the files
+// need not exist.
+func moduleFiles(mod, work string) ([]string, error) {
+	var files []string
+	mods := []string{mod}
+	at := func(file, dir string) string { // the module file in a directory that file names
+		if !filepath.IsAbs(dir) {
+			dir = filepath.Join(filepath.Dir(file), filepath.FromSlash(dir))
+		}
+		return filepath.Join(dir, "go.mod")
 	}
-	for _, f := range files {
-		if late(f) {
-			return ""
+	if work != "" && work != "off" {
+		files = append(files, work, work+".sum", filepath.Join(filepath.Dir(work), "vendor", "modules.txt"))
+		src, err := os.ReadFile(work)
+		if err != nil {
+			return nil, err
 		}
-		fmt.Fprintf(h, "%q\n", f)
-		if err := hashFile(h, f); err != nil {
-			fmt.Fprintln(h, err)
+		f, err := modfile.ParseWork(work, src, nil)
+		if err != nil {
+			return nil, err
 		}
+		for _, u := range f.Use {
+			mods = append(mods, at(work, u.Path))
+		}
+		for _, r := range f.Replace {
+			if r.New.Version == "" { // a directory
+				files = append(files, at(work, r.New.Path))
+			}
+		}
+	}
+	for _, m := range mods {
+		dir := filepath.Dir(m)
+		files = append(files, m, filepath.Join(dir, "go.sum"), filepath.Join(dir, "vendor", "modules.txt"))
+		src, err := os.ReadFile(m)
+		if err != nil {
+			return nil, err
+		}
+		f, err := modfile.Parse(m, src, nil)
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range f.Replace {
+			if r.New.Version == "" {
+				files = append(files, at(m, r.New.Path))
+			}
+		}
+	}
+	return files, nil
+}
+
+// fingerprint identifies the Go code that a plan was made from: the files that
+// were read, the Go files beside them, and all others in their modules, where a
+// new or changed file can become part of a package. It is "" when one of them
+// was written after a given time, because the analysis may then have read
+// something else.
+func fingerprint(read []string, before time.Time) string {
+	files, dirs := map[string]bool{}, map[string]bool{}
+	for _, f := range read {
+		files[f], dirs[filepath.Dir(f)] = true, true
 		if filepath.Base(f) == "go.mod" {
-			roots[filepath.Dir(f)] = true
-			sum := filepath.Join(filepath.Dir(f), "go.sum")
-			if err := hashFile(h, sum); err != nil {
-				fmt.Fprintln(h, err)
-			}
+			modules(filepath.Dir(f), files, dirs)
 		}
 	}
-	for _, f := range files {
-		for d := filepath.Dir(f); !dirs[d]; d = filepath.Dir(d) {
-			dirs[d] = true
-			if roots[d] {
-				break
-			}
-		}
-	}
-	for _, d := range slices.Sorted(maps.Keys(dirs)) {
-		if late(d) {
-			return ""
-		}
-		entries, err := os.ReadDir(d)
-		fmt.Fprintf(h, "%q %v\n", d, err)
+	for d := range dirs {
+		entries, _ := os.ReadDir(d) // if that fails, so does reading the files in it
 		for _, e := range entries {
-			if n := e.Name(); strings.HasSuffix(n, ".go") || e.IsDir() && n != "testdata" && !strings.HasPrefix(n, ".") && !strings.HasPrefix(n, "_") {
-				fmt.Fprintf(h, "\t%q\n", n)
+			if n := e.Name(); strings.HasSuffix(n, ".go") && n[0] != '.' && n[0] != '_' {
+				files[filepath.Join(d, n)] = true
 			}
 		}
+	}
+	if !before.IsZero() {
+		for _, names := range []map[string]bool{files, dirs} {
+			for name := range names {
+				for _, stat := range []func(string) (os.FileInfo, error){os.Lstat, os.Stat} { // a link and its target
+					if st, err := stat(name); err != nil || !st.ModTime().Before(before) {
+						return ""
+					}
+				}
+			}
+		}
+	}
+	h := sha256.New()
+	for _, f := range slices.Sorted(maps.Keys(files)) {
+		hashContent(h, f)
 	}
 	return hex.EncodeToString(h.Sum(nil))
+}
+
+// modules adds the directories of the module at root in which ./... looks for
+// packages, and the go.mod files of the modules inside it.
+func modules(root string, files, dirs map[string]bool) {
+	filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			files[path] = true // that it cannot be read is all there is to know
+			return fs.SkipDir
+		}
+		if !d.IsDir() {
+			return nil
+		}
+		if n := d.Name(); path != root {
+			if n == "vendor" || n == "testdata" || n[0] == '.' || n[0] == '_' {
+				return fs.SkipDir
+			}
+			mod := filepath.Join(path, "go.mod")
+			if _, err := os.Stat(mod); err == nil {
+				files[mod] = true
+				return fs.SkipDir
+			}
+		}
+		dirs[path] = true
+		return nil
+	})
+}
+
+// hashContent writes the content of a file to h, that of its target if it is a
+// link, or why it cannot be read.
+func hashContent(h io.Writer, name string) {
+	b, err := os.ReadFile(name)
+	fmt.Fprintf(h, "%q %d %v\n", name, len(b), err)
+	h.Write(b)
 }
 
 // keep is how long a plan stays on disk when no newer one replaces it.
 const keep = 30 * 24 * time.Hour
+
+// planFile matches what save writes, the temporary file included. The user can
+// choose the directory, so there may be other files in it.
+var planFile = regexp.MustCompile(`^plan-[0-9a-f]{32}\.json(\.\d+)?$`)
 
 // save replaces the saved plan in one step, so that a program that reads it at
 // the same time sees the old one or the new one.
@@ -179,7 +269,7 @@ func save(file string, s saved) error {
 	}
 	old, _ := filepath.Glob(filepath.Join(dir, "plan-*"))
 	for _, f := range old {
-		if st, err := os.Stat(f); err == nil && time.Since(st.ModTime()) > keep {
+		if st, err := os.Lstat(f); err == nil && planFile.MatchString(filepath.Base(f)) && time.Since(st.ModTime()) > keep {
 			os.Remove(f)
 		}
 	}

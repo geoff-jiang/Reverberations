@@ -132,7 +132,7 @@ To have them always run in a container, add the server as `reverberations mcp --
    the shortest path. Changed constants, types and fields start from the code that refers to them.
 4. **Say what is missing.** Anything that could not be mapped or loaded becomes a gap.
 
-It is thorough rather than fast: it type-checks the module and everything it depends on in every run, which
+It is thorough rather than fast: it type-checks the module and everything it depends on for every new plan, which
 takes seconds on a small module and minutes on a large one.
 
 ## Development

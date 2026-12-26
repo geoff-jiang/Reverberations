@@ -214,11 +214,11 @@ func (b *Box) Problem() error {
 	events, _ := exec.Command(in[0], in[1:]...).Output()
 	for _, l := range strings.Split(string(events), "\n") {
 		if n, ok := strings.CutPrefix(l, "oom_kill "); ok && n != "0" {
-			return fmt.Errorf("sandbox: the tests used more memory than the container may have (%s), so a process was killed", memory)
+			return fmt.Errorf("sandbox: the tests used more memory than the container may have (%s), so a process was killed; with GOFLAGS=-p=1 in the environment the packages are tested one at a time", memory)
 		}
 	}
 	if out, err := output(exec.Command("docker", "container", "inspect", "--format", "{{.State.Running}}", b.name)); err != nil || out != "true" {
-		return fmt.Errorf("sandbox: the container stopped before the tests were done; it may have run out of memory (its limit is %s)", memory)
+		return fmt.Errorf("sandbox: the container stopped before the tests were done; it may have run out of memory (its limit is %s; with GOFLAGS=-p=1 in the environment the packages are tested one at a time)", memory)
 	}
 	return nil
 }

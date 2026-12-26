@@ -261,12 +261,17 @@ func (l *loaded) localFiles() []string {
 	files := map[string]bool{}
 	packages.Visit(l.pkgs, nil, func(p *packages.Package) {
 		m := p.Module
-		if m == nil || !m.Main && (m.Replace == nil || m.Replace.Version != "") {
-			return // the standard library, or a released version
+		switch {
+		case m == nil:
+			return // the standard library
+		case m.Dir == "": // go says nothing about the module of a package in a vendor directory
+		case m.Main || m.Replace != nil && m.Replace.Version == "":
+			files[m.GoMod] = true
+		default:
+			return // a released version
 		}
-		files[m.GoMod] = true
-		for _, f := range slices.Concat(p.GoFiles, p.IgnoredFiles) {
-			if strings.HasPrefix(f, m.Dir+string(filepath.Separator)) { // go test's generated main is elsewhere
+		for _, f := range p.GoFiles {
+			if m.Dir == "" || strings.HasPrefix(f, m.Dir+string(filepath.Separator)) { // go test's generated main is elsewhere
 				files[f] = true
 			}
 		}

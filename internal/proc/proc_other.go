@@ -10,3 +10,5 @@ import "os/exec"
 func OwnGroup(*exec.Cmd) {}
 
 func KillGroup(cmd *exec.Cmd) error { return cmd.Process.Kill() }
+
+func WaitGroup(*exec.Cmd) {}

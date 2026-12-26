@@ -242,6 +242,9 @@ func execute(ctx context.Context, dir, work string, box *sandbox.Box, what []str
 		io.Copy(io.Discard, pr) // never block the command
 	}()
 	err := runRegistered(cmd)
+	if ctx.Err() != nil && cmd.Process != nil {
+		proc.WaitGroup(cmd)
+	}
 	pw.Close()
 	<-done
 	var ee *exec.ExitError

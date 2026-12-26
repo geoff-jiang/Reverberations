@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -206,8 +207,11 @@ func TestPackagesShareCommands(t *testing.T) {
 	root := module(t, map[string][2]string{
 		"one":   {"os,time", wait("one", "two")},
 		"two":   {"os,time", wait("two", "one") + "func TestB(t *testing.T) { t.Error(\"not planned\") }"},
-		"three": {"", "func TestB(t *testing.T) {}"},
+		"three": {"", "/* on one line */ func TestB(t *testing.T) {}"},
 	})
+	if has, err := testsIn(filepath.Join(root, "three")); err != nil || !slices.Contains(has, "TestB") {
+		t.Errorf("tests of three: %q %v", has, err)
+	}
 	p := planFor("one.TestA", "two.TestA", "three.TestB")
 	var got []string
 	for _, b := range batches(root, jobsOf(p, false)) {

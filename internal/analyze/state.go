@@ -43,7 +43,8 @@ func Look(dir, base string) (*State, error) {
 	s := &State{base: g.base, files: map[string]string{}}
 	for _, f := range files {
 		name := filepath.Join(root, filepath.FromSlash(f.path))
-		if ownOutput(name) {
+		if ownOutput(name) { // it is there, which the plan shows, and what is in it does not matter
+			s.files[f.path] = "own output"
 			continue
 		}
 		h := sha256.New()

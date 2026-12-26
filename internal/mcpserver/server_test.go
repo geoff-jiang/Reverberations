@@ -17,6 +17,11 @@ import (
 	"github.com/geoff-jiang/Reverberations/internal/testrepo"
 )
 
+func TestMain(m *testing.M) {
+	os.Setenv("REVERBERATIONS_CACHE", "off") // not the plans of whoever runs the tests
+	os.Exit(m.Run())
+}
+
 // connect starts a server for dir in this process and returns a client of it.
 func connect(t *testing.T, dir string) *mcp.ClientSession {
 	t.Helper()
