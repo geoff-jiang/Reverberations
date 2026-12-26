@@ -21,7 +21,8 @@ import (
 // Exit codes. For plan: 0 complete plan (including an empty diff), 3 plan with
 // gaps, 1 no plan could be produced, 2 bad usage. run adds two: 4 a test or a
 // package failed, 5 no verdict (nothing ran, or a planned test has no result);
-// its 0 and 3 mean that every planned test ran and none failed.
+// its 0 and 3 mean that every planned test has a result, none failed and at
+// least one passed.
 const (
 	ExitOK        = 0
 	ExitFailure   = 1
