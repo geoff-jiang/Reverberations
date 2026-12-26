@@ -22,12 +22,13 @@ const (
 // Run executes the command in dir. Only the plan goes to stdout.
 func Run(args []string, stdout, stderr io.Writer, dir string) int {
 	if len(args) == 0 || args[0] != "plan" {
-		fmt.Fprintln(stderr, "usage: reverberations plan [--base REV [--head REV]] [--json]")
+		fmt.Fprintln(stderr, "usage: reverberations plan [--base REV [--head REV]] [--summary] [--json]")
 		return ExitUsage
 	}
 	fs := flag.NewFlagSet("reverberations plan", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	asJSON := fs.Bool("json", false, "render the plan as JSON")
+	summary := fs.Bool("summary", false, "render a short plan: commands and gaps, without call paths")
 	base := fs.String("base", "HEAD", "revision to compare from")
 	headFlag := fs.String("head", "", "revision to compare to (default: the working tree); requires --base")
 	if err := fs.Parse(args[1:]); err != nil {
@@ -55,14 +56,21 @@ func Run(args []string, stdout, stderr io.Writer, dir string) int {
 		fmt.Fprintf(stderr, "reverberations: %v\n", err)
 		return ExitFailure
 	}
+	var view interface {
+		JSON() ([]byte, error)
+		Text() []byte
+	} = p
+	if *summary {
+		view = p.Summary()
+	}
 	var out []byte
 	if *asJSON {
-		if out, err = p.JSON(); err != nil {
+		if out, err = view.JSON(); err != nil {
 			fmt.Fprintf(stderr, "reverberations: %v\n", err)
 			return ExitFailure
 		}
 	} else {
-		out = p.Text()
+		out = view.Text()
 	}
 	if _, err := stdout.Write(out); err != nil {
 		fmt.Fprintf(stderr, "reverberations: writing the plan to standard output: %v\n", err)

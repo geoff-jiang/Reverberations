@@ -52,7 +52,8 @@ go install ./cmd/reverberations                  # from a clone of this reposito
 reverberations plan                              # uncommitted work against HEAD
 reverberations plan --base main                  # main against the working tree
 reverberations plan --base v1.0 --head v1.1      # two commits
-reverberations plan --json                       # the same plan for scripts and coding agents
+reverberations plan --json                       # the same plan for scripts
+reverberations plan --summary                    # commands and gaps only, short enough for a coding agent
 ```
 
 Run it anywhere inside a Go module in a Git repository. It never runs your tests or modifies your files.
