@@ -8,6 +8,7 @@ import (
 
 	"github.com/geoff-jiang/Reverberations/internal/analyze"
 	"github.com/geoff-jiang/Reverberations/internal/cli"
+	"github.com/geoff-jiang/Reverberations/internal/gotest"
 )
 
 func main() {
@@ -16,11 +17,12 @@ func main() {
 		fmt.Fprintln(os.Stderr, "reverberations:", err)
 		os.Exit(cli.ExitFailure)
 	}
-	// Deferred cleanups do not run on a signal; remove the temporary copies here.
+	// Deferred cleanups do not run on a signal; stop the tests and remove the temporary copies here.
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	go func() {
 		s := <-sig
+		gotest.Stop()
 		analyze.CleanupTemp()
 		code := 128 + 2 // SIGINT
 		if s == syscall.SIGTERM {

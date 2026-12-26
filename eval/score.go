@@ -1,13 +1,10 @@
 package main
 
 import (
-	"bufio"
-	"bytes"
-	"encoding/json"
 	"fmt"
-	"io"
 	"sort"
-	"strings"
+
+	"github.com/geoff-jiang/Reverberations/internal/gotest"
 )
 
 // The scoring logic below is pure: no Docker, no files, no clock. Its table
@@ -33,142 +30,6 @@ func sortTests(ts []Test) {
 	})
 }
 
-// Outcome of one test in one run.
-type Outcome string
-
-const (
-	Pass Outcome = "pass"
-	Fail Outcome = "fail"
-	Skip Outcome = "skip"
-)
-
-// PkgRun is what one `go test -json` run reported for one package directory.
-type PkgRun struct {
-	Failed   bool               // the package line said fail (any reason)
-	Results  map[string]Outcome // top-level test -> outcome; a failed subtest fails its parent
-	InFlight []string           // top-level tests that had started and were neither paused nor finished at the end
-}
-
-type event struct{ Action, Package, Test string }
-
-// ParseTestJSON reads `go test -json` output. A line {"Action":"sep"} ends a
-// segment (used when tests are rerun one by one in a single container);
-// without it there is one segment. Lines that are not JSON are ignored.
-// module is the module path; package paths become directories relative to it.
-func ParseTestJSON(r io.Reader, module string) ([]map[string]*PkgRun, error) {
-	var segs []map[string]*PkgRun
-	var cur map[string]*PkgRun
-	states := map[string]map[string]string{} // dir -> full test name -> running|paused|done
-	subFail := map[string]map[string]bool{}  // dir -> top-level tests with a failed subtest
-	finish := func() {
-		if cur == nil {
-			return
-		}
-		for dir, run := range cur {
-			for name, st := range states[dir] {
-				if st == "running" {
-					run.InFlight = appendUnique(run.InFlight, top(name))
-				}
-			}
-			for name := range subFail[dir] {
-				run.Results[name] = Fail
-			}
-			sort.Strings(run.InFlight)
-		}
-		segs = append(segs, cur)
-		cur, states, subFail = nil, map[string]map[string]string{}, map[string]map[string]bool{}
-	}
-	br := bufio.NewReaderSize(r, 1<<20)
-	for {
-		line, err := br.ReadBytes('\n')
-		line = bytes.TrimSpace(line)
-		if len(line) > 0 && line[0] == '{' {
-			var e event
-			if json.Unmarshal(line, &e) == nil {
-				if e.Action == "sep" { // ends a segment, even an empty one
-					if cur == nil {
-						cur = map[string]*PkgRun{}
-					}
-					finish()
-				} else if e.Package != "" {
-					if cur == nil {
-						cur = map[string]*PkgRun{}
-					}
-					dir := pkgDir(e.Package, module)
-					run := cur[dir]
-					if run == nil {
-						run = &PkgRun{Results: map[string]Outcome{}}
-						cur[dir] = run
-						states[dir], subFail[dir] = map[string]string{}, map[string]bool{}
-					}
-					apply(run, states[dir], subFail[dir], e)
-				}
-			}
-		}
-		if err != nil {
-			if err != io.EOF {
-				return segs, err
-			}
-			break
-		}
-	}
-	finish()
-	return segs, nil
-}
-
-func apply(run *PkgRun, state map[string]string, subFail map[string]bool, e event) {
-	if e.Test == "" {
-		switch e.Action {
-		case "pass":
-			run.Failed = false
-		case "fail":
-			run.Failed = true
-		}
-		return
-	}
-	switch e.Action {
-	case "run", "cont":
-		state[e.Test] = "running"
-	case "pause":
-		state[e.Test] = "paused"
-	case "pass", "fail", "skip":
-		state[e.Test] = "done"
-		if !strings.Contains(e.Test, "/") {
-			run.Results[e.Test] = Outcome(e.Action)
-		} else if e.Action == "fail" {
-			subFail[top(e.Test)] = true
-		}
-	}
-}
-
-func top(name string) string {
-	if i := strings.Index(name, "/"); i >= 0 {
-		return name[:i]
-	}
-	return name
-}
-
-func appendUnique(s []string, v string) []string {
-	for _, x := range s {
-		if x == v {
-			return s
-		}
-	}
-	return append(s, v)
-}
-
-// pkgDir turns an import path into a directory relative to the module.
-func pkgDir(pkg, module string) string {
-	pkg = strings.TrimSuffix(pkg, "_test")
-	switch {
-	case pkg == module:
-		return "."
-	case strings.HasPrefix(pkg, module+"/"):
-		return pkg[len(module)+1:]
-	}
-	return pkg
-}
-
 // Observe says which tests of the universe failed in a run of the suite.
 //
 //   - A test with a fail result fails. A test that had started when the package
@@ -178,20 +39,20 @@ func pkgDir(pkg, module string) string {
 //   - A test without a result whose package stopped early is not observed. It is
 //     never counted as a pass: the caller reruns it alone and passes the
 //     outcome in reruns; without one it stays unobserved.
-func Observe(universe []Test, runs map[string]*PkgRun, reruns map[Test]Outcome) (failing, unobserved []Test) {
+func Observe(universe []Test, runs map[string]*gotest.PkgRun, reruns map[Test]gotest.Outcome) (failing, unobserved []Test) {
 	for _, t := range universe {
 		run := runs[t.Dir]
 		if run != nil {
 			named := len(run.InFlight) > 0
 			for _, o := range run.Results {
-				named = named || o == Fail
+				named = named || o == gotest.Fail
 			}
 			if run.Failed && !named {
 				failing = append(failing, t)
 				continue
 			}
 			if o, ok := run.Results[t.Name]; ok {
-				if o == Fail {
+				if o == gotest.Fail {
 					failing = append(failing, t)
 				}
 				continue
@@ -204,7 +65,7 @@ func Observe(universe []Test, runs map[string]*PkgRun, reruns map[Test]Outcome) 
 		switch o, ok := reruns[t]; {
 		case !ok:
 			unobserved = append(unobserved, t)
-		case o == Fail:
+		case o == gotest.Fail:
 			failing = append(failing, t)
 		}
 	}
@@ -220,21 +81,6 @@ func contains(s []string, v string) bool {
 		}
 	}
 	return false
-}
-
-// SingleOutcome is the outcome of one test that was run alone (-run '^T$') and
-// whether it was observed at all.
-func SingleOutcome(run *PkgRun, name string) (Outcome, bool) {
-	if run == nil {
-		return "", false
-	}
-	if o, ok := run.Results[name]; ok {
-		return o, true
-	}
-	if contains(run.InFlight, name) || run.Failed {
-		return Fail, true
-	}
-	return "", false
 }
 
 // Plan is the part of a plan that scoring needs.
@@ -491,7 +337,7 @@ type Excluded struct {
 // StableTests compares runs of the unchanged suite. A test is in the universe
 // when it passed in every run; a test that failed, was not observed, skipped
 // in some runs only, or skipped in all of them is excluded, with the reason.
-func StableTests(runs []map[string]*PkgRun) (universe []Test, excluded []Excluded) {
+func StableTests(runs []map[string]*gotest.PkgRun) (universe []Test, excluded []Excluded) {
 	seen := map[Test]bool{}
 	for _, r := range runs {
 		for dir, p := range r {
@@ -515,7 +361,7 @@ func StableTests(runs []map[string]*PkgRun) (universe []Test, excluded []Exclude
 			unobs[t]++
 		}
 		for _, t := range all {
-			if p := r[t.Dir]; p != nil && p.Results[t.Name] == Skip {
+			if p := r[t.Dir]; p != nil && p.Results[t.Name] == gotest.Skip {
 				skipped[t]++
 			}
 		}

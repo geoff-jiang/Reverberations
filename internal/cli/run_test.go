@@ -1,0 +1,143 @@
+package cli_test
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/geoff-jiang/Reverberations/internal/gotest"
+	"github.com/geoff-jiang/Reverberations/internal/testrepo"
+)
+
+func TestRunReportsTheFailingTestWithItsPathToTheChange(t *testing.T) {
+	t.Parallel()
+	r := demo(t)
+	before := r.Snapshot()
+	res := r.Run("run", "--json")
+	var rep gotest.Report
+	if err := json.Unmarshal([]byte(res.Stdout), &rep); err != nil {
+		t.Fatalf("%v\n%s\n%s", err, res.Stdout, res.Stderr)
+	}
+	if res.Code != 4 || rep.Result != gotest.Failed || rep.Passed != 1 || rep.Failed != 1 || len(rep.Failures) != 1 {
+		t.Fatalf("exit %d\n%s", res.Code, res.Stdout)
+	}
+	f := rep.Failures[0]
+	path := strings.Join(f.Path, " > ")
+	if f.Test != "TestPayTenPercentOff" || f.Package != "example.com/shop/checkout" || !strings.Contains(f.Output, "Pay(335) = 301, want 302") ||
+		path != "example.com/shop/checkout.TestPayTenPercentOff checkout/checkout_test.go:5 > example.com/shop/checkout.Pay checkout/checkout.go:5 > example.com/shop/invoice.Total invoice/invoice.go:5 > example.com/shop/pricing.Discount pricing/pricing.go:4" {
+		t.Errorf("%+v", f)
+	}
+	if out, err := sh(t, r.Dir, f.Command); err == nil || !strings.Contains(out, "TestPayTenPercentOff") {
+		t.Errorf("%q does not reproduce the failure: %v\n%s", f.Command, err, out)
+	}
+	if r.Snapshot() != before {
+		t.Error("the checkout changed")
+	}
+	text := r.RunSub("pricing", "run") // from anywhere in the module
+	if text.Code != 4 || !strings.Contains(text.Stdout, "    -> example.com/shop/pricing.Discount pricing/pricing.go:4\n") {
+		t.Errorf("exit %d\n%s", text.Code, text.Stdout)
+	}
+}
+
+func TestRunExitCodes(t *testing.T) {
+	t.Parallel()
+	small := func(t *testing.T, test string) *testrepo.Repo {
+		r := testrepo.New(t)
+		r.Write("sub/go.mod", goMod) // the module is not at the repository root
+		r.Write("sub/a/a.go", "package a\n\nfunc A() int { return 1 }\n")
+		r.Write("sub/a/a_test.go", "package a\n\nimport \"testing\"\n\n"+test+"\n")
+		r.Write("sub/b/b.go", "package b\n\nfunc B() int { return 1 }\n")
+		r.Commit("init")
+		return r
+	}
+	const passing = "func TestA(t *testing.T) { A() }"
+	for _, c := range []struct {
+		name, test, file, content string
+		code                      int
+		says                      string
+	}{
+		{"nothing changed", passing, "", "", 0, "nothing was run"},
+		{"passed", passing, "sub/a/a.go", "package a\n\nfunc A() int { return 2 }\n", 0, "Result: passed, 1 passed"},
+		{"only a data file changed", passing, "sub/a/data.csv", "x", 5, "data.csv"},
+		{"no test reaches the change", passing, "sub/b/b.go", "package b\n\nfunc B() int { return 2 }\n", 5, "nothing was run. no targeted test"},
+		{"the change does not compile", passing, "sub/a/a.go", "package a\n\nfunc A() int { return \"2\" }\n", 5, "Gaps in the plan"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			r := small(t, c.test)
+			if c.file != "" {
+				r.Write(c.file, c.content)
+			}
+			res := r.RunSub("sub", "run")
+			if res.Code != c.code || !strings.Contains(res.Stdout, c.says) {
+				t.Errorf("exit %d, want %d and %q\n%s%s", res.Code, c.code, c.says, res.Stdout, res.Stderr)
+			}
+		})
+	}
+	t.Run("passed, gaps", func(t *testing.T) {
+		t.Parallel()
+		r := small(t, passing)
+		r.Write("sub/a/a.go", "package a\n\nfunc A() int { return 2 }\n")
+		r.Write("sub/a/data.csv", "x")
+		if res := r.RunSub("sub", "run"); res.Code != 3 || !strings.Contains(res.Stdout, "Result: passed") || !strings.Contains(res.Stdout, "Gaps in the plan (1)") {
+			t.Errorf("exit %d\n%s", res.Code, res.Stdout)
+		}
+	})
+	t.Run("usage", func(t *testing.T) {
+		t.Parallel()
+		r := small(t, passing)
+		for _, args := range [][]string{{"run", "--head", "HEAD"}, {"run", "--timeout", "0s"}, {"run", "TestA"}, {"walk"}} {
+			if res := r.RunSub("sub", args...); res.Code != 2 || res.Stdout != "" {
+				t.Errorf("%v: exit %d, stdout %q", args, res.Code, res.Stdout)
+			}
+		}
+	})
+}
+
+// Ctrl-C goes to the command only: it must stop the test binary it started.
+func TestInterruptingRunStopsTheTests(t *testing.T) {
+	t.Parallel()
+	r := testrepo.New(t)
+	alive := filepath.Join(t.TempDir(), "alive")
+	r.Write("go.mod", goMod)
+	r.Write("a/a.go", "package a\n\nfunc A() int { return 1 }\n")
+	r.Write("a/a_test.go", "package a\n\nimport (\n\t\"os\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestA(t *testing.T) {\n\tA()\n\tfor {\n\t\tos.WriteFile("+`"`+filepath.ToSlash(alive)+`"`+", []byte(time.Now().String()), 0o644)\n\t\ttime.Sleep(20 * time.Millisecond)\n\t}\n}\n")
+	r.Commit("init")
+	r.Write("a/a.go", "package a\n\nfunc A() int { return 2 }\n")
+	tmp := t.TempDir()
+	cmd := r.Command([]string{"TMPDIR=" + tmp}, "run")
+	var out bytes.Buffer
+	cmd.Stdout = &out
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(2 * time.Minute)
+	for {
+		if _, err := os.Stat(alive); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			cmd.Process.Kill()
+			t.Fatal("the test never started")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	cmd.Process.Signal(syscall.SIGINT)
+	cmd.Wait()
+	if code := cmd.ProcessState.ExitCode(); code != 130 || out.Len() > 0 {
+		t.Errorf("exit %d, stdout %q", code, out.String())
+	}
+	before, _ := os.ReadFile(alive)
+	time.Sleep(200 * time.Millisecond)
+	if after, _ := os.ReadFile(alive); string(before) != string(after) {
+		t.Error("the test binary is still running")
+	}
+	if left, _ := filepath.Glob(filepath.Join(tmp, "reverberations-*")); len(left) > 0 {
+		t.Errorf("temporary directories left: %v", left)
+	}
+}

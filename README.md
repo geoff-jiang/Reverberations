@@ -2,9 +2,10 @@
 
 You changed a function. Its own tests pass. Which tests elsewhere might now fail, and why?
 
-Reverberations is a read-only command-line tool for Go. It compares two versions of a module, traces each
+Reverberations is a command-line tool for Go. It compares two versions of a module, traces each
 change to the tests that reach it, and prints a plan: which tests to run, the path that connects each one
-to your edit, and what the analysis could not see.
+to your edit, and what the analysis could not see. It can also run those tests and show, for each failure, how the
+test reaches your edit.
 
 ## Example
 
@@ -56,14 +57,39 @@ reverberations plan --json                       # the same plan for scripts
 reverberations plan --summary                    # commands and gaps only, short enough for a coding agent
 ```
 
-Run it anywhere inside a Go module in a Git repository. It never runs your tests or modifies your files.
+Run it anywhere inside a Go module in a Git repository. `plan` never runs your tests or modifies your files.
 
-| Exit code | Meaning |
-|---|---|
-| 0 | complete plan, including an empty diff |
-| 3 | plan with gaps |
-| 1 | no plan could be made |
-| 2 | wrong usage |
+### Run the planned tests
+
+```
+reverberations run                               # plan uncommitted work, then run the targeted tests
+reverberations run --base main --broader         # also the packages connected by imports only
+```
+
+For the example above it prints (shortened):
+
+```
+Result: FAILED, 1 passed, 1 failed, 0 skipped, 0 not run
+
+FAIL example.com/shop/checkout.TestTotal  checkout/checkout_test.go:5
+  |     checkout_test.go:7: Total(1000) = 800, want 900
+  From the test to your change:
+    -> example.com/shop/checkout.Total checkout/checkout.go:5
+    -> example.com/shop/pricing.Discount pricing/pricing.go:4
+  Run it alone: go test ./checkout -run '^(TestTotal)$'
+```
+
+**`run` executes the module's tests on your machine, with your permissions**, exactly as `go test` does. Use it on code you
+would run yourself. A pass means that the planned tests passed, not that nothing broke: the report repeats the plan's gaps.
+
+| Exit code | `plan` | `run` |
+|---|---|---|
+| 0 | complete plan, including an empty diff | every planned test ran and none failed; or nothing changed |
+| 3 | plan with gaps | the same, but the plan has gaps |
+| 4 | | a test failed, or a package did not build |
+| 5 | | no verdict: nothing to run, a planned test did not run to its end, or every test was skipped |
+| 1 | no plan could be made | no plan could be made, or `go test` could not be started |
+| 2 | wrong usage | wrong usage |
 
 [docs/reference.md](docs/reference.md) has the exact rules: what counts as a change, how deletions are traced, every kind of gap, and the JSON fields.
 

@@ -1,6 +1,6 @@
 # Reference
 
-The detailed rules behind `reverberations plan`. Start with the [README](../README.md); the design and its reasons are in [SPEC.md](../SPEC.md).
+The detailed rules behind `reverberations plan` and `reverberations run`. Start with the [README](../README.md); the design and its reasons are in [SPEC.md](../SPEC.md).
 
 ## What a plan contains
 
@@ -30,6 +30,29 @@ recommendations. The exit code is the same.
 - A command is never shortened, because a shorter one would run other tests. One that does not fit is left out and counted.
 - `run_from` stands once at the top: every command of a plan runs from the same directory.
 - The standing limits are left out; they are the same in every plan.
+
+## Running the plan
+
+`reverberations run [--base REV] [--broader] [--timeout 10m] [--json]` makes the plan for the working tree and runs its
+targeted commands, one package at a time. There is no `--head`: another revision is not what is on disk.
+
+- **It executes the module's code on this machine**, like `go test`. `plan` never does.
+- Only the plan's own commands are run, from the directory the plan names, with two flags added: `-json` to read the results
+  and `-timeout`, so that `--timeout` is the only limit. The limit covers all tests together and not the planning. When it is
+  reached, the test processes are killed, and so they are on SIGINT and SIGTERM.
+- `--broader` adds the packages of the broader tier and runs each one whole. A package that is in both tiers runs once.
+- A failing test is listed with its output, its call path to the change and a command that runs it alone. One that only the
+  broader tier found has no call path; `evidence` says why its package was run. The path shows that the test reaches the
+  change, not that the change broke it: whether it passed before is not checked.
+- A test that started and never finished (`os.Exit`, a crash in another goroutine) failed. A package that does not build, or
+  that fails although its tests passed (`TestMain`), is listed under `failed_packages`.
+- A planned test without a result is counted in `not_run` with the reason, never as passed.
+- `result` is `passed`, `failed`, `incomplete` (none failed, but a planned test has no result or all were skipped),
+  `nothing_run` (the plan targets no test; `reason` says why) or `no_changes`.
+- The report repeats the plan's gaps and never takes more than 24,000 bytes. Output is cut to the first and last 1,500 bytes
+  per test, failures that do not fit are named in `more_failures`, and every list says how many entries are missing.
+- Standard error shows progress; standard output has only the report.
+- On systems without Unix process groups only the `go` command is stopped, not a test binary it started.
 
 ## Constants, variables, types, fields and interface methods
 
@@ -205,15 +228,17 @@ for them, and the plan lists no gap for them.
 
 ## Exit codes
 
-| Exit code | Meaning |
-|---|---|
-| 0 | complete plan, including an empty diff |
-| 3 | plan with gaps |
-| 1 | no plan: not a Git repository, not a Go module, no commits yet, a revision that is not a commit, or the plan could not be written to standard output (reported on standard error) |
-| 130, 143 | interrupted by SIGINT, SIGTERM |
-| 2 | bad usage, including `--head` without `--base` |
+| Exit code | `plan` | `run` |
+|---|---|---|
+| 0 | complete plan, including an empty diff | every planned test ran and none failed, and the plan has no gaps; or nothing changed |
+| 3 | plan with gaps | every planned test ran and none failed, but the plan has gaps |
+| 4 | | a test failed, or a package did not build or failed as a whole |
+| 5 | | no verdict: nothing to run, a planned test without a result, or every test skipped |
+| 1 | no plan: not a Git repository, not a Go module, no commits yet, a revision that is not a commit, or the result could not be written to standard output (reported on standard error) | the same, or `go test` could not be started |
+| 130, 143 | interrupted by SIGINT, SIGTERM | the same |
+| 2 | bad usage, including `--head` without `--base` | bad usage |
 
-Only the plan goes to standard output; errors go to standard error.
+Only the plan or the report goes to standard output; errors go to standard error.
 
 ## The evaluator
 

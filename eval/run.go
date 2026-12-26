@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"github.com/geoff-jiang/Reverberations/internal/gotest"
 )
 
 // Everything third-party runs here, in Docker. The CLI under test runs on the
@@ -153,7 +155,7 @@ func (e *evaluator) compiles() (string, error) {
 
 // rerun runs the given tests of one directory one at a time, in one container,
 // and returns one segment per test, in order.
-func (e *evaluator) rerun(dir string, names []string) (map[string]Outcome, error) {
+func (e *evaluator) rerun(dir string, names []string) (map[string]gotest.Outcome, error) {
 	pkg := "."
 	if dir != "." {
 		pkg = "./" + dir
@@ -163,14 +165,14 @@ func (e *evaluator) rerun(dir string, names []string) (map[string]Outcome, error
 	if err != nil {
 		return nil, err
 	}
-	segs, err := ParseTestJSON(bytes.NewReader(r.Stdout), e.module)
+	segs, err := gotest.Parse(bytes.NewReader(r.Stdout), e.module)
 	if err != nil {
 		return nil, err
 	}
-	out := map[string]Outcome{}
+	out := map[string]gotest.Outcome{}
 	for i, name := range names {
 		if i < len(segs) {
-			if o, ok := SingleOutcome(segs[i][dir], name); ok {
+			if o, ok := gotest.Single(segs[i][dir], name); ok {
 				out[name] = o
 			}
 		}

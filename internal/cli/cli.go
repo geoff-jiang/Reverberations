@@ -2,44 +2,100 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/geoff-jiang/Reverberations/internal/analyze"
+	"github.com/geoff-jiang/Reverberations/internal/gotest"
+	"github.com/geoff-jiang/Reverberations/internal/plan"
 )
 
-// Exit codes: 0 complete plan (including an empty diff), 3 plan with gaps,
-// 1 no plan could be produced, 2 bad usage.
+// Exit codes. For plan: 0 complete plan (including an empty diff), 3 plan with
+// gaps, 1 no plan could be produced, 2 bad usage. run adds two: 4 a test or a
+// package failed, 5 no verdict (nothing ran, or a planned test has no result);
+// its 0 and 3 mean that every planned test ran and none failed.
 const (
-	ExitOK      = 0
-	ExitFailure = 1
-	ExitUsage   = 2
-	ExitGaps    = 3
+	ExitOK        = 0
+	ExitFailure   = 1
+	ExitUsage     = 2
+	ExitGaps      = 3
+	ExitTestsFail = 4
+	ExitNoVerdict = 5
 )
 
-// Run executes the command in dir. Only the plan goes to stdout.
+const usage = `usage: reverberations plan [--base REV [--head REV]] [--summary] [--json]
+       reverberations run  [--base REV] [--broader] [--timeout 10m] [--json]
+
+plan names the tests to run after a change; it runs nothing and changes nothing.
+run makes the same plan for the working tree and runs its tests on this machine.`
+
+// rendered is what a command prints.
+type rendered interface {
+	JSON() ([]byte, error)
+	Text() []byte
+}
+
+// Run executes the command in dir. Only its result goes to stdout.
 func Run(args []string, stdout, stderr io.Writer, dir string) int {
-	if len(args) == 0 || args[0] != "plan" {
-		fmt.Fprintln(stderr, "usage: reverberations plan [--base REV [--head REV]] [--summary] [--json]")
-		return ExitUsage
+	if len(args) > 0 {
+		switch args[0] {
+		case "plan":
+			return runPlan(args[1:], stdout, stderr, dir)
+		case "run":
+			return runTests(args[1:], stdout, stderr, dir)
+		}
 	}
-	fs := flag.NewFlagSet("reverberations plan", flag.ContinueOnError)
+	fmt.Fprintln(stderr, usage)
+	return ExitUsage
+}
+
+// parse reads the flags; ok is false when the command must end with code.
+func parse(fs *flag.FlagSet, args []string, stderr io.Writer) (code int, ok bool) {
 	fs.SetOutput(stderr)
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return ExitOK, false
+		}
+		return ExitUsage, false
+	}
+	if fs.NArg() > 0 {
+		fmt.Fprintf(stderr, "reverberations: unexpected argument %q\n", fs.Arg(0))
+		return ExitUsage, false
+	}
+	return 0, true
+}
+
+// show prints the result and returns code, or ExitFailure when it cannot.
+func show(r rendered, asJSON bool, stdout, stderr io.Writer, what string, code int) int {
+	out := []byte(nil)
+	if asJSON {
+		var err error
+		if out, err = r.JSON(); err != nil {
+			fmt.Fprintf(stderr, "reverberations: %v\n", err)
+			return ExitFailure
+		}
+	} else {
+		out = r.Text()
+	}
+	if _, err := stdout.Write(out); err != nil {
+		fmt.Fprintf(stderr, "reverberations: writing the %s to standard output: %v\n", what, err)
+		return ExitFailure
+	}
+	return code
+}
+
+func runPlan(args []string, stdout, stderr io.Writer, dir string) int {
+	fs := flag.NewFlagSet("reverberations plan", flag.ContinueOnError)
 	asJSON := fs.Bool("json", false, "render the plan as JSON")
 	summary := fs.Bool("summary", false, "render a short plan: commands and gaps, without call paths")
 	base := fs.String("base", "HEAD", "revision to compare from")
 	headFlag := fs.String("head", "", "revision to compare to (default: the working tree); requires --base")
-	if err := fs.Parse(args[1:]); err != nil {
-		if errors.Is(err, flag.ErrHelp) {
-			return ExitOK
-		}
-		return ExitUsage
-	}
-	if fs.NArg() > 0 {
-		fmt.Fprintf(stderr, "reverberations: unexpected argument %q\n", fs.Arg(0))
-		return ExitUsage
+	if code, ok := parse(fs, args, stderr); !ok {
+		return code
 	}
 	set := map[string]bool{}
 	fs.Visit(func(f *flag.Flag) { set[f.Name] = true })
@@ -56,28 +112,61 @@ func Run(args []string, stdout, stderr io.Writer, dir string) int {
 		fmt.Fprintf(stderr, "reverberations: %v\n", err)
 		return ExitFailure
 	}
-	var view interface {
-		JSON() ([]byte, error)
-		Text() []byte
-	} = p
+	var view rendered = p
 	if *summary {
 		view = p.Summary()
 	}
-	var out []byte
-	if *asJSON {
-		if out, err = view.JSON(); err != nil {
-			fmt.Fprintf(stderr, "reverberations: %v\n", err)
-			return ExitFailure
-		}
-	} else {
-		out = view.Text()
+	code := ExitOK
+	if len(p.Gaps) > 0 {
+		code = ExitGaps
 	}
-	if _, err := stdout.Write(out); err != nil {
-		fmt.Fprintf(stderr, "reverberations: writing the plan to standard output: %v\n", err)
+	return show(view, *asJSON, stdout, stderr, "plan", code)
+}
+
+func runTests(args []string, stdout, stderr io.Writer, dir string) int {
+	fs := flag.NewFlagSet("reverberations run", flag.ContinueOnError)
+	asJSON := fs.Bool("json", false, "render the report as JSON")
+	base := fs.String("base", "HEAD", "revision to compare the working tree with")
+	broader := fs.Bool("broader", false, "also run every package of the broader tier")
+	timeout := fs.Duration("timeout", gotest.DefaultTimeout, "time limit for running the tests; planning does not count")
+	if code, ok := parse(fs, args, stderr); !ok {
+		return code
+	}
+	if *timeout <= 0 {
+		fmt.Fprintln(stderr, "reverberations: --timeout must be more than 0")
+		return ExitUsage
+	}
+	fail := func(err error) int {
+		fmt.Fprintf(stderr, "reverberations: %v\n", err)
 		return ExitFailure
 	}
-	if len(p.Gaps) > 0 {
-		return ExitGaps
+	root, err := analyze.Root(dir)
+	if err != nil {
+		return fail(err)
 	}
-	return ExitOK
+	fmt.Fprintln(stderr, "reverberations: planning")
+	p, err := analyze.Plan(dir, *base, nil)
+	if err != nil {
+		return fail(err)
+	}
+	rep, err := gotest.Run(context.Background(), root, p, gotest.Options{Broader: *broader, Timeout: *timeout, Progress: func(done, total int, what string) {
+		fmt.Fprintf(stderr, "reverberations: [%d/%d] %s\n", done+1, total, what)
+	}})
+	if err != nil {
+		return fail(err)
+	}
+	fmt.Fprintf(stderr, "reverberations: tests took %s\n", (time.Duration(rep.DurationMS) * time.Millisecond).Round(100*time.Millisecond))
+	return show(rep, *asJSON, stdout, stderr, "report", exitCode(rep))
+}
+
+func exitCode(r *gotest.Report) int {
+	switch {
+	case r.Result == gotest.Failed:
+		return ExitTestsFail
+	case r.Result == gotest.Incomplete || r.Result == gotest.NothingRun:
+		return ExitNoVerdict
+	case r.Result == plan.NoChanges || r.Gaps.Total == 0:
+		return ExitOK
+	}
+	return ExitGaps
 }

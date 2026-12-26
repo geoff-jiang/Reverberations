@@ -62,6 +62,15 @@ func newRun(runFrom, pkg string, names []string) Run {
 	return Run{Command: strings.Join(q, " "), Argv: argv, RunFrom: runFrom}
 }
 
+// TestCommand is the command line that runs one test of a package directory
+// (./dir), or the whole package when name is empty.
+func TestCommand(pkg, name string) string {
+	if name == "" {
+		return "go test " + shellQuote(pkg)
+	}
+	return newRun("", pkg, []string{name}).Command
+}
+
 // Target fills Targeted from Affected. A test is targeted when a call path
 // reaches the changed function and the test's package imports (test imports
 // included) the changed function's package; importedBy is the trace's reverse
