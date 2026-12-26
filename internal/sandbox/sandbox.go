@@ -113,11 +113,13 @@ type Box struct{ name, image string }
 // at the same paths as here, both read-only; only /tmp can be written, and it
 // is removed with the container. limit is how long the commands may take.
 func (d *Docker) Start(ctx context.Context, root, dir string, pkgs []string, limit time.Duration) (*Box, error) {
-	if real, err := filepath.EvalSymlinks(d.env.GOWORK); err == nil { // as root is; "off" and "" stay
-		d.env.GOWORK = real
-	}
-	if w := d.env.GOWORK; w != "" && w != "off" && !strings.HasPrefix(w, root+string(filepath.Separator)) {
-		return nil, fmt.Errorf("sandbox: the module uses the workspace file %s, which is outside the repository and cannot be seen in the container", w)
+	if filepath.IsAbs(d.env.GOWORK) { // not "" or "off"
+		if real, err := filepath.EvalSymlinks(d.env.GOWORK); err == nil {
+			d.env.GOWORK = real // root has no symlinks either
+		}
+		if !strings.HasPrefix(d.env.GOWORK, root+string(filepath.Separator)) {
+			return nil, fmt.Errorf("sandbox: the module uses the workspace file %s, which is outside the repository and cannot be seen in the container", d.env.GOWORK)
+		}
 	}
 	b := &Box{name: fmt.Sprintf("reverberations-%d-%s", os.Getpid(), strings.ToLower(rand.Text()[:10])), image: d.Image}
 	user := fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid())
