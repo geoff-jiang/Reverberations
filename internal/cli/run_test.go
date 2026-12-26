@@ -99,16 +99,50 @@ func TestRunExitCodes(t *testing.T) {
 	})
 }
 
-// Ctrl-C goes to the command only: it must stop the test binary it started.
-func TestInterruptingRunStopsTheTests(t *testing.T) {
-	t.Parallel()
-	r := testrepo.New(t)
-	alive := filepath.Join(t.TempDir(), "alive")
+// endless is a module whose changed code is tested by a test that never ends
+// and keeps writing the time to the file alive.
+func endless(t *testing.T) (r *testrepo.Repo, alive string) {
+	t.Helper()
+	r = testrepo.New(t)
+	alive = filepath.Join(t.TempDir(), "alive")
 	r.Write("go.mod", goMod)
 	r.Write("a/a.go", "package a\n\nfunc A() int { return 1 }\n")
 	r.Write("a/a_test.go", "package a\n\nimport (\n\t\"os\"\n\t\"testing\"\n\t\"time\"\n)\n\nfunc TestA(t *testing.T) {\n\tA()\n\tfor {\n\t\tos.WriteFile("+`"`+filepath.ToSlash(alive)+`"`+", []byte(time.Now().String()), 0o644)\n\t\ttime.Sleep(20 * time.Millisecond)\n\t}\n}\n")
 	r.Commit("init")
 	r.Write("a/a.go", "package a\n\nfunc A() int { return 2 }\n")
+	return r, alive
+}
+
+// started waits until the endless test is running.
+func started(t *testing.T, alive string) {
+	t.Helper()
+	for deadline := time.Now().Add(2 * time.Minute); ; time.Sleep(20 * time.Millisecond) {
+		if _, err := os.Stat(alive); err == nil {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the test never started")
+		}
+	}
+}
+
+// ended fails unless the endless test stops within a few seconds.
+func ended(t *testing.T, alive string) {
+	t.Helper()
+	for range 25 { // by its time: a test killed while it writes leaves the file empty
+		before, err := os.Stat(alive)
+		time.Sleep(200 * time.Millisecond)
+		if after, _ := os.Stat(alive); err == nil && after.ModTime().Equal(before.ModTime()) {
+			return
+		}
+	}
+	t.Error("the test binary is still running")
+}
+
+// Ctrl-C goes to the command only: it must stop the test binary it started.
+func TestInterruptingRunStopsTheTests(t *testing.T) {
+	t.Parallel()
+	r, alive := endless(t)
 	tmp := t.TempDir()
 	cmd := r.Command([]string{"TMPDIR=" + tmp}, "run")
 	var out bytes.Buffer
@@ -116,27 +150,14 @@ func TestInterruptingRunStopsTheTests(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(2 * time.Minute)
-	for {
-		if _, err := os.Stat(alive); err == nil {
-			break
-		}
-		if time.Now().After(deadline) {
-			cmd.Process.Kill()
-			t.Fatal("the test never started")
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	defer cmd.Process.Kill()
+	started(t, alive)
 	cmd.Process.Signal(syscall.SIGINT)
 	cmd.Wait()
 	if code := cmd.ProcessState.ExitCode(); code != 130 || out.Len() > 0 {
 		t.Errorf("exit %d, stdout %q", code, out.String())
 	}
-	before, _ := os.ReadFile(alive)
-	time.Sleep(200 * time.Millisecond)
-	if after, _ := os.ReadFile(alive); string(before) != string(after) {
-		t.Error("the test binary is still running")
-	}
+	ended(t, alive)
 	if left, _ := filepath.Glob(filepath.Join(tmp, "reverberations-*")); len(left) > 0 {
 		t.Errorf("temporary directories left: %v", left)
 	}

@@ -18,7 +18,7 @@ import (
 	"github.com/geoff-jiang/Reverberations/internal/plan"
 )
 
-const instructions = `Reverberations finds the Go tests that a change can break. After editing Go code, call plan_tests to see which tests to run; it compares the working tree with a Git revision. Call explain_test to see how one of those tests reaches the change. A plan with gaps is incomplete: say so, or run the full test suite.`
+const instructions = `Reverberations finds the Go tests that a change can break. After editing Go code, call plan_tests to see which tests to run; it compares the working tree with a Git revision. Call explain_test to see how one of those tests reaches the change. Call run_tests to run the planned tests; it executes the module's code. A plan with gaps is incomplete: say so, or run the full test suite.`
 
 // server is one process that answers one client. It stays alive between
 // requests, so it has to care about two things the command line does not:
@@ -26,9 +26,10 @@ const instructions = `Reverberations finds the Go tests that a change can break.
 type server struct {
 	dir string // for requests that name no directory
 
-	// slot holds one token while an analysis is running. Loading a module
-	// changes GOROOT, PATH and GOTOOLCHAIN of this whole process for a while
-	// (see internal/trace), so two at a time could use each other's Go version.
+	// slot holds one token while an analysis or a test run is going on. Loading
+	// a module changes GOROOT, PATH and GOTOOLCHAIN of this whole process for a
+	// while (see internal/trace), so two at a time could use each other's Go
+	// version, and so could tests that are started meanwhile.
 	slot chan struct{}
 
 	mu   sync.Mutex
@@ -67,6 +68,13 @@ func newServer(dir string) *mcp.Server {
 		Description: "Show the full call path from one test to the changed code, taken from the last plan. Fails when the code has changed since that plan. Runs nothing.",
 		Annotations: &mcp.ToolAnnotations{Title: "Explain a test", ReadOnlyHint: true, OpenWorldHint: &local},
 	}, s.explainTest)
+	mcp.AddTool(m, &mcp.Tool{
+		Name: "run_tests",
+		Description: "Make a new plan and run its tests on this machine with `go test`, which executes the module's code with the user's permissions. " +
+			"Reports what passed and, for each failure, its output and the call path from the test to the change. Runs only tests the plan names, never another command. " +
+			"Can take minutes; other requests for a plan or a run wait until it is done. Cancelling the request stops the tests.",
+		Annotations: &mcp.ToolAnnotations{Title: "Run the planned tests"}, // the defaults: not read-only, may be destructive
+	}, s.runTests)
 	return m
 }
 
@@ -76,7 +84,7 @@ type planInput struct {
 }
 
 func (s *server) planTests(ctx context.Context, _ *mcp.CallToolRequest, in planInput) (*mcp.CallToolResult, *plan.Summary, error) {
-	m, err := s.analysis(ctx, in)
+	m, err := turn(ctx, s, func() (*made, error) { return s.analyze(ctx, in) })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -91,59 +99,66 @@ func answer[T any](v T) (*mcp.CallToolResult, T, error) {
 	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}, v, err
 }
 
-var makePlan = analyze.Plan // replaced in a test
-
-// analysis makes a plan and remembers it. It waits for its turn first.
+// turn waits until no other work is running, then does work. It returns as soon
+// as ctx is done, but the next turn starts only when work has really ended.
 //
 // shortcut: an analysis cannot be stopped, so one whose request is cancelled
 // finishes in the background and the next one waits for it. Pass ctx down to
 // go/packages when that wait is felt.
-func (s *server) analysis(ctx context.Context, in planInput) (*made, error) {
+func turn[T any](ctx context.Context, s *server, work func() (T, error)) (T, error) {
+	var none T
 	select {
 	case s.slot <- struct{}{}:
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return none, ctx.Err()
 	}
 	type result struct {
-		m   *made
+		v   T
 		err error
 	}
 	done := make(chan result, 1)
 	go func() {
-		defer func() { <-s.slot }()
-		m, err := s.analyze(in)
-		done <- result{m, err}
+		var r result
+		defer func() {
+			if p := recover(); p != nil { // a crash must cost one answer, not the server
+				r = result{err: fmt.Errorf("reverberations crashed, which is a bug in it: %v", p)}
+			}
+			<-s.slot
+			done <- r
+		}()
+		r.v, r.err = work()
 	}()
 	select {
 	case r := <-done:
-		if r.err != nil {
-			return nil, r.err
-		}
-		s.mu.Lock()
-		s.last = r.m
-		s.mu.Unlock()
-		return r.m, nil
+		return r.v, r.err
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return none, ctx.Err()
 	}
 }
 
-func (s *server) analyze(in planInput) (m *made, err error) {
-	defer func() { // a crash must cost one answer, not the server
-		if r := recover(); r != nil {
-			m, err = nil, fmt.Errorf("the analysis crashed, which is a bug in reverberations: %v", r)
-		}
-	}()
-	m = &made{dir: s.resolve(in.Dir), base: in.Base}
+var makePlan = analyze.Plan // replaced in a test
+
+// analyze makes a plan and remembers it. Only one may run at a time, see turn.
+func (s *server) analyze(ctx context.Context, in planInput) (*made, error) {
+	m := &made{dir: s.resolve(in.Dir), base: in.Base}
 	if m.base == "" {
 		m.base = "HEAD"
 	}
+	var err error
 	// Before the plan, so that an edit made meanwhile shows as a difference.
 	if m.state, err = analyze.Fingerprint(m.dir, m.base); err != nil {
 		return nil, err
 	}
-	m.plan, err = makePlan(m.dir, m.base, nil)
-	return m, err
+	if m.plan, err = makePlan(m.dir, m.base, nil); err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil { // nobody saw this plan
+		return nil, err
+	}
+	s.mu.Lock()
+	s.last = m
+	s.mu.Unlock()
+	return m, nil
 }
 
 func (s *server) resolve(dir string) string {

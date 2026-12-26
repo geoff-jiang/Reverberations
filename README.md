@@ -108,8 +108,11 @@ Then ask, for example, "which tests can my change break?". Other MCP clients nee
 |---|---|
 | `plan_tests` | what changed, the commands to run and the gaps: the same as `plan --summary --json` |
 | `explain_test` | the full call path from one test to your change, as long as the code is still what was planned |
+| `run_tests` | the result of `run`: what passed, what failed, and how each failure connects to your change |
 
-Both only read. [docs/reference.md](docs/reference.md#the-mcp-server) has the details.
+The first two only read. **`run_tests` executes your module's code**, like `run`. It is a separate tool so that your agent can
+be allowed to plan and still has to ask before it runs anything. It takes no command from the agent: only planned tests run.
+[docs/reference.md](docs/reference.md#the-mcp-server) has the details.
 
 [docs/reference.md](docs/reference.md) has the exact rules: what counts as a change, how deletions are traced, every kind of gap, and the JSON fields.
 

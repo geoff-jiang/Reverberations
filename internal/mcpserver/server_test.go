@@ -154,7 +154,7 @@ func TestACrashedAnalysisIsAnError(t *testing.T) {
 	makePlan = crash
 	r := module(t, "Crash", "1.25")
 	for range 2 { // the second one shows that the slot was given back
-		if _, err := s.analysis(t.Context(), planInput{Dir: r.Dir}); err == nil || !strings.Contains(err.Error(), "boom") {
+		if _, _, err := s.planTests(t.Context(), nil, planInput{Dir: r.Dir}); err == nil || !strings.Contains(err.Error(), "boom") {
 			t.Errorf("error %v", err)
 		}
 	}

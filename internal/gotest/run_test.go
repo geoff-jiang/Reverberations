@@ -197,9 +197,12 @@ func TestTimeLimitStopsTheTests(t *testing.T) {
 	if text := string(r.Text()); !strings.Contains(text, "m/slow.TestB: it was still running when the time limit (4s) was reached") || !strings.Contains(text, "m/next.TestC: the time limit (4s) was reached first") {
 		t.Errorf("%s", text)
 	}
-	before, _ := os.ReadFile(alive)
+	before, err := os.Stat(alive) // not its content: a test killed while it writes leaves it empty
+	if err != nil {
+		t.Fatal(err)
+	}
 	time.Sleep(200 * time.Millisecond)
-	if after, _ := os.ReadFile(alive); len(before) == 0 || string(before) != string(after) {
+	if after, _ := os.Stat(alive); !after.ModTime().Equal(before.ModTime()) {
 		t.Error("the test binary is still running")
 	}
 }
