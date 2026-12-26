@@ -2,6 +2,7 @@ package gotest
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/geoff-jiang/Reverberations/internal/brief"
 	"github.com/geoff-jiang/Reverberations/internal/plan"
 	"github.com/geoff-jiang/Reverberations/internal/proc"
 	"github.com/geoff-jiang/Reverberations/internal/sandbox"
@@ -26,8 +28,10 @@ const DefaultTimeout = 10 * time.Minute
 
 // Options of a run.
 type Options struct {
-	Broader  bool          // run the packages of the broader tier too, whole
-	Timeout  time.Duration // for the whole run; 0 means DefaultTimeout
+	Broader bool          // run the packages of the broader tier too, whole
+	Timeout time.Duration // for the whole run; 0 means DefaultTimeout
+	// Progress is called when the tests start, with done 0, and after each
+	// package that is done, which what names.
 	Progress func(done, total int, what string)
 	Docker   *sandbox.Docker // run the tests in a container; nil runs them directly on this machine
 	// Changed names the files that are not what the plan was made from. It is
@@ -35,9 +39,9 @@ type Options struct {
 	Changed func() ([]string, error)
 }
 
-// job is one go test command of the plan.
+// job is one package to test.
 type job struct {
-	argv     []string
+	argv     []string               // the plan's command for it
 	dir      string                 // package directory relative to the module, "." for its root
 	planned  []string               // targeted tests, which must each have a result
 	whole    bool                   // a broader package: every test of it runs
@@ -45,14 +49,12 @@ type job struct {
 	tests    map[string][]plan.Test // the targeted tests of the package, by name; its external test package can have the same one
 }
 
-// Run runs the tests a plan names, one package at a time, in the checkout at
-// root (the repository root), and reports what happened. It runs nothing but
-// the plan's own commands, with -json to read the results and -timeout so that
-// opts.Timeout is the only limit. The error is only for a run that could not
-// be made at all; failing tests are part of the report.
-//
-// shortcut: packages run one after the other, start several at once when the
-// tests, rather than the analysis, are what takes long.
+// Run runs the tests a plan names in the checkout at root (the repository
+// root), and reports what happened. It runs no other test, but puts packages
+// together in one command where it can, see batches. The commands get -json to
+// read the results and -timeout so that opts.Timeout is the only limit. The
+// error is only for a run that could not be made at all; failing tests are part
+// of the report.
 func Run(ctx context.Context, root string, p *plan.Plan, opts Options) (*Report, error) {
 	limit := opts.Timeout
 	if limit <= 0 {
@@ -84,24 +86,47 @@ func Run(ctx context.Context, root string, p *plan.Plan, opts Options) (*Report,
 	defer cleanup()
 	tctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
+	done := map[string]bool{}
+	ended := func(pkg string) {
+		if opts.Progress != nil && !done[pkg] {
+			done[pkg] = true
+			opts.Progress(len(done), len(jobs), pkgArg(pkg))
+		}
+	}
+	if opts.Progress != nil && len(jobs) > 0 {
+		opts.Progress(0, len(jobs), "running the tests")
+	}
+	results := make([]result, len(jobs))
+	for todo := batches(dir, jobs); len(todo) > 0 && tctx.Err() == nil; {
+		b := todo[0]
+		todo = todo[1:]
+		out := execute(tctx, dir, work, box, b.args(jobs), limit, p.Module, ended)
+		if box != nil && out.failed && tctx.Err() == nil && out.err == nil {
+			out.err = box.Problem()
+		}
+		if out.err != nil {
+			return nil, out.err
+		}
+		blamed := false // some package is known to be why the command failed
+		for _, i := range b.jobs {
+			r := out.runs[jobs[i].dir]
+			blamed = blamed || r == nil || r.Failed || !r.Ended
+		}
+		for _, i := range b.jobs {
+			r := out.runs[jobs[i].dir]
+			results[i] = result{run: r, failed: out.failed && (!blamed || r == nil || r.Failed || !r.Ended), other: out.about(importPath(p.Module, jobs[i].dir))}
+			if r == nil && out.failed && len(b.jobs) > 1 {
+				// Another package may have kept go test from getting to this one.
+				todo = append(todo, batch{jobs: []int{i}})
+			}
+		}
+	}
+	if err := ctx.Err(); err != nil { // the caller gave up, not our limit
+		return nil, err
+	}
 	for i, j := range jobs {
-		if opts.Progress != nil {
-			opts.Progress(i, len(jobs), "go test "+pkgArg(j.dir))
-		}
-		var res result
-		if tctx.Err() == nil {
-			res = execute(tctx, dir, work, box, j.argv, limit, p.Module)
-			if box != nil && res.failed && tctx.Err() == nil && res.err == nil {
-				res.err = box.Problem()
-			}
-			if res.err != nil {
-				return nil, res.err
-			}
-		}
-		if err := ctx.Err(); err != nil { // the caller gave up, not our limit
-			return nil, err
-		}
-		rep.add(j, res, tctx.Err() != nil, limit)
+		res := results[i]
+		rep.add(j, res, tctx.Err() != nil && (res.run == nil || !res.run.Ended), limit)
 	}
 	took := time.Since(start)
 	if opts.Changed != nil {
@@ -164,16 +189,39 @@ func pkgArg(dir string) string {
 	return "./" + dir
 }
 
-// result is what one command said.
+// result is what a command said about one package.
 type result struct {
 	run    *PkgRun // nil when go test reported nothing about the package
-	failed bool    // the command's exit status was not 0
-	other  string  // what it printed that is not a test event
-	err    error   // it could not be started
+	failed bool    // the command failed, and the package did or may have caused it
+	other  string  // what the command printed about the package that is not a test event
 }
 
-func execute(ctx context.Context, dir, work string, box *sandbox.Box, argv []string, limit time.Duration, module string) result {
-	args := slices.Concat([]string{argv[0], "test", "-json", "-timeout=" + limit.String()}, argv[2:])
+// output is what one command said.
+type output struct {
+	runs           map[string]*PkgRun // by package directory
+	failed         bool               // the exit status was not 0
+	stdout, stderr rawLines           // what it printed that is not a test event
+	err            error              // it could not be started
+}
+
+// about is what the command printed about pkg, or all of it when nothing there
+// names pkg: the cause can be a package that pkg needs.
+func (o *output) about(pkg string) string {
+	var own, all string
+	for _, raw := range []*rawLines{&o.stdout, &o.stderr} {
+		for _, name := range raw.names {
+			text := raw.text[name].String()
+			all += text
+			if name == pkg || name == pkg+"_test" {
+				own += text
+			}
+		}
+	}
+	return strings.TrimSpace(cmp.Or(own, brief.Cut(all, 4*clipEnd)))
+}
+
+func execute(ctx context.Context, dir, work string, box *sandbox.Box, what []string, limit time.Duration, module string, ended func(dir string)) *output {
+	args := slices.Concat([]string{"go", "test", "-json", "-timeout=" + limit.String()}, what)
 	if box != nil { // killing this stops the docker command only; the caller removes the container
 		args = box.Command(dir, args)
 	}
@@ -182,48 +230,40 @@ func execute(ctx context.Context, dir, work string, box *sandbox.Box, argv []str
 	proc.OwnGroup(cmd)
 	cmd.Cancel = func() error { return proc.KillGroup(cmd) }
 	cmd.WaitDelay = 5 * time.Second // for a process that left the group and holds the output open
-	var other clip
+	res := &output{}
 	pr, pw := io.Pipe()
-	cmd.Stdout = pw
-	cmd.Stderr = writerFunc(func(b []byte) { other.add(string(b)) })
-	type parsed struct {
-		segs []map[string]*PkgRun
-		err  error
-	}
-	done := make(chan parsed, 1)
-	var raw rawLines
+	cmd.Stdout, cmd.Stderr = pw, &res.stderr
+	done := make(chan struct{})
 	go func() {
-		segs, err := Parse(io.TeeReader(pr, &raw), module)
+		defer close(done)
+		if segs, err := parse(io.TeeReader(pr, &res.stdout), module, ended); err == nil && len(segs) > 0 {
+			res.runs = segs[0]
+		}
 		io.Copy(io.Discard, pr) // never block the command
-		done <- parsed{segs, err}
 	}()
 	err := runRegistered(cmd)
 	pw.Close()
-	out := <-done
+	<-done
 	var ee *exec.ExitError
 	switch {
 	case ctx.Err() != nil, err == nil, errors.Is(err, exec.ErrWaitDelay):
 	case errors.As(err, &ee):
 	default:
-		return result{err: fmt.Errorf("running go test: %w", err)}
+		return &output{err: fmt.Errorf("running go test: %w", err)}
 	}
-	res := result{failed: err != nil}
-	res.other = strings.TrimSpace(raw.text.String() + other.String())
-	if out.err == nil && len(out.segs) > 0 {
-		res.run = out.segs[0][argDir(argv)]
-	}
+	res.failed = err != nil
 	return res
 }
 
-type writerFunc func([]byte)
-
-func (f writerFunc) Write(b []byte) (int, error) { f(b); return len(b), nil }
-
-// rawLines keeps the lines of go test's output that are not JSON: before Go
-// 1.24 that is where build errors are.
+// rawLines keeps the lines of go test's output that are not JSON, by the
+// package they are about: before Go 1.24 that is where build errors are. The go
+// command starts them with a line "# example.com/pkg [example.com/pkg.test]",
+// or "# [example.com/pkg]" for what go vet says.
 type rawLines struct {
-	part []byte
-	text clip
+	part  []byte
+	pkg   string // the last one named, "" before the first
+	names []string
+	text  map[string]*clip
 }
 
 func (r *rawLines) Write(b []byte) (int, error) {
@@ -233,10 +273,21 @@ func (r *rawLines) Write(b []byte) (int, error) {
 		if i < 0 {
 			return len(b), nil
 		}
-		if line := r.part[:i+1]; line[0] != '{' {
-			r.text.add(string(line))
-		}
+		line := string(r.part[:i+1])
 		r.part = r.part[i+1:]
+		if line[0] == '{' {
+			continue
+		}
+		if f := strings.Fields(line); len(f) > 1 && f[0] == "#" {
+			r.pkg = strings.Trim(f[1], "[]")
+		}
+		if r.text[r.pkg] == nil {
+			r.names = append(r.names, r.pkg)
+		}
+		if r.text == nil {
+			r.text = map[string]*clip{}
+		}
+		add(r.text, r.pkg, line)
 	}
 }
 

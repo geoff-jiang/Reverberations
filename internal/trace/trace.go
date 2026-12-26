@@ -45,6 +45,11 @@ type Result struct {
 	// Broader lists the test directories whose imports reach a seed's package or
 	// a mark; Package, Chain and Reason are set.
 	Broader []plan.BroaderPackage
+	// Files are the Go files and go.mod files of the head version that were read
+	// from directories people edit, so not from the standard library or the module
+	// cache. It is nil when something could not be loaded: what is wrong then,
+	// such as a module that is not downloaded, need not be in a file.
+	Files []string
 }
 
 // Removed is what the change removed, to be traced in the base version of the module.
@@ -73,6 +78,9 @@ func Run(dir, root, modPath string, goEnv []string, seeds []Seed, decls []Decl, 
 	res := &Result{Gaps: gaps}
 	if l == nil {
 		return res
+	}
+	if len(gaps) == 0 {
+		res.Files = l.localFiles()
 	}
 	res.ImportedBy = l.importedBy
 	tests := testKinds(l.pkgs, l.inModule)
@@ -121,6 +129,9 @@ func traceHead(l *loaded, root string, seeds []Seed, best chains, perRoot map[st
 func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl, res *Result) []Mark {
 	l, gaps := load(r.Dir, r.Root, modPath, r.Env, baseSide)
 	res.Gaps = append(res.Gaps, gaps...)
+	if len(gaps) > 0 {
+		res.Files = nil
+	}
 	if l == nil {
 		return nil
 	}

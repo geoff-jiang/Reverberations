@@ -118,7 +118,13 @@ func runPlan(args []string, stdout, stderr io.Writer, dir string) int {
 		}
 		head = headFlag
 	}
-	p, err := analyze.Plan(dir, *base, head)
+	var p *plan.Plan
+	var err error
+	if head != nil {
+		p, err = analyze.Plan(dir, *base, head)
+	} else {
+		p, _, err = current(dir, *base, stderr)
+	}
 	if err != nil {
 		fmt.Fprintf(stderr, "reverberations: %v\n", err)
 		return ExitFailure
@@ -132,6 +138,15 @@ func runPlan(args []string, stdout, stderr io.Writer, dir string) int {
 		code = ExitGaps
 	}
 	return show(view, *asJSON, stdout, stderr, "plan", code)
+}
+
+// current makes the plan for the working tree, or says that the last one still holds.
+func current(dir, base string, stderr io.Writer) (*plan.Plan, *analyze.State, error) {
+	p, before, reused, err := analyze.Current(dir, base)
+	if reused {
+		fmt.Fprintln(stderr, "reverberations: nothing has changed since the last plan, so this is that one")
+	}
+	return p, before, err
 }
 
 // sandboxFlags adds the flags that choose where tests run. After parsing, the
@@ -187,16 +202,12 @@ func runTests(args []string, stdout, stderr io.Writer, dir string) int {
 		return fail(err)
 	}
 	fmt.Fprintln(stderr, "reverberations: planning")
-	before, err := analyze.Look(dir, *base)
-	if err != nil {
-		return fail(err)
-	}
-	p, err := analyze.Plan(dir, *base, nil)
+	p, before, err := current(dir, *base, stderr)
 	if err != nil {
 		return fail(err)
 	}
 	rep, err := gotest.Run(context.Background(), root, p, gotest.Options{Broader: *broader, Timeout: *timeout, Docker: docker, Changed: before.Since(dir, *base), Progress: func(done, total int, what string) {
-		fmt.Fprintf(stderr, "reverberations: [%d/%d] %s\n", done+1, total, what)
+		fmt.Fprintf(stderr, "reverberations: [%d/%d] %s\n", done, total, what)
 	}})
 	if err != nil {
 		return fail(err)

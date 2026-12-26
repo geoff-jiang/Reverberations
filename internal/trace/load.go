@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"go/version"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -253,6 +254,24 @@ func load(dir, root, modPath string, goEnv []string, side string) (*loaded, []pl
 		sort.Strings(l.importedBy[y])
 	}
 	return l, gaps
+}
+
+// localFiles returns the files for Result.Files, sorted.
+func (l *loaded) localFiles() []string {
+	files := map[string]bool{}
+	packages.Visit(l.pkgs, nil, func(p *packages.Package) {
+		m := p.Module
+		if m == nil || !m.Main && (m.Replace == nil || m.Replace.Version != "") {
+			return // the standard library, or a released version
+		}
+		files[m.GoMod] = true
+		for _, f := range slices.Concat(p.GoFiles, p.IgnoredFiles) {
+			if strings.HasPrefix(f, m.Dir+string(filepath.Separator)) { // go test's generated main is elsewhere
+				files[f] = true
+			}
+		}
+	})
+	return slices.Sorted(maps.Keys(files))
 }
 
 // splitPos splits "file:line:col" as go/packages reports it.

@@ -174,7 +174,8 @@ Read this with care:
 - The samples are small. 55 of the 90 breakages failed no test at all, and a single breakage can move a percentage
   by several points. The counts leave out one restic test shown to fail by chance.
 - Deliberate breakages may not resemble real bugs, and the results apply only to these repositories.
-- The analysis is not fast: 40 seconds on chi, about 2 to 3 minutes and 4 GB of memory on restic and GitHub CLI.
+- The analysis is not fast: 40 seconds on chi, about 2 to 3 minutes and 4 GB of memory on restic and GitHub CLI. The last plan
+  is kept and used again, in about a second, while nothing it was made from has changed.
 
 To run the evaluation yourself (needs Docker and network; several hours for all three):
 

@@ -6,8 +6,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os/exec"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -38,8 +40,12 @@ func readme(t *testing.T) *testrepo.Repo {
 // client starts `reverberations mcp` in the repository and connects to it.
 func client(t *testing.T, r *testrepo.Repo, args ...string) *mcp.ClientSession {
 	t.Helper()
-	c, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).
-		Connect(t.Context(), &mcp.CommandTransport{Command: r.Command(nil, append([]string{"mcp"}, args...)...)}, nil)
+	return clientOf(t, r.Command(nil, append([]string{"mcp"}, args...)...))
+}
+
+func clientOf(t *testing.T, server *exec.Cmd) *mcp.ClientSession {
+	t.Helper()
+	c, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(t.Context(), &mcp.CommandTransport{Command: server}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -197,15 +203,18 @@ func TestMCPRunsThePlannedTests(t *testing.T) {
 	if r.Snapshot() != before {
 		t.Error("the checkout changed")
 	}
-	for _, want := range []string{"go test ./checkout", "go test ./pricing"} {
+	var said []string
+	for range 3 {
 		select {
 		case got := <-progress:
-			if got != want {
-				t.Errorf("progress %q, want %q", got, want)
-			}
+			said = append(said, got)
 		case <-time.After(10 * time.Second):
-			t.Fatalf("no progress about %q", want)
+			t.Fatalf("no more progress after %q", said)
 		}
+	}
+	slices.Sort(said[1:]) // the packages run at the same time
+	if want := []string{"running the tests", "./checkout", "./pricing"}; !slices.Equal(said, want) {
+		t.Errorf("progress %q, want %q", said, want)
 	}
 }
 

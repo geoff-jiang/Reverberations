@@ -100,6 +100,7 @@ func ownOutput(name string) bool {
 	return false
 }
 
+// hashFile writes what a file is and holds to h.
 func hashFile(h io.Writer, name string) error {
 	st, err := os.Lstat(name)
 	if err != nil {

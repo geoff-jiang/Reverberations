@@ -116,6 +116,8 @@ func TestOutcomes(t *testing.T) {
 		{"no such package", "nowhere.TestA", Failed, 0, 0, 0, 1, 1, "nowhere"},
 		{"directory named _test", "ok_test.TestA", Passed, 1, 0, 0, 0, 0, "Result: passed, 1 passed"},
 		{"directory named _test fails", "bad_test.TestA", Failed, 0, 1, 0, 0, 0, "got 3 want 4"},
+		{"no such package beside another", "nowhere.TestA pass.TestA", Failed, 1, 0, 0, 1, 1, "nowhere"},
+		{"does not build beside another", "build.TestA pass.TestA", Failed, 1, 0, 0, 1, 1, "undefined: undefined"},
 		{"failure wins over missing", "gone.TestA fail.TestA", Failed, 0, 1, 0, 1, 0, "Planned but not run (1)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -193,6 +195,59 @@ func TestBroaderRunsEachPackageOnceAndSaysWhy(t *testing.T) {
 	}
 }
 
+// Packages run at the same time in one command, but only when its filter picks
+// no test that the plan does not name.
+func TestPackagesShareCommands(t *testing.T) {
+	t.Parallel()
+	meet := t.TempDir()
+	wait := func(me, you string) string { // passes only if both run at the same time
+		return fmt.Sprintf("func TestA(t *testing.T) {\n\tos.WriteFile(%q, nil, 0o644)\n\tfor range 2000 {\n\t\tif _, err := os.Stat(%q); err == nil {\n\t\t\treturn\n\t\t}\n\t\ttime.Sleep(10 * time.Millisecond)\n\t}\n\tt.Error(\"alone\")\n}\n", filepath.Join(meet, me), filepath.Join(meet, you))
+	}
+	root := module(t, map[string][2]string{
+		"one":   {"os,time", wait("one", "two")},
+		"two":   {"os,time", wait("two", "one") + "func TestB(t *testing.T) { t.Error(\"not planned\") }"},
+		"three": {"", "func TestB(t *testing.T) {}"},
+	})
+	p := planFor("one.TestA", "two.TestA", "three.TestB")
+	var got []string
+	for _, b := range batches(root, jobsOf(p, false)) {
+		got = append(got, strings.Join(b.args(jobsOf(p, false)), " "))
+	}
+	if want := "./one ./two -run ^(TestA)$; ./three -run ^(TestB)$"; strings.Join(got, "; ") != want {
+		t.Errorf("commands: %q, want %q", got, want)
+	}
+	var seen []string
+	r := run(t, root, p, Options{Progress: func(done, total int, what string) { seen = append(seen, fmt.Sprintf("%d/%d %s", done, total, what)) }})
+	if r.Result != Passed || r.Passed != 3 {
+		t.Errorf("%s", r.Text())
+	}
+	if len(seen) != 4 || seen[0] != "0/3 running the tests" || seen[3] != "3/3 ./three" {
+		t.Errorf("progress %q", seen)
+	}
+	whole := batches(root, jobsOf(broaden(p, "one", "two", "three"), true))
+	if len(whole) != 1 || strings.Join(whole[0].args(jobsOf(p, true)), " ") != "./one ./two ./three" {
+		t.Errorf("whole packages: %+v", whole)
+	}
+}
+
+// One command must not become longer than the system allows.
+func TestManyPackagesGetSeveralCommands(t *testing.T) {
+	var jobs []job
+	for i := range 2_000 {
+		jobs = append(jobs, job{dir: fmt.Sprintf("some/longer/directory/p%04d", i), whole: true})
+	}
+	total := 0
+	for _, b := range batches(t.TempDir(), jobs) {
+		total += len(b.jobs)
+		if n := len(strings.Join(b.args(jobs), " ")); n > maxArgs {
+			t.Errorf("a command with %d bytes", n)
+		}
+	}
+	if total != len(jobs) {
+		t.Errorf("%d of %d packages", total, len(jobs))
+	}
+}
+
 func TestNothingToRun(t *testing.T) {
 	t.Parallel()
 	p := broaden(&plan.Plan{Module: "m", Result: plan.HasGaps}, "wide")
@@ -214,12 +269,14 @@ func TestTimeLimitStopsTheTests(t *testing.T) {
 	alive := filepath.Join(t.TempDir(), "alive")
 	root := module(t, map[string][2]string{
 		"slow": {"os,time", fmt.Sprintf("func TestA(t *testing.T) {}\nfunc TestB(t *testing.T) { for { os.WriteFile(%q, []byte(time.Now().String()), 0o644); time.Sleep(20 * time.Millisecond) } }", alive)},
-		"next": {"", "func TestC(t *testing.T) {}"},
+		// Its own TestB, which is not planned, keeps it out of the command for slow.
+		"next": {"", "func TestB(t *testing.T) { t.Error(\"not planned\") }\nfunc TestC(t *testing.T) {}"},
+		"done": {"", "func TestD(t *testing.T) {}"},
 	})
 	// Compile first, so that the limit is spent in the test and not in the compiler.
-	run(t, root, planFor("slow.TestA"), Options{})
-	r := run(t, root, planFor("slow.TestA", "slow.TestB", "next.TestC"), Options{Timeout: 4 * time.Second})
-	if r.Result != Incomplete || r.Failed != 0 || r.Passed != 1 || r.NotRun != 2 || len(r.Packages) != 0 {
+	run(t, root, planFor("slow.TestA", "done.TestD"), Options{})
+	r := run(t, root, planFor("slow.TestA", "slow.TestB", "next.TestC", "done.TestD"), Options{Timeout: 4 * time.Second})
+	if r.Result != Incomplete || r.Failed != 0 || r.Passed != 2 || r.NotRun != 2 || len(r.Packages) != 0 {
 		t.Fatalf("%s", r.Text())
 	}
 	if text := string(r.Text()); !strings.Contains(text, "m/slow.TestB: it was still running when the time limit (4s) was reached") || !strings.Contains(text, "m/next.TestC: the time limit (4s) was reached first") {
