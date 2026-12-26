@@ -59,6 +59,8 @@ func TestSandboxProblemsAreNotTestFailures(t *testing.T) {
 		{"no start", "info*) echo 2;;\nimage*) ;;\n*) echo 'bad mount' >&2; exit 125;;", "the container did not start"},
 		{"no go in the image", works + "exec*) echo 'executable file not found' >&2; exit 127;;", "cannot run go"},
 		{"no dependency", works + "exec*'go list'*) echo 'module lookup disabled by GOPROXY=off' >&2; exit 1;;", "GOPROXY=off"},
+		{"no C compiler", works + "exec*'go env CGO_ENABLED'*) echo 0;;", "has no C compiler"},
+		{"out of memory", works + "exec*'go test'*) exit 1;;\nexec*memory.events*) echo oom 3; echo oom_kill 1;;", "used more memory than the container may have"},
 		{"the container dies", works + "exec*'go test'*) exit 137;;\ncontainer*) exit 1;;", "the container stopped"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -81,6 +83,7 @@ func TestSandboxProblemsAreNotTestFailures(t *testing.T) {
 			} else {
 				env, calls = fakeDocker(t, c.docker)
 			}
+			env = append(env, "CGO_ENABLED=1") // whatever this machine has
 			res, _ := runWith(t, r, ".", env, "run", "--sandbox", "docker")
 			if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, c.says) {
 				t.Errorf("exit %d, want 1 and %q\n%s%s", res.Code, c.says, res.Stdout, res.Stderr)
@@ -113,9 +116,13 @@ func TestSandboxGivesTheSameResult(t *testing.T) {
 	r := readme(t)
 	before := r.Snapshot()
 	report := func(args ...string) (rep gotest.Report) {
-		res := r.Run(append([]string{"run", "--json"}, args...)...)
-		if err := json.Unmarshal([]byte(res.Stdout), &rep); err != nil || res.Code != 4 {
-			t.Fatalf("exit %d, %v\n%s%s", res.Code, err, res.Stdout, res.Stderr)
+		cmd := r.Command(nil, append([]string{"run", "--json"}, args...)...)
+		out, _ := cmd.Output()
+		if err := json.Unmarshal(out, &rep); err != nil || cmd.ProcessState.ExitCode() != 4 {
+			t.Fatalf("%v, %v\n%s", cmd.ProcessState, err, out)
+		}
+		if left := containers(t, cmd.Process.Pid); left != "" {
+			t.Errorf("container left: %s", left)
 		}
 		return rep
 	}
@@ -220,7 +227,7 @@ func TestInterruptingRemovesTheContainer(t *testing.T) {
 	r.Commit("init")
 	r.Write("a/a.go", "package a\n\nfunc A() int { return 2 }\n")
 
-	t.Run("signal", func(t *testing.T) {
+	t.Run("terminal closes", func(t *testing.T) {
 		t.Parallel()
 		cmd := r.Command(nil, "run", "--sandbox", "docker", "--image", image)
 		var out bytes.Buffer
@@ -230,9 +237,9 @@ func TestInterruptingRemovesTheContainer(t *testing.T) {
 		}
 		defer cmd.Process.Kill()
 		inContainer(t, cmd.Process.Pid)
-		cmd.Process.Signal(syscall.SIGINT)
+		cmd.Process.Signal(syscall.SIGHUP)
 		cmd.Wait()
-		if code := cmd.ProcessState.ExitCode(); code != 130 || out.Len() > 0 {
+		if code := cmd.ProcessState.ExitCode(); code != 129 || out.Len() > 0 {
 			t.Errorf("exit %d, stdout %q", code, out.String())
 		}
 		if left := containers(t, cmd.Process.Pid); left != "" {

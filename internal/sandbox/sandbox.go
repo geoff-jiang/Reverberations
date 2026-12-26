@@ -64,13 +64,13 @@ type Docker struct {
 
 // goEnv is what the go command on this machine says about the module; the
 // container must build the same thing.
-type goEnv struct{ GOVERSION, GOMODCACHE, GOWORK, GOFLAGS, CGO_ENABLED, GOEXPERIMENT string }
+type goEnv struct{ GOVERSION, GOMODCACHE, GOWORK, GOFLAGS, CGO_ENABLED, GOEXPERIMENT, GOARCH, GOHOSTARCH string }
 
 // find checks that Docker answers and has the image. It downloads nothing:
 // which image runs is the user's choice.
 func find(ctx context.Context, dir, image string) (*Docker, error) {
 	d := &Docker{Image: image}
-	cmd := exec.CommandContext(ctx, "go", "env", "-json", "GOVERSION", "GOMODCACHE", "GOWORK", "GOFLAGS", "CGO_ENABLED", "GOEXPERIMENT")
+	cmd := exec.CommandContext(ctx, "go", "env", "-json", "GOVERSION", "GOMODCACHE", "GOWORK", "GOFLAGS", "CGO_ENABLED", "GOEXPERIMENT", "GOARCH", "GOHOSTARCH")
 	cmd.Dir = dir
 	out, err := output(cmd)
 	if err == nil {
@@ -113,6 +113,9 @@ type Box struct{ name, image string }
 // at the same paths as here, both read-only; only /tmp can be written, and it
 // is removed with the container. limit is how long the commands may take.
 func (d *Docker) Start(ctx context.Context, root, dir string, pkgs []string, limit time.Duration) (*Box, error) {
+	if real, err := filepath.EvalSymlinks(d.env.GOWORK); err == nil { // as root is; "off" and "" stay
+		d.env.GOWORK = real
+	}
 	if w := d.env.GOWORK; w != "" && w != "off" && !strings.HasPrefix(w, root+string(filepath.Separator)) {
 		return nil, fmt.Errorf("sandbox: the module uses the workspace file %s, which is outside the repository and cannot be seen in the container", w)
 	}
@@ -128,7 +131,13 @@ func (d *Docker) Start(ctx context.Context, root, dir string, pkgs []string, lim
 		[]string{"--mount", "type=volume,target=/tmp", "--mount", readOnly(root),
 			"--env", "HOME=/tmp", "--env", "GOPATH=/tmp/go", "--env", "GOCACHE=/tmp/go-build",
 			"--env", "GOTOOLCHAIN=local", "--env", "GOPROXY=off",
-			"--env", "GOFLAGS=" + d.env.GOFLAGS, "--env", "CGO_ENABLED=" + d.env.CGO_ENABLED, "--env", "GOEXPERIMENT=" + d.env.GOEXPERIMENT})
+			"--env", "GOFLAGS=" + d.env.GOFLAGS, "--env", "GOEXPERIMENT=" + d.env.GOEXPERIMENT})
+	if d.env.CGO_ENABLED == "0" { // otherwise go turns it on if it finds a C compiler, see check
+		args = append(args, "--env", "CGO_ENABLED=0")
+	}
+	if d.env.GOARCH != d.env.GOHOSTARCH {
+		args = append(args, "--env", "GOARCH="+d.env.GOARCH)
+	}
 	if d.env.GOWORK != "" {
 		args = append(args, "--env", "GOWORK="+d.env.GOWORK)
 	}
@@ -139,7 +148,7 @@ func (d *Docker) Start(ctx context.Context, root, dir string, pkgs []string, lim
 	if err := b.start(args); err != nil {
 		return nil, fmt.Errorf("sandbox: the container did not start: %w", err)
 	}
-	if err := b.check(ctx, dir, pkgs); err != nil {
+	if err := b.check(ctx, dir, pkgs, d.env.CGO_ENABLED == "1"); err != nil {
 		b.Remove()
 		return nil, err
 	}
@@ -156,8 +165,15 @@ func readOnly(path string) string {
 }
 
 // check makes sure that go finds everything the packages need in the
-// container. Without it a missing dependency would look like a broken package.
-func (b *Box) check(ctx context.Context, dir string, pkgs []string) error {
+// container, a C compiler (cgo) included. Without it a missing dependency would
+// look like a broken package.
+func (b *Box) check(ctx context.Context, dir string, pkgs []string, cgo bool) error {
+	if cgo {
+		in := b.Command(dir, []string{"go", "env", "CGO_ENABLED"})
+		if on, err := output(exec.CommandContext(ctx, in[0], in[1:]...)); err == nil && on == "0" {
+			return fmt.Errorf("sandbox: this machine builds with cgo, but the image %s has no C compiler: use an image with one, or set CGO_ENABLED=0 to plan and test without cgo", b.image)
+		}
+	}
 	list := append([]string{"go", "list", "-deps", "-test"}, pkgs...)
 	in := b.Command(dir, list)
 	_, err := output(exec.CommandContext(ctx, in[0], in[1:]...))
@@ -185,9 +201,17 @@ func (b *Box) Command(dir string, argv []string) []string {
 	return append([]string{"docker", "exec", "--workdir", dir, b.name}, argv...)
 }
 
-// Alive returns an error when the container has stopped, so that the failure
-// of a command in it says nothing about the tests.
-func (b *Box) Alive() error {
+// Problem returns an error when the sandbox itself can be behind the failure of
+// a command in it, so that the failure says nothing about the tests.
+func (b *Box) Problem() error {
+	// The first file is of cgroup version 2, the second of version 1.
+	in := b.Command("/", []string{"sh", "-c", "cat /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory/memory.oom_control 2>/dev/null"})
+	events, _ := exec.Command(in[0], in[1:]...).Output()
+	for _, l := range strings.Split(string(events), "\n") {
+		if n, ok := strings.CutPrefix(l, "oom_kill "); ok && n != "0" {
+			return fmt.Errorf("sandbox: the tests used more memory than the container may have (%s), so a process was killed", memory)
+		}
+	}
 	if out, err := output(exec.Command("docker", "container", "inspect", "--format", "{{.State.Running}}", b.name)); err != nil || out != "true" {
 		return fmt.Errorf("sandbox: the container stopped before the tests were done; it may have run out of memory (its limit is %s)", memory)
 	}

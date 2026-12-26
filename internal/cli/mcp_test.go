@@ -209,6 +209,17 @@ func TestMCPRunsThePlannedTests(t *testing.T) {
 	}
 }
 
+func TestMCPAnEditDuringTheRunIsNoPass(t *testing.T) {
+	t.Parallel()
+	c := client(t, selfEditing(t))
+	if text, failed := ask(t, c, "run_tests", nil); failed || !strings.Contains(text, `"result": "incomplete"`) || !strings.Contains(text, "c/c.go") {
+		t.Errorf("%v %s", failed, text)
+	}
+	if text, failed := ask(t, c, "explain_test", map[string]any{"test": "TestA"}); !failed || !strings.Contains(text, "c/c.go") {
+		t.Errorf("%v %s", failed, text)
+	}
+}
+
 func TestMCPCancellingStopsTheTests(t *testing.T) {
 	t.Parallel()
 	r, alive := endless(t)
@@ -240,6 +251,25 @@ func TestMCPDisconnect(t *testing.T) {
 			for deadline := time.Now().Add(time.Minute); len(files(tmp)) == 0; time.Sleep(time.Millisecond) {
 				if time.Now().After(deadline) {
 					t.Fatal("the analysis never started")
+				}
+			}
+		})
+	})
+	t.Run("while copying a commit", func(t *testing.T) {
+		t.Parallel()
+		r := readme(t)
+		for i := range 2000 {
+			r.Write(fmt.Sprintf("data/%d.txt", i), "x")
+		}
+		r.Commit("many files")
+		r.Write("pricing/pricing.go", "package pricing\n") // a removal is traced in a copy of the base commit
+		disconnect(t, r, nil, "plan_tests", func(tmp string, _ int) {
+			for deadline := time.Now().Add(time.Minute); ; time.Sleep(time.Millisecond) {
+				if l, _ := filepath.Glob(filepath.Join(tmp, "reverberations-snapshot-*", "data", "*")); len(l) > 0 {
+					return
+				}
+				if time.Now().After(deadline) {
+					t.Fatal("the copy never started")
 				}
 			}
 		})

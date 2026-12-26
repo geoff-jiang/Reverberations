@@ -32,8 +32,8 @@ type PkgRun struct {
 	Output    map[string]string
 	PkgOutput string
 	// BuildFailed says that the package, or one it needs, does not build (or fails
-	// go vet's checks); BuildOutput is what the compiler said. Go versions before
-	// 1.24 do not report either: there the package has no entry at all.
+	// go vet's checks); BuildOutput is what the compiler said. Before Go 1.24 it is
+	// empty: go test printed that outside its JSON.
 	BuildFailed bool
 	BuildOutput string
 }
@@ -48,6 +48,7 @@ type pkgState struct {
 	out     map[string]*clip  // top-level test -> output
 	pkgOut  clip
 	failed  string // the import path whose build failed
+	unbuilt bool   // go test said so in its output, which all versions do
 }
 
 // Parse reads `go test -json` output. A line {"Action":"sep"} ends a segment
@@ -87,7 +88,7 @@ func Parse(r io.Reader, module string) ([]map[string]*PkgRun, error) {
 				if cur == nil {
 					cur = map[string]*pkgState{}
 				}
-				dir := PkgDir(e.Package, module)
+				dir := relDir(e.Package, module)
 				st := cur[dir]
 				if st == nil {
 					st = &pkgState{run: &PkgRun{Results: map[string]Outcome{}}, tests: map[string]string{}, subFail: map[string]bool{}, out: map[string]*clip{}}
@@ -113,6 +114,9 @@ func (st *pkgState) apply(e event) {
 		case isFrame(e.Output), e.Test != "" && !strings.Contains(e.Test, "/") && strings.HasPrefix(e.Output, "--- FAIL: "):
 		case e.Test == "":
 			st.pkgOut.add(e.Output)
+			if l := strings.TrimSpace(e.Output); strings.HasPrefix(l, "FAIL\t") && (strings.HasSuffix(l, "[build failed]") || strings.HasSuffix(l, "[setup failed]")) {
+				st.unbuilt = true
+			}
 		default:
 			add(st.out, top(e.Test), e.Output)
 		}
@@ -136,7 +140,11 @@ func (st *pkgState) apply(e event) {
 	case "pass", "fail", "skip":
 		st.tests[e.Test] = "done"
 		if !strings.Contains(e.Test, "/") {
-			st.run.Results[e.Test] = Outcome(e.Action)
+			// A name can end twice: with -count, and when the package and its
+			// external test package both have it. One failure decides.
+			if st.run.Results[e.Test] != Fail {
+				st.run.Results[e.Test] = Outcome(e.Action)
+			}
 		} else if e.Action == "fail" {
 			st.subFail[top(e.Test)] = true
 		}
@@ -159,8 +167,9 @@ func (st *pkgState) finish(build map[string]*clip) *PkgRun {
 		run.Output[name] = c.String()
 	}
 	run.PkgOutput = st.pkgOut.String()
-	if run.BuildFailed = st.failed != ""; run.BuildFailed && build[st.failed] != nil {
-		run.BuildOutput = build[st.failed].String()
+	run.BuildFailed = st.unbuilt || st.failed != ""
+	if c := build[st.failed]; c != nil {
+		run.BuildOutput = c.String()
 	}
 	return run
 }
@@ -181,9 +190,15 @@ func top(name string) string {
 	return name
 }
 
-// PkgDir turns an import path into a directory relative to the module.
+// PkgDir turns the import path of a package or of its external test package
+// into a directory relative to the module.
 func PkgDir(pkg, module string) string {
-	pkg = strings.TrimSuffix(pkg, "_test")
+	return relDir(strings.TrimSuffix(pkg, "_test"), module)
+}
+
+// relDir is PkgDir for a path that names a directory, whose own name may end in
+// _test. That is what go test reports.
+func relDir(pkg, module string) string {
 	switch {
 	case pkg == module:
 		return "."

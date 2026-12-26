@@ -38,6 +38,7 @@ func (s *server) runTests(ctx context.Context, req *mcp.CallToolRequest, in runI
 		if err != nil {
 			return nil, err
 		}
+		opts.Changed = m.changed
 		return gotest.Run(ctx, root, m.plan, opts)
 	})
 	if err != nil {
