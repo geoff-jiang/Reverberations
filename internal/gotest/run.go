@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"maps"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
@@ -15,6 +16,7 @@ import (
 	"time"
 
 	"github.com/geoff-jiang/Reverberations/internal/plan"
+	"github.com/geoff-jiang/Reverberations/internal/tmpdir"
 )
 
 // DefaultTimeout limits a whole run when the user sets nothing.
@@ -54,6 +56,13 @@ func Run(ctx context.Context, root string, p *plan.Plan, opts Options) (*Report,
 	rep := newReport(p, opts.Broader)
 	jobs := jobsOf(p, opts.Broader)
 	dir := filepath.Join(root, filepath.FromSlash(p.RunFrom()))
+	// A killed go command leaves its work directory behind, so it gets one that
+	// is removed here. GOTMPDIR does not change where tests put their own files.
+	work, cleanup, err := tmpdir.Make(goTmpDir(dir), "reverberations-go-")
+	if err != nil {
+		return nil, err
+	}
+	defer cleanup()
 	tctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	for i, j := range jobs {
@@ -62,7 +71,7 @@ func Run(ctx context.Context, root string, p *plan.Plan, opts Options) (*Report,
 		}
 		var res result
 		if tctx.Err() == nil {
-			res = execute(tctx, dir, j.argv, limit, p.Module)
+			res = execute(tctx, dir, work, j.argv, limit, p.Module)
 			if res.err != nil {
 				return nil, res.err
 			}
@@ -74,6 +83,14 @@ func Run(ctx context.Context, root string, p *plan.Plan, opts Options) (*Report,
 	}
 	rep.finish(time.Since(start))
 	return rep, nil
+}
+
+// goTmpDir is where the user wants the go command to work, "" for the default.
+func goTmpDir(dir string) string {
+	cmd := exec.Command("go", "env", "GOTMPDIR")
+	cmd.Dir = dir
+	out, _ := cmd.Output()
+	return strings.TrimSpace(string(out))
 }
 
 // jobsOf lists the commands to run. With the broader tier, a package that is in
@@ -127,10 +144,10 @@ type result struct {
 	err    error   // it could not be started
 }
 
-func execute(ctx context.Context, dir string, argv []string, limit time.Duration, module string) result {
+func execute(ctx context.Context, dir, work string, argv []string, limit time.Duration, module string) result {
 	args := slices.Concat([]string{"test", "-json", "-timeout=" + limit.String()}, argv[2:])
 	cmd := exec.CommandContext(ctx, argv[0], args...)
-	cmd.Dir = dir
+	cmd.Dir, cmd.Env = dir, append(os.Environ(), "GOTMPDIR="+work)
 	ownGroup(cmd)
 	cmd.Cancel = func() error { return killGroup(cmd) }
 	cmd.WaitDelay = 5 * time.Second // for a process that left the group and holds the output open
@@ -217,17 +234,32 @@ func runRegistered(cmd *exec.Cmd) error {
 	err = cmd.Wait()
 	running.Lock()
 	delete(running.cmds, cmd)
+	stopped := running.stopped
 	running.Unlock()
+	if stopped { // Stop killed it: the program is exiting, and must not report that as a failed test
+		select {}
+	}
 	return err
 }
 
-// Stop kills every running test command and lets no other start. It is for a
-// program that is about to exit.
+// Stop kills every running test command, waits a moment for them to be gone,
+// and lets no other start. It is for a program that is about to exit: a Run
+// that is going on never returns.
 func Stop() {
 	running.Lock()
-	defer running.Unlock()
 	running.stopped = true
 	for _, cmd := range slices.Collect(maps.Keys(running.cmds)) {
 		killGroup(cmd)
+	}
+	left := len(running.cmds)
+	running.Unlock()
+	for range 100 {
+		if left == 0 {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+		running.Lock()
+		left = len(running.cmds)
+		running.Unlock()
 	}
 }

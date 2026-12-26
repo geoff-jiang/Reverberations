@@ -6,9 +6,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/geoff-jiang/Reverberations/internal/analyze"
 	"github.com/geoff-jiang/Reverberations/internal/cli"
 	"github.com/geoff-jiang/Reverberations/internal/gotest"
+	"github.com/geoff-jiang/Reverberations/internal/tmpdir"
 )
 
 func main() {
@@ -23,7 +23,7 @@ func main() {
 	go func() {
 		s := <-sig
 		gotest.Stop()
-		analyze.CleanupTemp()
+		tmpdir.Cleanup()
 		code := 128 + 2 // SIGINT
 		if s == syscall.SIGTERM {
 			code = 128 + 15

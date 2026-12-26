@@ -14,6 +14,7 @@ import (
 	"github.com/geoff-jiang/Reverberations/internal/gotest"
 	"github.com/geoff-jiang/Reverberations/internal/mcpserver"
 	"github.com/geoff-jiang/Reverberations/internal/plan"
+	"github.com/geoff-jiang/Reverberations/internal/tmpdir"
 )
 
 // Exit codes. For plan: 0 complete plan (including an empty diff), 3 plan with
@@ -175,7 +176,7 @@ func serve(args []string, stdout, stderr io.Writer, dir string) int {
 	err := mcpserver.Serve(context.Background(), dir, os.Stdin, writeCloser{stdout})
 	// The client may leave in the middle of a request.
 	gotest.Stop()
-	analyze.CleanupTemp()
+	tmpdir.Cleanup()
 	if err != nil {
 		fmt.Fprintf(stderr, "reverberations: %v\n", err)
 		return ExitFailure

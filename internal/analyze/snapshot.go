@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/geoff-jiang/Reverberations/internal/tmpdir"
 )
 
 // snapshot is a commit's tree written to a temporary directory.
@@ -34,7 +36,7 @@ func (g git) snapshot(commit string) (*snapshot, error) {
 	if err != nil {
 		return nil, err
 	}
-	dir, cleanup, err := mkTemp("reverberations-snapshot-")
+	dir, cleanup, err := tmpdir.Make("", "reverberations-snapshot-")
 	if err != nil {
 		return nil, err
 	}

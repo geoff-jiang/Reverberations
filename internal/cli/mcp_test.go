@@ -3,7 +3,9 @@ package cli_test
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -12,6 +14,7 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/geoff-jiang/Reverberations/internal/gotest"
 	"github.com/geoff-jiang/Reverberations/internal/mcpserver"
 	"github.com/geoff-jiang/Reverberations/internal/testrepo"
 )
@@ -67,7 +70,7 @@ func TestMCPPlansAndExplains(t *testing.T) {
 	for _, tool := range tools.Tools {
 		readOnly[tool.Name] = tool.Annotations.ReadOnlyHint
 	}
-	if want := map[string]bool{"plan_tests": true, "explain_test": true}; !reflect.DeepEqual(readOnly, want) {
+	if want := map[string]bool{"plan_tests": true, "explain_test": true, "run_tests": false}; !reflect.DeepEqual(readOnly, want) {
 		t.Errorf("tools and whether they are read-only: %v, want %v", readOnly, want)
 	}
 
@@ -139,6 +142,9 @@ func TestMCPAnswersBadInputAndKeepsRunning(t *testing.T) {
 		{"plan_tests", map[string]any{"base": "--output=x"}, "invalid revision"},
 		{"plan_tests", map[string]any{"base": 7}, "base"},
 		{"plan_tests", map[string]any{"directory": "."}, "directory"},
+		{"run_tests", map[string]any{"base": "nope"}, `invalid revision "nope"`},
+		{"run_tests", map[string]any{"timeout_seconds": -1}, "between 1 and 86400"},
+		{"run_tests", map[string]any{"command": "touch x"}, "command"},
 		{"explain_test", nil, "test"},
 		{"explain_test", map[string]any{"test": ""}, "plan_tests first"},
 	} {
@@ -154,11 +160,108 @@ func TestMCPAnswersBadInputAndKeepsRunning(t *testing.T) {
 	}
 }
 
-// A client that goes away in the middle of an analysis leaves nothing behind,
+func TestMCPRunsThePlannedTests(t *testing.T) {
+	t.Parallel()
+	r := readme(t)
+	r.Write("prices.csv", "a,b\n") // a gap
+	before := r.Snapshot()
+	progress := make(chan string, 10)
+	c, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, &mcp.ClientOptions{
+		ProgressNotificationHandler: func(_ context.Context, n *mcp.ProgressNotificationClientRequest) {
+			progress <- n.Params.Message
+		},
+	}).Connect(t.Context(), &mcp.CommandTransport{Command: r.Command(nil, "mcp")}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	params := &mcp.CallToolParams{Name: "run_tests"}
+	params.SetProgressToken("p")
+	res, err := c.CallTool(t.Context(), params)
+	if err != nil || res.IsError {
+		t.Fatalf("%v %+v", err, res)
+	}
+	var rep gotest.Report
+	if err := json.Unmarshal([]byte(res.Content[0].(*mcp.TextContent).Text), &rep); err != nil {
+		t.Fatal(err)
+	}
+	if rep.Result != gotest.Failed || rep.Passed != 1 || rep.Failed != 1 || len(rep.Failures) != 1 || rep.Gaps.Total != 1 || rep.Gaps.Items[0].File != "prices.csv" {
+		t.Fatalf("%+v", rep)
+	}
+	if f := rep.Failures[0]; f.Test != "TestTotal" || !strings.Contains(f.Output, "Total(1000) = 800, want 900") || len(f.Path) != 3 || !strings.Contains(f.Path[2], "pricing.Discount") {
+		t.Errorf("%+v", f)
+	}
+	// The run made a plan, so its tests can be explained.
+	if text, failed := ask(t, c, "explain_test", map[string]any{"test": "TestTotal"}); failed || !strings.Contains(text, "pricing.Discount") {
+		t.Errorf("%v %s", failed, text)
+	}
+	if r.Snapshot() != before {
+		t.Error("the checkout changed")
+	}
+	for _, want := range []string{"go test ./checkout", "go test ./pricing"} {
+		select {
+		case got := <-progress:
+			if got != want {
+				t.Errorf("progress %q, want %q", got, want)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatalf("no progress about %q", want)
+		}
+	}
+}
+
+func TestMCPCancellingStopsTheTests(t *testing.T) {
+	t.Parallel()
+	r, alive := endless(t)
+	c := client(t, r)
+	ctx, cancel := context.WithCancel(t.Context())
+	answered := make(chan error, 1)
+	go func() {
+		_, err := c.CallTool(ctx, &mcp.CallToolParams{Name: "run_tests"})
+		answered <- err
+	}()
+	started(t, alive)
+	cancel()
+	if err := <-answered; err == nil {
+		t.Error("a cancelled run had a result")
+	}
+	ended(t, alive)
+	if text, failed := ask(t, c, "plan_tests", nil); failed || !strings.Contains(text, "TestA") {
+		t.Errorf("the next request: %v %s", failed, text)
+	}
+}
+
+// A client that goes away in the middle of a request leaves nothing behind,
 // and everything the server printed is protocol.
 func TestMCPDisconnect(t *testing.T) {
 	t.Parallel()
-	r := readme(t)
+	t.Run("while planning", func(t *testing.T) {
+		t.Parallel()
+		disconnect(t, readme(t), "plan_tests", func(tmp string) {
+			for deadline := time.Now().Add(time.Minute); len(files(tmp)) == 0; time.Sleep(time.Millisecond) {
+				if time.Now().After(deadline) {
+					t.Fatal("the analysis never started")
+				}
+			}
+		})
+	})
+	t.Run("while testing", func(t *testing.T) {
+		t.Parallel()
+		r, alive := endless(t)
+		disconnect(t, r, "run_tests", func(string) { started(t, alive) })
+		ended(t, alive)
+	})
+}
+
+func files(dir string) []string {
+	l, _ := filepath.Glob(filepath.Join(dir, "*"))
+	return l
+}
+
+// disconnect calls a tool and closes the server's standard input when busy
+// returns, as an agent does that exits. (The library's own client would wait
+// for the answer first.)
+func disconnect(t *testing.T, r *testrepo.Repo, tool string, busy func(tmp string)) {
+	t.Helper()
 	tmp := t.TempDir()
 	cmd := r.Command([]string{"TMPDIR=" + tmp}, "mcp")
 	in, err := cmd.StdinPipe()
@@ -171,29 +274,24 @@ func TestMCPDisconnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cmd.Process.Kill()
-	in.Write([]byte(`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}
+	fmt.Fprintf(in, `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"t","version":"1"}}}
 {"jsonrpc":"2.0","method":"notifications/initialized"}
-{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"plan_tests","arguments":{}}}
-`))
-	ours := func() []string { l, _ := filepath.Glob(filepath.Join(tmp, "reverberations-*")); return l }
-	for deadline := time.Now().Add(time.Minute); len(ours()) == 0; time.Sleep(time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatal("the analysis never started")
-		}
-	}
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":%q,"arguments":{}}}
+`, tool)
+	busy(tmp)
 	in.Close()
-	ended := make(chan error, 1)
-	go func() { ended <- cmd.Wait() }()
+	exited := make(chan error, 1)
+	go func() { exited <- cmd.Wait() }()
 	select {
-	case err := <-ended:
+	case err := <-exited:
 		if err != nil {
 			t.Errorf("%v\n%s", err, errs.String())
 		}
 	case <-time.After(30 * time.Second):
 		t.Fatal("the server is still running")
 	}
-	if left := ours(); len(left) > 0 {
-		t.Errorf("temporary directories left: %v", left)
+	if left := files(tmp); len(left) > 0 {
+		t.Errorf("temporary files left: %v", left)
 	}
 	lines := 0
 	for sc := bufio.NewScanner(&out); sc.Scan(); lines++ {
