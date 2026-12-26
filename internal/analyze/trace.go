@@ -30,6 +30,7 @@ func (m *mapper) trace() {
 	res := trace.Run(filepath.Join(m.root, filepath.FromSlash(m.modRel)), m.root, m.modPath, m.goEnv, seeds, decls, m.marks, removed)
 	m.plan.Affected = res.Affected
 	m.plan.Gaps = append(m.plan.Gaps, res.Gaps...)
+	m.plan.Notes = append(m.plan.Notes, res.Notes...)
 	m.plan.Targeted.Gone = res.Gone
 	m.plan.Target(m.modRel, res.ImportedBy, res.BaseImportedBy)
 	m.plan.Broaden(m.modRel, res.Broader, res.ImportedBy != nil)

@@ -35,6 +35,9 @@ func (p *Plan) JSON() ([]byte, error) {
 	if p.Gaps == nil {
 		p.Gaps = []Gap{}
 	}
+	if p.Notes == nil {
+		p.Notes = []Gap{}
+	}
 	b, err := json.MarshalIndent(p, "", "  ")
 	return append(b, '\n'), err
 }
@@ -78,6 +81,12 @@ func (p *Plan) Text() []byte {
 	if len(p.Gaps) > 0 {
 		fmt.Fprintf(&b, "\nGaps (%d):\n", len(p.Gaps))
 		for _, g := range p.Gaps {
+			fmt.Fprintf(&b, "  %s: %s\n", g.Location(), g.Reason)
+		}
+	}
+	if len(p.Notes) > 0 {
+		fmt.Fprintf(&b, "\nNotes (%d; not gaps, the plan is not incomplete because of them):\n", len(p.Notes))
+		for _, g := range p.Notes {
 			fmt.Fprintf(&b, "  %s: %s\n", g.Location(), g.Reason)
 		}
 	}
