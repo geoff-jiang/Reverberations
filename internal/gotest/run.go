@@ -16,6 +16,8 @@ import (
 	"time"
 
 	"github.com/geoff-jiang/Reverberations/internal/plan"
+	"github.com/geoff-jiang/Reverberations/internal/proc"
+	"github.com/geoff-jiang/Reverberations/internal/sandbox"
 	"github.com/geoff-jiang/Reverberations/internal/tmpdir"
 )
 
@@ -27,6 +29,7 @@ type Options struct {
 	Broader  bool          // run the packages of the broader tier too, whole
 	Timeout  time.Duration // for the whole run; 0 means DefaultTimeout
 	Progress func(done, total int, what string)
+	Docker   *sandbox.Docker // run the tests in a container; nil runs them directly on this machine
 	// Changed names the files that are not what the plan was made from. It is
 	// asked after the tests: a result for other code is no verdict.
 	Changed func() ([]string, error)
@@ -55,10 +58,23 @@ func Run(ctx context.Context, root string, p *plan.Plan, opts Options) (*Report,
 	if limit <= 0 {
 		limit = DefaultTimeout
 	}
-	start := time.Now()
 	rep := newReport(p, opts.Broader)
 	jobs := jobsOf(p, opts.Broader)
 	dir := filepath.Join(root, filepath.FromSlash(p.RunFrom()))
+	var box *sandbox.Box
+	if opts.Docker != nil && len(jobs) > 0 {
+		var pkgs []string
+		for _, j := range jobs {
+			pkgs = append(pkgs, pkgArg(j.dir))
+		}
+		var err error
+		if box, err = opts.Docker.Start(ctx, root, dir, pkgs, limit); err != nil {
+			return nil, err
+		}
+		defer box.Remove()
+		rep.Sandbox = opts.Docker.Image
+	}
+	start := time.Now()
 	// A killed go command leaves its work directory behind, so it gets one that
 	// is removed here. GOTMPDIR does not change where tests put their own files.
 	work, cleanup, err := tmpdir.Make(goTmpDir(dir), "reverberations-go-")
@@ -74,7 +90,10 @@ func Run(ctx context.Context, root string, p *plan.Plan, opts Options) (*Report,
 		}
 		var res result
 		if tctx.Err() == nil {
-			res = execute(tctx, dir, work, j.argv, limit, p.Module)
+			res = execute(tctx, dir, work, box, j.argv, limit, p.Module)
+			if box != nil && res.failed && tctx.Err() == nil && res.err == nil {
+				res.err = box.Problem()
+			}
 			if res.err != nil {
 				return nil, res.err
 			}
@@ -153,12 +172,15 @@ type result struct {
 	err    error   // it could not be started
 }
 
-func execute(ctx context.Context, dir, work string, argv []string, limit time.Duration, module string) result {
-	args := slices.Concat([]string{"test", "-json", "-timeout=" + limit.String()}, argv[2:])
-	cmd := exec.CommandContext(ctx, argv[0], args...)
+func execute(ctx context.Context, dir, work string, box *sandbox.Box, argv []string, limit time.Duration, module string) result {
+	args := slices.Concat([]string{argv[0], "test", "-json", "-timeout=" + limit.String()}, argv[2:])
+	if box != nil { // killing this stops the docker command only; the caller removes the container
+		args = box.Command(dir, args)
+	}
+	cmd := exec.CommandContext(ctx, args[0], args[1:]...)
 	cmd.Dir, cmd.Env = dir, append(os.Environ(), "GOTMPDIR="+work)
-	ownGroup(cmd)
-	cmd.Cancel = func() error { return killGroup(cmd) }
+	proc.OwnGroup(cmd)
+	cmd.Cancel = func() error { return proc.KillGroup(cmd) }
 	cmd.WaitDelay = 5 * time.Second // for a process that left the group and holds the output open
 	var other clip
 	pr, pw := io.Pipe()
@@ -252,13 +274,14 @@ func runRegistered(cmd *exec.Cmd) error {
 }
 
 // Stop kills every running test command, waits a moment for them to be gone,
-// and lets no other start. It is for a program that is about to exit: a Run
+// removes the containers, and lets no other start. It is for a program that is about to exit: a Run
 // that is going on never returns.
 func Stop() {
+	defer sandbox.RemoveAll()
 	running.Lock()
 	running.stopped = true
 	for _, cmd := range slices.Collect(maps.Keys(running.cmds)) {
-		killGroup(cmd)
+		proc.KillGroup(cmd)
 	}
 	left := len(running.cmds)
 	running.Unlock()

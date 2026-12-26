@@ -88,8 +88,13 @@ would run yourself. A pass means that the planned tests passed, not that nothing
 | 3 | plan with gaps | the same, but the plan has gaps |
 | 4 | | a test failed, or a package did not build |
 | 5 | | no verdict: nothing to run, a planned test did not run to its end, every test was skipped, or the code changed during the run |
-| 1 | no plan could be made | no plan could be made, or `go test` could not be started |
+| 1 | no plan could be made | no plan could be made, or `go test` or the sandbox could not be started |
 | 2 | wrong usage | wrong usage |
+
+For code you do not trust that much, `reverberations run --sandbox docker` runs the tests in a throwaway Docker container that has
+no network and cannot change your files. It needs Docker and an image with the module's Go version (it tells you which).
+Nothing else here needs Docker. What it does and does not protect against is in
+[docs/reference.md](docs/reference.md#the-docker-sandbox).
 
 ### Use it from a coding agent
 
@@ -112,6 +117,7 @@ Then ask, for example, "which tests can my change break?". Other MCP clients nee
 
 The first two only read. **`run_tests` executes your module's code**, like `run`. It is a separate tool so that your agent can
 be allowed to plan and still has to ask before it runs anything. It takes no command from the agent: only planned tests run.
+To have them always run in a container, add the server as `reverberations mcp --sandbox docker`; the agent cannot change that.
 [docs/reference.md](docs/reference.md#the-mcp-server) has the details.
 
 [docs/reference.md](docs/reference.md) has the exact rules: what counts as a change, how deletions are traced, every kind of gap, and the JSON fields.

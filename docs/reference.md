@@ -33,10 +33,11 @@ recommendations. The exit code is the same.
 
 ## Running the plan
 
-`reverberations run [--base REV] [--broader] [--timeout 10m] [--json]` makes the plan for the working tree and runs its
+`reverberations run [--base REV] [--broader] [--timeout 10m] [--json] [--sandbox docker [--image IMAGE]]` makes the plan for the working tree and runs its
 targeted commands, one package at a time. There is no `--head`: another revision is not what is on disk.
 
-- **It executes the module's code on this machine**, like `go test`. `plan` never does.
+- **It executes the module's code on this machine**, like `go test`. `plan` never does. See
+  [The Docker sandbox](#the-docker-sandbox) for the alternative.
 - Only the plan's own commands are run, from the directory the plan names, with two flags added: `-json` to read the results
   and `-timeout`, so that `--timeout` is the only limit. The limit covers all tests together and not the planning. When it is
   reached, the test processes are killed, and so they are when the command is interrupted, its terminal closes, or nobody
@@ -63,6 +64,42 @@ targeted commands, one package at a time. There is no `--head`: another revision
 - Standard error shows progress; standard output has only the report.
 - On systems without Unix process groups only the `go` command is stopped, not a test binary it started.
 
+## The Docker sandbox
+
+`run --sandbox docker [--image IMAGE]`, or the same flags on `mcp`, runs the planned tests in a throwaway container. It is
+optional: without the flag Docker is never started or needed. Planning always happens outside the container.
+
+- The image is `golang:<version>` with the Go version the module selects on this machine, or the one `--image` names. It must
+  already be there; nothing is downloaded, and the error says what to pull.
+- The container has no network. It sees two things of this machine, both read-only and at their usual paths: the repository
+  and the module cache. Only `/tmp` can be written; it is removed with the container.
+- The code runs as your user id (as `nobody` when you are root), without capabilities, with at most 4 CPUs, 6 GB of memory and
+  4096 processes. It does not get your environment variables. Of your `go` settings, `GOFLAGS`, `GOARCH`, `CGO_ENABLED`,
+  `GOEXPERIMENT` and `GOWORK` apply there too.
+- One container is used for the whole run and removed when it ends, fails or is interrupted. If this program is killed, the
+  container ends by itself 5 minutes after the time limit.
+- Your build cache is not shared, so every run compiles the standard library again. That takes 10 to 20 seconds on a small module.
+- When Docker, the image, something the packages import, or the C compiler for cgo is missing, when the tests need more memory
+  than the limit, or when the container stops early, that is an error (exit code 1) and not a failing test. The report names
+  the image in `sandbox`.
+
+**It protects against** tests that change or delete your files, read your home directory or your secrets in the environment,
+send anything over the network, leave processes behind, or take all memory and processors.
+
+**It does not protect against:**
+
+- Reading. The tests see the whole repository, including files Git ignores such as `.env`, and every module in the module cache.
+  They can put what they read, or text meant to mislead an agent, into their output, which you or your agent then reads.
+- A full disk. `/tmp` has no size limit while the tests run.
+- Faults in Docker or the Linux kernel. A container is a weaker wall than a virtual machine.
+- Planning. It never runs the module's code, but it runs the `go` command on this machine, which may download the modules and
+  the Go version that `go.mod` names.
+- A wrong result. Hostile code can make its own tests pass.
+
+**Tests that fail only there** are those that use the network, write into the checkout, or need a program, a file or an
+environment variable that the container does not have. The container is Linux: tests
+for another operating system do not run, whatever `GOOS` says.
+
 ## The MCP server
 
 `reverberations mcp` answers requests from one client on standard input and output until the client closes standard input. It
@@ -78,6 +115,8 @@ messages. It exits with 0 when the client disconnects, and removes its temporary
 - `plan_tests` and `explain_test` are marked read-only for the client; `run_tests` is not, because it executes the module's code.
   It makes its own new plan and runs only that plan's tests; it takes no command and no test name. Cancelling the request,
   or disconnecting, stops the tests. A client that asks for progress is told which package is running.
+- With `mcp --sandbox docker [--image IMAGE]`, `run_tests` always uses [the Docker sandbox](#the-docker-sandbox) and says so in
+  its description. An agent cannot turn it off or choose the image.
 - `plan_tests` always compares with the working tree, like `run`. Every call is a new analysis; nothing is cached.
 - **One analysis or test run at a time.** Loading a module selects its Go version for the whole process, so requests that arrive
   together wait for each other, and a plan waits for a test run to end. `explain_test` does not wait. One module can need
@@ -271,7 +310,7 @@ for them, and the plan lists no gap for them.
 | 3 | plan with gaps | the same, but the plan has gaps |
 | 4 | | a test failed, or a package did not build or failed as a whole |
 | 5 | | no verdict: nothing to run, a planned test without a result, every test skipped, or the code changed after the plan was made |
-| 1 | no plan: not a Git repository, not a Go module, no commits yet, a revision that is not a commit, or the result could not be written to standard output (reported on standard error) | the same, or `go test` could not be started |
+| 1 | no plan: not a Git repository, not a Go module, no commits yet, a revision that is not a commit, or the result could not be written to standard output (reported on standard error) | the same, or `go test` or the sandbox could not be started |
 | 129, 130, 131, 143 | ended by SIGHUP, SIGINT, SIGQUIT, SIGTERM | the same |
 | 141 | standard output or standard error was closed, as by `\| head` | the same |
 | 2 | bad usage, including `--head` without `--base` | bad usage |

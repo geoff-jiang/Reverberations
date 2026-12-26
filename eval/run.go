@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/geoff-jiang/Reverberations/internal/gotest"
+	"github.com/geoff-jiang/Reverberations/internal/sandbox"
 )
 
 // Everything third-party runs here, in Docker. The CLI under test runs on the
@@ -85,11 +86,10 @@ type dockerResult struct {
 // container has no network (only loopback).
 func (e *evaluator) docker(timeout time.Duration, network bool, argv ...string) (dockerResult, error) {
 	name := fmt.Sprintf("rv-eval-%d-%d", os.Getpid(), e.seq.Add(1))
-	args := []string{"run", "--rm", "--name", name, "--user", e.uid,
-		"--cpus", dockerCPUs, "--memory", dockerMem, "--memory-swap", dockerMem, "--pids-limit", "4096",
-		"--read-only", "--tmpfs", "/tmp:rw,exec,size=2g", "--cap-drop", "ALL", "--security-opt", "no-new-privileges",
+	args := append([]string{"run", "--rm", "--name", name}, sandbox.Lockdown(e.uid, dockerCPUs, dockerMem)...)
+	args = append(args, "--tmpfs", "/tmp:rw,exec,size=2g",
 		"-e", "HOME=/tmp", "-e", "GOCACHE=/cache", "-e", "GOMODCACHE=/gomod", "-e", "GOTOOLCHAIN=local",
-		"-v", e.src + ":/src:ro", "-v", e.cache + ":/cache", "-v", e.mod + ":/gomod", "-w", "/src"}
+		"-v", e.src+":/src:ro", "-v", e.cache+":/cache", "-v", e.mod+":/gomod", "-w", "/src")
 	if network {
 		args = append(args, "--network", "bridge")
 	} else {

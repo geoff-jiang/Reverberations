@@ -247,7 +247,7 @@ func TestMCPDisconnect(t *testing.T) {
 	t.Parallel()
 	t.Run("while planning", func(t *testing.T) {
 		t.Parallel()
-		disconnect(t, readme(t), "plan_tests", func(tmp string) {
+		disconnect(t, readme(t), nil, "plan_tests", func(tmp string, _ int) {
 			for deadline := time.Now().Add(time.Minute); len(files(tmp)) == 0; time.Sleep(time.Millisecond) {
 				if time.Now().After(deadline) {
 					t.Fatal("the analysis never started")
@@ -263,7 +263,7 @@ func TestMCPDisconnect(t *testing.T) {
 		}
 		r.Commit("many files")
 		r.Write("pricing/pricing.go", "package pricing\n") // a removal is traced in a copy of the base commit
-		disconnect(t, r, "plan_tests", func(tmp string) {
+		disconnect(t, r, nil, "plan_tests", func(tmp string, _ int) {
 			for deadline := time.Now().Add(time.Minute); ; time.Sleep(time.Millisecond) {
 				if l, _ := filepath.Glob(filepath.Join(tmp, "reverberations-snapshot-*", "data", "*")); len(l) > 0 {
 					return
@@ -277,7 +277,7 @@ func TestMCPDisconnect(t *testing.T) {
 	t.Run("while testing", func(t *testing.T) {
 		t.Parallel()
 		r, alive := endless(t)
-		disconnect(t, r, "run_tests", func(string) { started(t, alive) })
+		disconnect(t, r, nil, "run_tests", func(string, int) { started(t, alive) })
 		ended(t, alive)
 	})
 }
@@ -290,10 +290,10 @@ func files(dir string) []string {
 // disconnect calls a tool and closes the server's standard input when busy
 // returns, as an agent does that exits. (The library's own client would wait
 // for the answer first.)
-func disconnect(t *testing.T, r *testrepo.Repo, tool string, busy func(tmp string)) {
+func disconnect(t *testing.T, r *testrepo.Repo, args []string, tool string, busy func(tmp string, pid int)) {
 	t.Helper()
 	tmp := t.TempDir()
-	cmd := r.Command([]string{"TMPDIR=" + tmp}, "mcp")
+	cmd := r.Command([]string{"TMPDIR=" + tmp}, append([]string{"mcp"}, args...)...)
 	in, err := cmd.StdinPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -308,7 +308,7 @@ func disconnect(t *testing.T, r *testrepo.Repo, tool string, busy func(tmp strin
 {"jsonrpc":"2.0","method":"notifications/initialized"}
 {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":%q,"arguments":{}}}
 `, tool)
-	busy(tmp)
+	busy(tmp, cmd.Process.Pid)
 	in.Close()
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()

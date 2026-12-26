@@ -26,6 +26,10 @@ func (s *server) runTests(ctx context.Context, req *mcp.CallToolRequest, in runI
 	}
 	opts := gotest.Options{Broader: in.Broader, Timeout: time.Duration(in.Timeout) * time.Second, Progress: progress(ctx, req)}
 	rep, err := turn(ctx, s, func() (*gotest.Report, error) {
+		var err error
+		if opts.Docker, err = s.box.Find(ctx, s.resolve(in.Dir)); err != nil {
+			return nil, err
+		}
 		m, err := s.analyze(ctx, planInput{Dir: in.Dir, Base: in.Base})
 		if err != nil {
 			return nil, err

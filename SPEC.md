@@ -29,7 +29,7 @@ Trustworthy selection comes first. Saving time is not a goal or a claim of phase
 ## Phases
 
 - **Phase 1, this spec:** the Go CLI, human-readable and JSON output, and a measured evaluation.
-- **Phase 2, in progress:** the agent loop: a compact plan, a command that runs the planned tests, and an MCP server. Specified in issue #32.
+- **Phase 2, in progress:** the agent loop: a compact plan, a command that runs the planned tests (optionally in Docker), and an MCP server. Specified in issue #32.
 - **Later, to investigate:** OpenTelemetry and TypeScript. See "Phase 2 Candidates". None of them should shape phase 1 code in advance.
 
 ## User Stories
@@ -127,7 +127,7 @@ These are defaults chosen for this spec. They can change during implementation.
 | Piece | Phase 1 | Reason |
 |---|---|---|
 | Go | Yes | Its type information and call-graph libraries leave room to focus on selection, evidence, and measurement |
-| Docker | Evaluation only | Isolates other projects' test suites. Users of the CLI never need it |
+| Docker | Evaluation only | Isolates other projects' test suites. Users of the CLI never need it. Phase 2 adds it as an option of `run`, off by default |
 | MCP | Phase 2 | Agents with a shell can already use `--json`. Phase 2 uses the official Go SDK over standard input and output, so there is no service to run |
 | OpenTelemetry | Phase 2 | Useful as runtime evidence across services. One local command does not need it |
 | Tree-sitter | No | It parses structure but does not resolve types. It fits a tool that covers many languages roughly |
