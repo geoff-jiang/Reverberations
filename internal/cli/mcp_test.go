@@ -237,7 +237,7 @@ func TestMCPDisconnect(t *testing.T) {
 	t.Run("while planning", func(t *testing.T) {
 		t.Parallel()
 		disconnect(t, readme(t), "plan_tests", func(tmp string) {
-			for deadline := time.Now().Add(time.Minute); len(ours(tmp)) == 0; time.Sleep(time.Millisecond) {
+			for deadline := time.Now().Add(time.Minute); len(files(tmp)) == 0; time.Sleep(time.Millisecond) {
 				if time.Now().After(deadline) {
 					t.Fatal("the analysis never started")
 				}
@@ -252,9 +252,8 @@ func TestMCPDisconnect(t *testing.T) {
 	})
 }
 
-// ours lists the temporary directories of the tool.
-func ours(tmp string) []string {
-	l, _ := filepath.Glob(filepath.Join(tmp, "reverberations-*"))
+func files(dir string) []string {
+	l, _ := filepath.Glob(filepath.Join(dir, "*"))
 	return l
 }
 
@@ -291,8 +290,8 @@ func disconnect(t *testing.T, r *testrepo.Repo, tool string, busy func(tmp strin
 	case <-time.After(30 * time.Second):
 		t.Fatal("the server is still running")
 	}
-	if left := ours(tmp); len(left) > 0 {
-		t.Errorf("temporary directories left: %v", left)
+	if left := files(tmp); len(left) > 0 {
+		t.Errorf("temporary files left: %v", left)
 	}
 	lines := 0
 	for sc := bufio.NewScanner(&out); sc.Scan(); lines++ {

@@ -182,7 +182,8 @@ func TestNothingToRun(t *testing.T) {
 // The time limit stops the test binary itself, not only the go command, and a
 // test it stopped is not reported as failed or passed.
 func TestTimeLimitStopsTheTests(t *testing.T) {
-	t.Parallel()
+	work := t.TempDir()
+	t.Setenv("GOTMPDIR", work)
 	alive := filepath.Join(t.TempDir(), "alive")
 	root := module(t, map[string][2]string{
 		"slow": {"os,time", fmt.Sprintf("func TestA(t *testing.T) {}\nfunc TestB(t *testing.T) { for { os.WriteFile(%q, []byte(time.Now().String()), 0o644); time.Sleep(20 * time.Millisecond) } }", alive)},
@@ -196,6 +197,9 @@ func TestTimeLimitStopsTheTests(t *testing.T) {
 	}
 	if text := string(r.Text()); !strings.Contains(text, "m/slow.TestB: it was still running when the time limit (4s) was reached") || !strings.Contains(text, "m/next.TestC: the time limit (4s) was reached first") {
 		t.Errorf("%s", text)
+	}
+	if left, _ := filepath.Glob(filepath.Join(work, "*")); len(left) > 0 {
+		t.Errorf("go's work directory is left: %v", left)
 	}
 	before, err := os.Stat(alive) // not its content: a test killed while it writes leaves it empty
 	if err != nil {

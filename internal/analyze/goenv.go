@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"golang.org/x/mod/modfile"
+
+	"github.com/geoff-jiang/Reverberations/internal/tmpdir"
 )
 
 // goEnv returns the environment entries every go command that runs in dir
@@ -116,7 +118,7 @@ func privateWork(work string) (string, func(), error) {
 			}
 		}
 	}
-	dir, cleanup, err := mkTemp("reverberations-gowork-")
+	dir, cleanup, err := tmpdir.Make("", "reverberations-gowork-")
 	if err != nil {
 		return "", nil, err
 	}

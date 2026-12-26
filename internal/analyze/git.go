@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/geoff-jiang/Reverberations/internal/tmpdir"
 )
 
 type git struct {
@@ -29,7 +31,7 @@ func (g git) withPrivateIndex() (_ git, cleanup func(), err error) {
 		return g, nil, err
 	}
 	src := strings.TrimSuffix(string(out), "\n")
-	dir, cleanup, err := mkTemp("reverberations-index-")
+	dir, cleanup, err := tmpdir.Make("", "reverberations-index-")
 	if err != nil {
 		return g, nil, err
 	}

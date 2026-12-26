@@ -158,7 +158,7 @@ func TestInterruptingRunStopsTheTests(t *testing.T) {
 		t.Errorf("exit %d, stdout %q", code, out.String())
 	}
 	ended(t, alive)
-	if left, _ := filepath.Glob(filepath.Join(tmp, "reverberations-*")); len(left) > 0 {
-		t.Errorf("temporary directories left: %v", left)
+	if left, _ := filepath.Glob(filepath.Join(tmp, "*")); len(left) > 0 {
+		t.Errorf("temporary files left: %v", left)
 	}
 }

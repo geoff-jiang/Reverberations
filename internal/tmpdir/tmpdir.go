@@ -1,4 +1,6 @@
-package analyze
+// Package tmpdir makes temporary directories that do not outlive the program,
+// even when a signal ends it.
+package tmpdir
 
 import (
 	"errors"
@@ -7,23 +9,24 @@ import (
 	"sync"
 )
 
-// Every temporary directory is registered so that CleanupTemp, called from a
-// signal handler, can remove what the deferred cleanups will never reach.
+// Every directory is registered so that Cleanup, called from a signal handler,
+// can remove what the deferred cleanups will never reach.
 var tmp = struct {
 	sync.Mutex
 	dirs    map[string]bool
 	stopped bool
 }{dirs: map[string]bool{}}
 
-// mkTemp creates a private directory (resolved through symlinks, so paths that
-// tools print for it can be recognized) and returns the function that removes it.
-func mkTemp(pattern string) (string, func(), error) {
+// Make creates a private directory in parent ("" for the default place) and
+// returns the function that removes it. The path is resolved through symlinks,
+// so that it can be recognized in what tools print.
+func Make(parent, pattern string) (string, func(), error) {
 	tmp.Lock()
 	defer tmp.Unlock()
 	if tmp.stopped {
 		return "", nil, errors.New("the program is stopping")
 	}
-	dir, err := os.MkdirTemp("", pattern)
+	dir, err := os.MkdirTemp(parent, pattern)
 	if err != nil {
 		return "", nil, err
 	}
@@ -39,9 +42,9 @@ func mkTemp(pattern string) (string, func(), error) {
 	}, nil
 }
 
-// CleanupTemp removes every temporary directory still registered and lets no
+// Cleanup removes every temporary directory still registered and lets no
 // new one be made. It is for a program that is about to exit.
-func CleanupTemp() {
+func Cleanup() {
 	tmp.Lock()
 	defer tmp.Unlock()
 	tmp.stopped = true

@@ -39,7 +39,8 @@ targeted commands, one package at a time. There is no `--head`: another revision
 - **It executes the module's code on this machine**, like `go test`. `plan` never does.
 - Only the plan's own commands are run, from the directory the plan names, with two flags added: `-json` to read the results
   and `-timeout`, so that `--timeout` is the only limit. The limit covers all tests together and not the planning. When it is
-  reached, the test processes are killed, and so they are on SIGINT and SIGTERM.
+  reached, the test processes are killed, and so they are on SIGINT and SIGTERM. The work directory of `go test` is removed
+  then too; files that a killed test made in the system's temporary directory stay, as after `go test`.
 - `--broader` adds the packages of the broader tier and runs each one whole. A package that is in both tiers runs once.
 - A failing test is listed with its output, its call path to the change and a command that runs it alone. One that only the
   broader tier found has no call path; `evidence` says why its package was run. The path shows that the test reaches the
