@@ -106,11 +106,10 @@ func privateWork(work string) (string, func(), error) {
 		}
 		return filepath.Join(base, filepath.FromSlash(p))
 	}
-	uses := make([]*modfile.Use, len(wf.Use))
-	for i, u := range wf.Use {
-		uses[i] = &modfile.Use{Path: abs(u.Path), ModulePath: u.ModulePath}
+	for _, u := range wf.Use { // in place: SetUse lists a path twice that is absolute already
+		words := u.Syntax.Token
+		words[len(words)-1] = modfile.AutoQuote(abs(u.Path))
 	}
-	wf.SetUse(uses)
 	for _, r := range append([]*modfile.Replace(nil), wf.Replace...) {
 		if r.New.Version == "" { // a directory
 			if err := wf.AddReplace(r.Old.Path, r.Old.Version, abs(r.New.Path), ""); err != nil {
