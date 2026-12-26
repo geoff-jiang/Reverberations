@@ -91,6 +91,26 @@ would run yourself. A pass means that the planned tests passed, not that nothing
 | 1 | no plan could be made | no plan could be made, or `go test` could not be started |
 | 2 | wrong usage | wrong usage |
 
+### Use it from a coding agent
+
+`reverberations mcp` offers the plan to a coding agent as tools it can call, over the
+[Model Context Protocol](https://modelcontextprotocol.io) (MCP). The agent starts the program itself, on your machine, and talks
+to it through standard input and output. Nothing listens on the network. To add it to Claude Code, run this in your project:
+
+```
+claude mcp add reverberations -- reverberations mcp
+```
+
+`reverberations` must be on your `PATH` (`go install` puts it in `$(go env GOPATH)/bin`); otherwise give its full path after `--`.
+Then ask, for example, "which tests can my change break?". Other MCP clients need the same command: `reverberations mcp`.
+
+| Tool | What the agent gets |
+|---|---|
+| `plan_tests` | what changed, the commands to run and the gaps: the same as `plan --summary --json` |
+| `explain_test` | the full call path from one test to your change, as long as the code is still what was planned |
+
+Both only read. [docs/reference.md](docs/reference.md#the-mcp-server) has the details.
+
 [docs/reference.md](docs/reference.md) has the exact rules: what counts as a change, how deletions are traced, every kind of gap, and the JSON fields.
 
 ## How it works

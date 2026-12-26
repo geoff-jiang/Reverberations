@@ -7,10 +7,12 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"time"
 
 	"github.com/geoff-jiang/Reverberations/internal/analyze"
 	"github.com/geoff-jiang/Reverberations/internal/gotest"
+	"github.com/geoff-jiang/Reverberations/internal/mcpserver"
 	"github.com/geoff-jiang/Reverberations/internal/plan"
 )
 
@@ -29,9 +31,12 @@ const (
 
 const usage = `usage: reverberations plan [--base REV [--head REV]] [--summary] [--json]
        reverberations run  [--base REV] [--broader] [--timeout 10m] [--json]
+       reverberations mcp
 
 plan names the tests to run after a change; it runs nothing and changes nothing.
-run makes the same plan for the working tree and runs its tests on this machine.`
+run makes the same plan for the working tree and runs its tests on this machine.
+mcp is a server for coding agents, which start it themselves: it reads requests
+from standard input and answers on standard output (Model Context Protocol).`
 
 // rendered is what a command prints.
 type rendered interface {
@@ -47,6 +52,8 @@ func Run(args []string, stdout, stderr io.Writer, dir string) int {
 			return runPlan(args[1:], stdout, stderr, dir)
 		case "run":
 			return runTests(args[1:], stdout, stderr, dir)
+		case "mcp":
+			return serve(args[1:], stdout, stderr, dir)
 		}
 	}
 	fmt.Fprintln(stderr, usage)
@@ -158,6 +165,27 @@ func runTests(args []string, stdout, stderr io.Writer, dir string) int {
 	fmt.Fprintf(stderr, "reverberations: tests took %s\n", (time.Duration(rep.DurationMS) * time.Millisecond).Round(100*time.Millisecond))
 	return show(rep, *asJSON, stdout, stderr, "report", exitCode(rep))
 }
+
+// serve answers an MCP client on standard input and stdout until it disconnects.
+func serve(args []string, stdout, stderr io.Writer, dir string) int {
+	fs := flag.NewFlagSet("reverberations mcp", flag.ContinueOnError)
+	if code, ok := parse(fs, args, stderr); !ok {
+		return code
+	}
+	err := mcpserver.Serve(context.Background(), dir, os.Stdin, writeCloser{stdout})
+	// The client may leave in the middle of a request.
+	gotest.Stop()
+	analyze.CleanupTemp()
+	if err != nil {
+		fmt.Fprintf(stderr, "reverberations: %v\n", err)
+		return ExitFailure
+	}
+	return ExitOK
+}
+
+type writeCloser struct{ io.Writer }
+
+func (writeCloser) Close() error { return nil }
 
 func exitCode(r *gotest.Report) int {
 	switch {
