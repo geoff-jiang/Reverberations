@@ -5,6 +5,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/geoff-jiang/Reverberations/internal/gotest"
 )
 
 func tt(dir, name string) Test { return Test{dir, name} }
@@ -17,9 +19,9 @@ func ev(action, pkg, test string) string {
 	return s + "}\n"
 }
 
-func parse(t *testing.T, in string) []map[string]*PkgRun {
+func parse(t *testing.T, in string) []map[string]*gotest.PkgRun {
 	t.Helper()
-	segs, err := ParseTestJSON(strings.NewReader(in), "m")
+	segs, err := gotest.Parse(strings.NewReader(in), "m")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +79,7 @@ func TestObservePanicSubtestAndPackageFailure(t *testing.T) {
 		t.Errorf("unobserved = %v, want %v", unobserved, wantUnobs)
 	}
 	// Rerun alone: TestD fails, the others pass, TestE was never rerun.
-	reruns := map[Test]Outcome{tt(".", "TestC"): Pass, tt(".", "TestD"): Fail, tt("clean", "TestZ"): Skip}
+	reruns := map[Test]gotest.Outcome{tt(".", "TestC"): gotest.Pass, tt(".", "TestD"): gotest.Fail, tt("clean", "TestZ"): gotest.Skip}
 	failing, unobserved = Observe(universe, run, reruns)
 	wantFail = []Test{tt(".", "TestB"), tt(".", "TestD"), tt("sub", "TestS"), tt("third", "T1"), tt("third", "T2")}
 	if !reflect.DeepEqual(failing, wantFail) || !reflect.DeepEqual(unobserved, []Test{tt(".", "TestE")}) {
@@ -92,28 +94,6 @@ func TestObserveTestMainAfterPassingTests(t *testing.T) {
 	failing, _ := Observe([]Test{tt(".", "TestA")}, parse(t, in)[0], nil)
 	if len(failing) != 1 {
 		t.Errorf("failing = %v, want TestA", failing)
-	}
-}
-
-func TestParseSegmentsAndSingleOutcome(t *testing.T) {
-	in := ev("run", "m", "TestA") + ev("pass", "m", "TestA") + ev("pass", "m", "") +
-		`{"Action":"sep"}` + "\n" +
-		ev("run", "m", "TestB") + ev("fail", "m", "") + // panicked alone
-		`{"Action":"sep"}` + "\n" +
-		ev("pass", "m", "") // no test matched
-	segs := parse(t, in)
-	if len(segs) != 3 {
-		t.Fatalf("segments = %d, want 3", len(segs))
-	}
-	for i, c := range []struct {
-		name string
-		want Outcome
-		ok   bool
-	}{{"TestA", Pass, true}, {"TestB", Fail, true}, {"TestC", "", false}} {
-		got, ok := SingleOutcome(segs[i]["."], c.name)
-		if got != c.want || ok != c.ok {
-			t.Errorf("segment %d %s = %q,%v want %q,%v", i, c.name, got, ok, c.want, c.ok)
-		}
 	}
 }
 
@@ -256,13 +236,13 @@ func TestMedian(t *testing.T) {
 }
 
 func TestStableTests(t *testing.T) {
-	run := func(res map[string]Outcome, failed bool) map[string]*PkgRun {
-		return map[string]*PkgRun{".": {Failed: failed, Results: res}}
+	run := func(res map[string]gotest.Outcome, failed bool) map[string]*gotest.PkgRun {
+		return map[string]*gotest.PkgRun{".": {Failed: failed, Results: res}}
 	}
-	runs := []map[string]*PkgRun{
-		run(map[string]Outcome{"Ok": Pass, "Flaky": Pass, "Sometimes": Skip, "Never": Skip, "Late": Pass}, false),
-		run(map[string]Outcome{"Ok": Pass, "Flaky": Fail, "Sometimes": Pass, "Never": Skip, "Late": Pass}, true),
-		run(map[string]Outcome{"Ok": Pass, "Flaky": Pass, "Sometimes": Pass, "Never": Skip}, false), // Late did not appear
+	runs := []map[string]*gotest.PkgRun{
+		run(map[string]gotest.Outcome{"Ok": gotest.Pass, "Flaky": gotest.Pass, "Sometimes": gotest.Skip, "Never": gotest.Skip, "Late": gotest.Pass}, false),
+		run(map[string]gotest.Outcome{"Ok": gotest.Pass, "Flaky": gotest.Fail, "Sometimes": gotest.Pass, "Never": gotest.Skip, "Late": gotest.Pass}, true),
+		run(map[string]gotest.Outcome{"Ok": gotest.Pass, "Flaky": gotest.Pass, "Sometimes": gotest.Pass, "Never": gotest.Skip}, false), // Late did not appear
 	}
 	universe, excluded := StableTests(runs)
 	if want := []Test{tt(".", "Ok")}; !reflect.DeepEqual(universe, want) {

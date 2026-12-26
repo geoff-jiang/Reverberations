@@ -23,20 +23,31 @@ import (
 	"github.com/geoff-jiang/Reverberations/internal/trace"
 )
 
+// Root returns the root directory of the Git repository containing dir.
+func Root(dir string) (string, error) {
+	root, _, err := repository(dir)
+	return root, err
+}
+
+// repository returns the root of the Git repository containing dir and the
+// path of dir in it ("" or "a/b/").
+func repository(dir string) (root, prefix string, err error) {
+	out, err := git{dir: dir}.run("rev-parse", "--show-toplevel", "--show-prefix")
+	if err != nil {
+		return "", "", fmt.Errorf("not inside a Git repository (%v)", err)
+	}
+	root, prefix, _ = strings.Cut(strings.TrimSuffix(string(out), "\n"), "\n")
+	return root, prefix, nil
+}
+
 // Plan analyzes the Go module containing dir, which must be inside a Git repository.
 // It compares base (a revision) with the working tree, or with
 // head when that is not nil.
 func Plan(dir, base string, head *string) (*plan.Plan, error) {
 	start := time.Now()
-	probe := git{dir: dir}
-	out, err := probe.run("rev-parse", "--show-toplevel", "--show-prefix")
+	root, prefix, err := repository(dir)
 	if err != nil {
-		return nil, fmt.Errorf("not inside a Git repository (%v)", err)
-	}
-	lines := strings.SplitN(strings.TrimSuffix(string(out), "\n"), "\n", 2)
-	root, prefix := lines[0], ""
-	if len(lines) > 1 {
-		prefix = lines[1]
+		return nil, err
 	}
 	g := git{dir: root}
 	if g.base, err = g.commit(base); err != nil {

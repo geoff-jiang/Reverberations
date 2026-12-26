@@ -29,6 +29,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/geoff-jiang/Reverberations/internal/gotest"
 )
 
 type repoSpec struct{ Name, URL, Commit, Image string } // Image: Docker image by digest, "" for the default
@@ -422,7 +424,7 @@ func (e *evaluator) baseline() (*Baseline, error) {
 	if readJSON(p, &b) == nil {
 		return &b, nil
 	}
-	var runs []map[string]*PkgRun
+	var runs []map[string]*gotest.PkgRun
 	for i := 0; i < baselineRuns; i++ {
 		start := time.Now()
 		r, err := e.goTest(suiteLimit, "-json", "-timeout=10m")
@@ -432,7 +434,7 @@ func (e *evaluator) baseline() (*Baseline, error) {
 		if r.TimedOut {
 			return nil, fmt.Errorf("baseline run %d timed out", i+1)
 		}
-		segs, err := ParseTestJSON(strings.NewReader(string(r.Stdout)), e.module)
+		segs, err := gotest.Parse(strings.NewReader(string(r.Stdout)), e.module)
 		if err != nil || len(segs) == 0 {
 			return nil, fmt.Errorf("baseline run %d: no test results (%v) %s", i+1, err, tail(r.Stderr, 500))
 		}
@@ -632,11 +634,11 @@ func (e *evaluator) runSuite(universe []Test) (SuiteRecord, error) {
 	if err != nil {
 		return rec, err
 	}
-	segs, err := ParseTestJSON(strings.NewReader(string(r.Stdout)), e.module)
+	segs, err := gotest.Parse(strings.NewReader(string(r.Stdout)), e.module)
 	if err != nil {
 		return rec, err
 	}
-	run := map[string]*PkgRun{}
+	run := map[string]*gotest.PkgRun{}
 	if len(segs) > 0 {
 		run = segs[0]
 	}
@@ -653,7 +655,7 @@ func (e *evaluator) runSuite(universe []Test) (SuiteRecord, error) {
 			}
 			byDir[t.Dir] = append(byDir[t.Dir], t.Name)
 		}
-		reruns := map[Test]Outcome{}
+		reruns := map[Test]gotest.Outcome{}
 		for _, d := range dirs {
 			got, err := e.rerun(d, byDir[d])
 			if err != nil {

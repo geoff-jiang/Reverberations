@@ -2,10 +2,10 @@ package plan
 
 import (
 	"bytes"
-	"encoding/json"
 	"fmt"
 	"strings"
-	"unicode/utf8"
+
+	"github.com/geoff-jiang/Reverberations/internal/brief"
 )
 
 // SummaryLimit is the most bytes a rendered summary takes, as text or as JSON,
@@ -92,8 +92,8 @@ type SummaryGaps struct {
 
 // Summary makes the summary of a finalized plan.
 func (p *Plan) Summary() *Summary {
-	s := &Summary{SchemaVersion: p.SchemaVersion, Result: p.Result, Compared: p.Compared, Module: cut(p.Module, maxField), RunFrom: p.RunFrom()}
-	s.Compared.Base, s.Compared.Head = cut(p.Compared.Base, maxField), cut(p.Compared.Head, maxField)
+	s := &Summary{SchemaVersion: p.SchemaVersion, Result: p.Result, Compared: p.Compared, Module: brief.Cut(p.Module, maxField), RunFrom: p.RunFrom()}
+	s.Compared.Base, s.Compared.Head = brief.Cut(p.Compared.Base, maxField), brief.Cut(p.Compared.Head, maxField)
 
 	var changed []string
 	for _, f := range p.ChangedFunctions {
@@ -103,36 +103,36 @@ func (p *Plan) Summary() *Summary {
 		changed = append(changed, fmt.Sprintf("%s %s.%s %s:%d%s", d.Kind, d.Package, d.Name, d.File, d.Line, removedNote(d.Removed)))
 	}
 	s.Changed.Total = len(changed)
-	s.Changed.Items, s.Changed.Omitted = fit(changed, changedBudget)
+	s.Changed.Items, s.Changed.Omitted = brief.Fit(changed, changedBudget)
 
 	var commands []SummaryCommand
 	for _, c := range p.Targeted.Commands {
 		commands = append(commands, SummaryCommand{Command: c.Command, Tests: len(c.Tests)})
 	}
 	s.Targeted.Tests, s.Targeted.Gone = len(p.Targeted.Tests), len(p.Targeted.Gone)
-	s.Targeted.Reason = cut(p.Targeted.Reason, maxReason)
-	s.Targeted.Commands, s.Targeted.Omitted = fit(commands, commandsBudget)
+	s.Targeted.Reason = brief.Cut(p.Targeted.Reason, maxReason)
+	s.Targeted.Commands, s.Targeted.Omitted = brief.Fit(commands, commandsBudget)
 
 	var packages []SummaryPackage
 	for _, e := range p.Broader.Packages {
-		packages = append(packages, SummaryPackage{Command: e.Command, Targeted: e.Targeted, Reason: cut(e.Reason, maxReason)})
+		packages = append(packages, SummaryPackage{Command: e.Command, Targeted: e.Targeted, Reason: brief.Cut(e.Reason, maxReason)})
 	}
-	s.Broader.Total, s.Broader.Reason = len(packages), cut(p.Broader.Reason, maxReason)
-	s.Broader.Packages, s.Broader.Omitted = fit(packages, broaderBudget)
+	s.Broader.Total, s.Broader.Reason = len(packages), brief.Cut(p.Broader.Reason, maxReason)
+	s.Broader.Packages, s.Broader.Omitted = brief.Fit(packages, broaderBudget)
 
 	s.Gaps = summaryGaps(p.Gaps, gapsBudget)
 	s.Notes = summaryGaps(p.Notes, notesBudget)
 
 	s.Recommendations = []Recommendation{}
 	for _, r := range p.Recommendations {
-		r.Reason = cut(r.Reason, maxReason)
+		r.Reason = brief.Cut(r.Reason, maxReason)
 		var files []string // every one of them is a gap as well
 		for i, f := range r.Files {
 			if i == 3 {
 				files = append(files, fmt.Sprintf("... and %d more", len(r.Files)-3))
 				break
 			}
-			files = append(files, cut(f, maxField))
+			files = append(files, brief.Cut(f, maxField))
 		}
 		r.Files = files
 		s.Recommendations = append(s.Recommendations, r)
@@ -158,57 +158,17 @@ func (p *Plan) RunFrom() string {
 func summaryGaps(gaps []Gap, budget int) SummaryGaps {
 	short := make([]Gap, len(gaps))
 	for i, g := range gaps {
-		g.File, g.Reason = cut(g.File, maxField), cut(g.Reason, maxReason)
+		g.File, g.Reason = brief.Cut(g.File, maxField), brief.Cut(g.Reason, maxReason)
 		short[i] = g
 	}
 	s := SummaryGaps{Total: len(gaps)}
-	s.Items, s.Omitted = fit(short, budget)
+	s.Items, s.Omitted = brief.Fit(short, budget)
 	return s
-}
-
-// fit keeps, in order, the entries whose JSON fits in budget bytes together and
-// counts the others. An entry that is too long is passed over, so that one huge
-// command does not hide the small ones after it. The result is never nil.
-func fit[T any](items []T, budget int) (kept []T, omitted int) {
-	kept = []T{}
-	for _, it := range items {
-		b, err := marshal(it, "      ") // as deep as an entry is indented in the summary
-		if n := len(b) + len(",\n      "); err == nil && n <= budget {
-			budget -= n
-			kept = append(kept, it)
-		} else {
-			omitted++
-		}
-	}
-	return kept, omitted
-}
-
-// cut shortens s to about max bytes at a character boundary and says by how much.
-func cut(s string, max int) string {
-	if len(s) <= max {
-		return s
-	}
-	n := max
-	for n > 0 && !utf8.RuneStart(s[n]) {
-		n--
-	}
-	return fmt.Sprintf("%s... (%d more bytes)", s[:n], len(s)-n)
-}
-
-// marshal is json.MarshalIndent without the escapes meant for HTML, which turn
-// every -> and & of a path into six bytes.
-func marshal(v any, prefix string) ([]byte, error) {
-	var b bytes.Buffer
-	enc := json.NewEncoder(&b)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent(prefix, "  ")
-	err := enc.Encode(v)
-	return bytes.TrimSuffix(b.Bytes(), []byte("\n")), err
 }
 
 // JSON renders the summary as indented JSON with a trailing newline.
 func (s *Summary) JSON() ([]byte, error) {
-	b, err := marshal(s, "")
+	b, err := brief.Marshal(s, "")
 	return append(b, '\n'), err
 }
 

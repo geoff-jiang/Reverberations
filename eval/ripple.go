@@ -14,6 +14,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/geoff-jiang/Reverberations/internal/gotest"
 )
 
 // ripple (https://github.com/urechandro/ripple) is the comparison tool. It is
@@ -121,7 +123,7 @@ func RippleSelect(out RippleOutput, universe []Test, module string) (map[Test]bo
 			info.Skipped++
 			continue
 		}
-		dir := pkgDir(p.ImportPath, module)
+		dir := gotest.PkgDir(p.ImportPath, module)
 		info.Packages++
 		if p.RunFilter == "" {
 			info.Whole++
