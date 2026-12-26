@@ -37,6 +37,25 @@ func TestParseSegmentsAndSingle(t *testing.T) {
 	}
 }
 
+// What Go 1.23 prints for a package that go vet rejects: the reason is not in
+// the JSON, and no event says that it is a build failure.
+func TestBuildFailureBeforeGo124(t *testing.T) {
+	const out = `{"Action":"start","Package":"m/a"}
+{"Action":"output","Package":"m/a","Output":"FAIL\tm/a [build failed]\n"}
+{"Action":"fail","Package":"m/a","Elapsed":0}
+`
+	segs, err := Parse(strings.NewReader("# m/a\na/a_test.go:3:1: vet says no\n"+out), "m")
+	if err != nil || len(segs) != 1 || !segs[0]["a"].BuildFailed {
+		t.Fatalf("%v %+v", err, segs)
+	}
+	r := newReport(planFor("a.TestA"), false)
+	r.add(jobsOf(planFor("a.TestA"), false)[0], result{run: segs[0]["a"], failed: true, other: "a/a_test.go:3:1: vet says no"}, false, 0)
+	r.finish(0)
+	if len(r.Packages) != 1 || r.Packages[0].Problem != "does not build" || !strings.Contains(r.Packages[0].Output, "vet says no") || r.NotRun != 1 {
+		t.Errorf("%s", r.Text())
+	}
+}
+
 func TestClipKeepsBothEndsAndCounts(t *testing.T) {
 	var c clip
 	total := 0

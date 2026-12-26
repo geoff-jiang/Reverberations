@@ -153,11 +153,15 @@ func runTests(args []string, stdout, stderr io.Writer, dir string) int {
 		return fail(err)
 	}
 	fmt.Fprintln(stderr, "reverberations: planning")
+	before, err := analyze.Look(dir, *base)
+	if err != nil {
+		return fail(err)
+	}
 	p, err := analyze.Plan(dir, *base, nil)
 	if err != nil {
 		return fail(err)
 	}
-	rep, err := gotest.Run(context.Background(), root, p, gotest.Options{Broader: *broader, Timeout: *timeout, Progress: func(done, total int, what string) {
+	rep, err := gotest.Run(context.Background(), root, p, gotest.Options{Broader: *broader, Timeout: *timeout, Changed: before.Since(dir, *base), Progress: func(done, total int, what string) {
 		fmt.Fprintf(stderr, "reverberations: [%d/%d] %s\n", done+1, total, what)
 	}})
 	if err != nil {

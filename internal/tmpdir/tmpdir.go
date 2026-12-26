@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 )
 
 // Every directory is registered so that Cleanup, called from a signal handler,
@@ -24,7 +25,7 @@ func Make(parent, pattern string) (string, func(), error) {
 	tmp.Lock()
 	defer tmp.Unlock()
 	if tmp.stopped {
-		return "", nil, errors.New("the program is stopping")
+		return "", nil, errStopping
 	}
 	dir, err := os.MkdirTemp(parent, pattern)
 	if err != nil {
@@ -42,6 +43,20 @@ func Make(parent, pattern string) (string, func(), error) {
 	}, nil
 }
 
+var errStopping = errors.New("the program is stopping")
+
+// Write runs f, which writes into a temporary directory, unless Cleanup has
+// begun. A long series of writes needs it: Cleanup cannot remove a directory
+// that is still being filled.
+func Write(f func() error) error {
+	tmp.Lock()
+	defer tmp.Unlock()
+	if tmp.stopped {
+		return errStopping
+	}
+	return f()
+}
+
 // Cleanup removes every temporary directory still registered and lets no
 // new one be made. It is for a program that is about to exit.
 func Cleanup() {
@@ -49,6 +64,11 @@ func Cleanup() {
 	defer tmp.Unlock()
 	tmp.stopped = true
 	for d := range tmp.dirs {
-		os.RemoveAll(d)
+		for range 50 { // a git or go command that is just ending may still add a file
+			if os.RemoveAll(d) == nil {
+				break
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
 	}
 }

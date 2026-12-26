@@ -139,26 +139,89 @@ func ended(t *testing.T, alive string) {
 	t.Error("the test binary is still running")
 }
 
-// Ctrl-C goes to the command only: it must stop the test binary it started.
+// Ctrl-C goes to the command only: it must stop the test binary it started. So
+// must every other way to end the command from outside.
 func TestInterruptingRunStopsTheTests(t *testing.T) {
 	t.Parallel()
-	r, alive := endless(t)
+	for sig, code := range map[syscall.Signal]int{syscall.SIGINT: 130, syscall.SIGTERM: 143, syscall.SIGHUP: 129, syscall.SIGQUIT: 131} {
+		t.Run(sig.String(), func(t *testing.T) {
+			t.Parallel()
+			r, alive := endless(t)
+			tmp := t.TempDir()
+			cmd := r.Command([]string{"TMPDIR=" + tmp}, "run")
+			var out bytes.Buffer
+			cmd.Stdout = &out
+			if err := cmd.Start(); err != nil {
+				t.Fatal(err)
+			}
+			defer cmd.Process.Kill()
+			started(t, alive)
+			cmd.Process.Signal(sig)
+			cmd.Wait()
+			if got := cmd.ProcessState.ExitCode(); got != code || out.Len() > 0 {
+				t.Errorf("exit %d, want %d, stdout %q", got, code, out.String())
+			}
+			ended(t, alive)
+			if left := files(tmp); len(left) > 0 {
+				t.Errorf("temporary files left: %v", left)
+			}
+		})
+	}
+}
+
+// As with `reverberations run 2>&1 | head -1`: nobody reads the rest.
+func TestClosedOutputEndsTheRun(t *testing.T) {
+	t.Parallel()
+	r, _ := endless(t)
 	tmp := t.TempDir()
 	cmd := r.Command([]string{"TMPDIR=" + tmp}, "run")
-	var out bytes.Buffer
-	cmd.Stdout = &out
+	out, err := cmd.StderrPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd.Stdout = cmd.Stderr
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
 	defer cmd.Process.Kill()
-	started(t, alive)
-	cmd.Process.Signal(syscall.SIGINT)
-	cmd.Wait()
-	if code := cmd.ProcessState.ExitCode(); code != 130 || out.Len() > 0 {
-		t.Errorf("exit %d, stdout %q", code, out.String())
+	if _, err := out.Read(make([]byte, 10)); err != nil {
+		t.Fatal(err)
 	}
-	ended(t, alive)
-	if left, _ := filepath.Glob(filepath.Join(tmp, "*")); len(left) > 0 {
+	out.Close()
+	cmd.Wait()
+	if code := cmd.ProcessState.ExitCode(); code != 141 {
+		t.Errorf("exit %d", code)
+	}
+	if left := files(tmp); len(left) > 0 {
 		t.Errorf("temporary files left: %v", left)
+	}
+}
+
+// selfEditing is a module whose passing test changes another package, as a
+// person or an agent may do while the tests are running.
+func selfEditing(t *testing.T) *testrepo.Repo {
+	t.Helper()
+	r := testrepo.New(t)
+	r.Write("go.mod", goMod)
+	r.Write("a/a.go", "package a\n\nfunc A() int { return 1 }\n")
+	r.Write("a/a_test.go", "package a\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestA(t *testing.T) {\n\tA()\n\tos.WriteFile(\"../c/c.go\", []byte(\"package c\\n\\nfunc C() int { return 2 }\\n\"), 0o644)\n}\n")
+	r.Write("c/c.go", "package c\n\nfunc C() int { return 1 }\n")
+	r.Commit("init")
+	r.Write("a/a.go", "package a\n\nfunc A() int { return 2 }\n")
+	return r
+}
+
+func TestAnEditDuringTheRunIsNoPass(t *testing.T) {
+	t.Parallel()
+	r := selfEditing(t)
+	before := r.Snapshot()
+	if r.Run("plan"); r.Snapshot() != before {
+		t.Error("plan ran the test")
+	}
+	if res := r.Run("run"); res.Code != 5 || !strings.Contains(res.Stdout, "NO VERDICT, 1 passed") || !strings.Contains(res.Stdout, "the code changed after the plan was made (c/c.go)") {
+		t.Errorf("exit %d\n%s%s", res.Code, res.Stdout, res.Stderr)
+	}
+	if res := r.Run("run"); res.Code != 0 { // now it is part of the plan, and writing the same again is no change
+		t.Errorf("exit %d\n%s%s", res.Code, res.Stdout, res.Stderr)
 	}
 }

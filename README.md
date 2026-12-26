@@ -84,10 +84,10 @@ would run yourself. A pass means that the planned tests passed, not that nothing
 
 | Exit code | `plan` | `run` |
 |---|---|---|
-| 0 | complete plan, including an empty diff | every planned test ran and none failed; or nothing changed |
+| 0 | complete plan, including an empty diff | no planned test failed or is missing (some may have skipped themselves); or nothing changed |
 | 3 | plan with gaps | the same, but the plan has gaps |
 | 4 | | a test failed, or a package did not build |
-| 5 | | no verdict: nothing to run, a planned test did not run to its end, or every test was skipped |
+| 5 | | no verdict: nothing to run, a planned test did not run to its end, every test was skipped, or the code changed during the run |
 | 1 | no plan could be made | no plan could be made, or `go test` could not be started |
 | 2 | wrong usage | wrong usage |
 

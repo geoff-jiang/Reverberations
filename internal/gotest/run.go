@@ -27,16 +27,19 @@ type Options struct {
 	Broader  bool          // run the packages of the broader tier too, whole
 	Timeout  time.Duration // for the whole run; 0 means DefaultTimeout
 	Progress func(done, total int, what string)
+	// Changed names the files that are not what the plan was made from. It is
+	// asked after the tests: a result for other code is no verdict.
+	Changed func() ([]string, error)
 }
 
 // job is one go test command of the plan.
 type job struct {
 	argv     []string
-	dir      string               // package directory relative to the module, "." for its root
-	planned  []string             // targeted tests, which must each have a result
-	whole    bool                 // a broader package: every test of it runs
-	evidence string               // why a broader package is in the plan
-	tests    map[string]plan.Test // the targeted tests of the package, by name
+	dir      string                 // package directory relative to the module, "." for its root
+	planned  []string               // targeted tests, which must each have a result
+	whole    bool                   // a broader package: every test of it runs
+	evidence string                 // why a broader package is in the plan
+	tests    map[string][]plan.Test // the targeted tests of the package, by name; its external test package can have the same one
 }
 
 // Run runs the tests a plan names, one package at a time, in the checkout at
@@ -81,7 +84,13 @@ func Run(ctx context.Context, root string, p *plan.Plan, opts Options) (*Report,
 		}
 		rep.add(j, res, tctx.Err() != nil, limit)
 	}
-	rep.finish(time.Since(start))
+	took := time.Since(start)
+	if opts.Changed != nil {
+		if rep.changed, err = opts.Changed(); err != nil { // the results are still worth showing
+			rep.changed = []string{"or cannot be compared: " + err.Error()}
+		}
+	}
+	rep.finish(took)
 	return rep, nil
 }
 
@@ -101,11 +110,11 @@ func jobsOf(p *plan.Plan, broader bool) []job {
 	for _, c := range p.Targeted.Commands {
 		d := argDir(c.Argv)
 		at[d] = len(jobs)
-		jobs = append(jobs, job{argv: c.Argv, dir: d, planned: c.Tests, tests: map[string]plan.Test{}})
+		jobs = append(jobs, job{argv: c.Argv, dir: d, planned: c.Tests, tests: map[string][]plan.Test{}})
 	}
 	for _, t := range p.Targeted.Tests {
 		if i, ok := at[argDir(t.Argv)]; ok {
-			jobs[i].tests[t.Name] = t
+			jobs[i].tests[t.Name] = append(jobs[i].tests[t.Name], t)
 		}
 	}
 	if broader {
