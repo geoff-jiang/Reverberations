@@ -47,7 +47,7 @@ func (s *server) runTests(ctx context.Context, req *mcp.CallToolRequest, in runI
 	return answer(rep)
 }
 
-// progress tells the client which command is running, if it asked to know. A
+// progress tells the client how far the tests are, if it asked to know. A
 // client may give up on a tool that says nothing for a long time.
 func progress(ctx context.Context, req *mcp.CallToolRequest) func(done, total int, what string) {
 	token := req.Params.GetProgressToken()

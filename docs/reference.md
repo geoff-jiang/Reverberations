@@ -117,8 +117,8 @@ messages. It exits with 0 when the client disconnects, and removes its temporary
 | `run_tests` | `dir`, `base`, `broader` (default false), `timeout_seconds` (default 600) | the JSON of `run --json`, see [Running the plan](#running-the-plan) |
 
 - `plan_tests` and `explain_test` are marked read-only for the client; `run_tests` is not, because it executes the module's code.
-  It runs only the plan's tests, and makes a new plan first when the code has changed; it takes no command and no test name. Cancelling the request,
-  or disconnecting, stops the tests. A client that asks for progress is told which package is running.
+  It runs only the plan's tests, and makes a new plan first when the code has changed; it takes no command and no test name.
+  Cancelling the request, or disconnecting, stops the tests. A client that asks for progress is told when each package is done.
 - With `mcp --sandbox docker [--image IMAGE]`, `run_tests` always uses [the Docker sandbox](#the-docker-sandbox) and says so in
   its description. An agent cannot turn it off or choose the image.
 - `plan_tests` always compares with the working tree, like `run`. When nothing has changed since the last plan, that plan is
@@ -307,9 +307,11 @@ error. All of these must be the same as before:
 - `go.sum`, `go.work`, the version and the settings of the go command (`go env`), and this program.
 
 Plans of `--head`, and plans of a module that did not load without problems, are not kept: a missing download, for example,
-is not visible in any file of yours. Nor is a plan during which one of the files was edited. One thing can be missed: a new Go file deep inside a directory that Git
-ignores and from which the last plan read nothing. `REVERBERATIONS_CACHE=off` always makes a new plan; any other value is the
-directory to keep plans in. Plans older than 30 days are removed.
+is not visible in any file of yours. Nor is a plan during which one of the files was edited.
+
+One thing can be missed: a new Go file deep inside a directory that Git ignores and from which the last plan read nothing.
+`REVERBERATIONS_CACHE=off` always makes a new plan; any other value is the directory to keep plans in. Plans older than 30
+days are removed.
 
 ## Repeatable output
 
