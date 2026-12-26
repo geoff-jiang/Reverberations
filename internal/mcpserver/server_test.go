@@ -12,6 +12,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/geoff-jiang/Reverberations/internal/plan"
+	"github.com/geoff-jiang/Reverberations/internal/sandbox"
 	"github.com/geoff-jiang/Reverberations/internal/testrepo"
 )
 
@@ -20,7 +21,7 @@ func connect(t *testing.T, dir string) *mcp.ClientSession {
 	t.Helper()
 	ctx := t.Context()
 	here, there := mcp.NewInMemoryTransports()
-	if _, err := newServer(dir).Connect(ctx, there, nil); err != nil {
+	if _, err := newServer(dir, sandbox.Choice{}).Connect(ctx, there, nil); err != nil {
 		t.Fatal(err)
 	}
 	c, err := mcp.NewClient(&mcp.Implementation{Name: "test"}, nil).Connect(ctx, here, nil)

@@ -14,6 +14,7 @@ import (
 	"github.com/geoff-jiang/Reverberations/internal/gotest"
 	"github.com/geoff-jiang/Reverberations/internal/mcpserver"
 	"github.com/geoff-jiang/Reverberations/internal/plan"
+	"github.com/geoff-jiang/Reverberations/internal/sandbox"
 	"github.com/geoff-jiang/Reverberations/internal/tmpdir"
 )
 
@@ -31,13 +32,14 @@ const (
 )
 
 const usage = `usage: reverberations plan [--base REV [--head REV]] [--summary] [--json]
-       reverberations run  [--base REV] [--broader] [--timeout 10m] [--json]
-       reverberations mcp
+       reverberations run  [--base REV] [--broader] [--timeout 10m] [--json] [--sandbox docker [--image IMAGE]]
+       reverberations mcp  [--sandbox docker [--image IMAGE]]
 
 plan names the tests to run after a change; it runs nothing and changes nothing.
 run makes the same plan for the working tree and runs its tests on this machine.
 mcp is a server for coding agents, which start it themselves: it reads requests
-from standard input and answers on standard output (Model Context Protocol).`
+from standard input and answers on standard output (Model Context Protocol).
+--sandbox docker runs the tests in a container without network instead.`
 
 // rendered is what a command prints.
 type rendered interface {
@@ -131,17 +133,44 @@ func runPlan(args []string, stdout, stderr io.Writer, dir string) int {
 	return show(view, *asJSON, stdout, stderr, "plan", code)
 }
 
+// sandboxFlags adds the flags that choose where tests run. After parsing, the
+// returned function gives the choice; ok is false for bad usage. An empty or
+// unknown --sandbox is an error: it must never mean "without one".
+func sandboxFlags(fs *flag.FlagSet, stderr io.Writer) func() (_ sandbox.Choice, ok bool) {
+	var c sandbox.Choice
+	fs.Func("sandbox", "run the tests in a throwaway container: docker (default: directly on this machine)", func(v string) error {
+		if v != "docker" {
+			return errors.New("the only sandbox is docker")
+		}
+		c.Docker = true
+		return nil
+	})
+	fs.StringVar(&c.Image, "image", "", "with --sandbox: the Docker image, which must be on this machine (default: golang with the module's Go version)")
+	return func() (sandbox.Choice, bool) {
+		if c.Image != "" && !c.Docker {
+			fmt.Fprintln(stderr, "reverberations: --image requires --sandbox docker")
+			return c, false
+		}
+		return c, true
+	}
+}
+
 func runTests(args []string, stdout, stderr io.Writer, dir string) int {
 	fs := flag.NewFlagSet("reverberations run", flag.ContinueOnError)
 	asJSON := fs.Bool("json", false, "render the report as JSON")
 	base := fs.String("base", "HEAD", "revision to compare the working tree with")
 	broader := fs.Bool("broader", false, "also run every package of the broader tier")
 	timeout := fs.Duration("timeout", gotest.DefaultTimeout, "time limit for running the tests; planning does not count")
+	box := sandboxFlags(fs, stderr)
 	if code, ok := parse(fs, args, stderr); !ok {
 		return code
 	}
 	if *timeout <= 0 {
 		fmt.Fprintln(stderr, "reverberations: --timeout must be more than 0")
+		return ExitUsage
+	}
+	choice, ok := box()
+	if !ok {
 		return ExitUsage
 	}
 	fail := func(err error) int {
@@ -152,12 +181,16 @@ func runTests(args []string, stdout, stderr io.Writer, dir string) int {
 	if err != nil {
 		return fail(err)
 	}
+	docker, err := choice.Find(context.Background(), dir) // before the plan, which can take minutes
+	if err != nil {
+		return fail(err)
+	}
 	fmt.Fprintln(stderr, "reverberations: planning")
 	p, err := analyze.Plan(dir, *base, nil)
 	if err != nil {
 		return fail(err)
 	}
-	rep, err := gotest.Run(context.Background(), root, p, gotest.Options{Broader: *broader, Timeout: *timeout, Progress: func(done, total int, what string) {
+	rep, err := gotest.Run(context.Background(), root, p, gotest.Options{Broader: *broader, Timeout: *timeout, Docker: docker, Progress: func(done, total int, what string) {
 		fmt.Fprintf(stderr, "reverberations: [%d/%d] %s\n", done+1, total, what)
 	}})
 	if err != nil {
@@ -170,10 +203,15 @@ func runTests(args []string, stdout, stderr io.Writer, dir string) int {
 // serve answers an MCP client on standard input and stdout until it disconnects.
 func serve(args []string, stdout, stderr io.Writer, dir string) int {
 	fs := flag.NewFlagSet("reverberations mcp", flag.ContinueOnError)
+	box := sandboxFlags(fs, stderr)
 	if code, ok := parse(fs, args, stderr); !ok {
 		return code
 	}
-	err := mcpserver.Serve(context.Background(), dir, os.Stdin, writeCloser{stdout})
+	choice, ok := box()
+	if !ok {
+		return ExitUsage
+	}
+	err := mcpserver.Serve(context.Background(), dir, choice, os.Stdin, writeCloser{stdout})
 	// The client may leave in the middle of a request.
 	gotest.Stop()
 	tmpdir.Cleanup()

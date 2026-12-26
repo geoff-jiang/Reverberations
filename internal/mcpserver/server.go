@@ -16,6 +16,7 @@ import (
 	"github.com/geoff-jiang/Reverberations/internal/analyze"
 	"github.com/geoff-jiang/Reverberations/internal/brief"
 	"github.com/geoff-jiang/Reverberations/internal/plan"
+	"github.com/geoff-jiang/Reverberations/internal/sandbox"
 )
 
 const instructions = `Reverberations finds the Go tests that a change can break. After editing Go code, call plan_tests to see which tests to run; it compares the working tree with a Git revision. Call explain_test to see how one of those tests reaches the change. Call run_tests to run the planned tests; it executes the module's code. A plan with gaps is incomplete: say so, or run the full test suite.`
@@ -24,7 +25,8 @@ const instructions = `Reverberations finds the Go tests that a change can break.
 // requests, so it has to care about two things the command line does not:
 // analyses that overlap, and plans that are out of date.
 type server struct {
-	dir string // for requests that name no directory
+	dir string         // for requests that name no directory
+	box sandbox.Choice // where tests run; the user decides, not the agent
 
 	// slot holds one token while an analysis or a test run is going on. Loading
 	// a module changes GOROOT, PATH and GOTOOLCHAIN of this whole process for a
@@ -44,13 +46,13 @@ type made struct {
 }
 
 // Serve answers requests from in on out until in ends or ctx is done. Requests
-// that name no directory are about dir.
-func Serve(ctx context.Context, dir string, in io.ReadCloser, out io.WriteCloser) error {
-	return newServer(dir).Run(ctx, &mcp.IOTransport{Reader: in, Writer: out})
+// that name no directory are about dir. Tests run where box says.
+func Serve(ctx context.Context, dir string, box sandbox.Choice, in io.ReadCloser, out io.WriteCloser) error {
+	return newServer(dir, box).Run(ctx, &mcp.IOTransport{Reader: in, Writer: out})
 }
 
-func newServer(dir string) *mcp.Server {
-	s := &server{dir: dir, slot: make(chan struct{}, 1)}
+func newServer(dir string, box sandbox.Choice) *mcp.Server {
+	s := &server{dir: dir, box: box, slot: make(chan struct{}, 1)}
 	version := "unknown"
 	if b, ok := debug.ReadBuildInfo(); ok {
 		version = b.Main.Version
@@ -68,9 +70,13 @@ func newServer(dir string) *mcp.Server {
 		Description: "Show the full call path from one test to the changed code, taken from the last plan. Fails when the code has changed since that plan. Runs nothing.",
 		Annotations: &mcp.ToolAnnotations{Title: "Explain a test", ReadOnlyHint: true, OpenWorldHint: &local},
 	}, s.explainTest)
+	where := "on this machine with `go test`, which executes the module's code with the user's permissions. "
+	if box.Docker {
+		where = "with `go test` in a Docker container that has no network and cannot change the checkout; a test that needs either fails there. "
+	}
 	mcp.AddTool(m, &mcp.Tool{
 		Name: "run_tests",
-		Description: "Make a new plan and run its tests on this machine with `go test`, which executes the module's code with the user's permissions. " +
+		Description: "Make a new plan and run its tests " + where +
 			"Reports what passed and, for each failure, its output and the call path from the test to the change. Runs only tests the plan names, never another command. " +
 			"Can take minutes; other requests for a plan or a run wait until it is done. Cancelling the request stops the tests.",
 		Annotations: &mcp.ToolAnnotations{Title: "Run the planned tests"}, // the defaults: not read-only, may be destructive

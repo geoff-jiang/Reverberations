@@ -46,6 +46,9 @@ type Report struct {
 	Compared      plan.Compared `json:"compared"`
 	Module        string        `json:"module"`
 	RunFrom       string        `json:"run_from"` // directory of every command, relative to the repository root
+	// Sandbox is the image of the container the tests ran in, "" when they ran
+	// directly on this machine.
+	Sandbox string `json:"sandbox,omitempty"`
 	// Passed, Failed and Skipped count the top-level tests that ran; NotRun counts
 	// targeted tests that have no result.
 	Passed  int `json:"passed"`
@@ -314,6 +317,9 @@ func (r *Report) Text() []byte {
 		b.WriteString("\n")
 	default:
 		fmt.Fprintf(&b, "Result: passed, %s\n", counts)
+	}
+	if r.Sandbox != "" {
+		fmt.Fprintf(&b, "Ran in Docker (%s): no network, read-only checkout. A test that needs either fails there.\n", r.Sandbox)
 	}
 	more := func(n int, what string) {
 		if n > 0 {
