@@ -121,7 +121,7 @@ func (d *Docker) Start(ctx context.Context, root, dir string, pkgs []string, lim
 			d.env.GOWORK = filepath.Join(parent, filepath.Base(d.env.GOWORK))
 		}
 		if in := root + string(filepath.Separator); !strings.HasPrefix(d.env.GOWORK, in) || !strings.HasPrefix(target, in) {
-			return nil, fmt.Errorf("sandbox: the module uses the workspace file %s, which is outside the repository and cannot be seen in the container", d.env.GOWORK)
+			return nil, fmt.Errorf("sandbox: the module uses the workspace file %s, which is or points outside the repository and cannot be seen in the container", d.env.GOWORK)
 		}
 	}
 	b := &Box{name: fmt.Sprintf("reverberations-%d-%s", os.Getpid(), strings.ToLower(rand.Text()[:10])), image: d.Image}
