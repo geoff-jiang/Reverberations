@@ -114,10 +114,13 @@ type Box struct{ name, image string }
 // is removed with the container. limit is how long the commands may take.
 func (d *Docker) Start(ctx context.Context, root, dir string, pkgs []string, limit time.Duration) (*Box, error) {
 	if filepath.IsAbs(d.env.GOWORK) { // not "" or "off"
-		if real, err := filepath.EvalSymlinks(d.env.GOWORK); err == nil {
-			d.env.GOWORK = real // root has no symlinks either
+		// root has no symlinks. If the file itself is one it stays one, because
+		// go reads what it lists relative to the link.
+		target, _ := filepath.EvalSymlinks(d.env.GOWORK)
+		if parent, err := filepath.EvalSymlinks(filepath.Dir(d.env.GOWORK)); err == nil {
+			d.env.GOWORK = filepath.Join(parent, filepath.Base(d.env.GOWORK))
 		}
-		if !strings.HasPrefix(d.env.GOWORK, root+string(filepath.Separator)) {
+		if in := root + string(filepath.Separator); !strings.HasPrefix(d.env.GOWORK, in) || !strings.HasPrefix(target, in) {
 			return nil, fmt.Errorf("sandbox: the module uses the workspace file %s, which is outside the repository and cannot be seen in the container", d.env.GOWORK)
 		}
 	}

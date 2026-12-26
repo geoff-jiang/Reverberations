@@ -111,12 +111,16 @@ func goImage(t *testing.T) string {
 }
 
 // The workspace file is found through the path the user is in, which can be a
-// symlink, and the container sees the real one. GOARCH must arrive there too.
+// symlink, and the container sees the real one. The file can be a symlink too:
+// go reads what it lists relative to the link. GOARCH must arrive there as well.
 func TestSandboxSeesTheSameWorkspaceAndSettings(t *testing.T) {
 	t.Parallel()
 	image := goImage(t)
 	r := testrepo.New(t)
-	r.Write("go.work", "go 1.25\n\nuse ./a\n")
+	r.Write("conf/go.work", "go 1.25\n\nuse ./a\n")
+	if err := os.Symlink("conf/go.work", filepath.Join(r.Dir, "go.work")); err != nil {
+		t.Fatal(err)
+	}
 	r.Write("a/go.mod", goMod)
 	r.Write("a/a.go", "package a\n\nfunc A() int { return 1 }\n")
 	r.Write("a/a_test.go", "//go:build 386\n\npackage a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { A() }\n")
