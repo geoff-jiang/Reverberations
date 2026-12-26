@@ -1,6 +1,6 @@
 # Reference
 
-The detailed rules behind `reverberations plan` and `reverberations run`. Start with the [README](../README.md); the design and its reasons are in [SPEC.md](../SPEC.md).
+The detailed rules behind `reverberations plan`, `reverberations run` and `reverberations mcp`. Start with the [README](../README.md); the design and its reasons are in [SPEC.md](../SPEC.md).
 
 ## What a plan contains
 
@@ -53,6 +53,29 @@ targeted commands, one package at a time. There is no `--head`: another revision
   per test, failures that do not fit are named in `more_failures`, and every list says how many entries are missing.
 - Standard error shows progress; standard output has only the report.
 - On systems without Unix process groups only the `go` command is stopped, not a test binary it started.
+
+## The MCP server
+
+`reverberations mcp` answers requests from one client on standard input and output until the client closes standard input. It
+is a local process with your permissions, started by the client; each client has its own. Standard output has only protocol
+messages. It exits with 0 when the client disconnects, and removes its temporary directories, also in the middle of an analysis.
+
+| Tool | Input | Result |
+|---|---|---|
+| `plan_tests` | `dir` (default: where the server was started; a relative one starts there too), `base` (default `HEAD`) | the JSON of `plan --summary --json` |
+| `explain_test` | `test`, `package` (import path or `./dir`, optional) | `tests`: every test of that name in the last plan, with `tier`, `reason`, `path` and `command` |
+
+- `plan_tests` always compares with the working tree, like `run`. Every call is a new analysis; nothing is cached.
+- **One analysis at a time.** Loading a module selects its Go version for the whole process, so requests that arrive together
+  wait for each other. One module can need another Go version than the next; the tool must be built with the newest of them.
+- `explain_test` is about the newest plan of this server. If the base commit or the content of a changed file is different from
+  when the plan was made, it answers with an error that asks for a new plan. What Git does not report (see
+  [What Git cannot show](#what-git-cannot-show)), and edits inside a submodule, are not noticed.
+- `tier` is `targeted`, `not_targeted` (there is a path, but the package does not import the changed one), `gone` (it reached
+  removed code and no longer runs) or `broader` (no path; only looked up when `package` is given). `path` is never shortened;
+  an answer takes at most 24,000 bytes, and a test that does not fit is counted in `omitted`.
+- Wrong input and failed analyses are tool errors, with the message the command line would print. The server keeps running.
+- A cancelled request is answered at once, but its analysis finishes in the background and the next one waits for it.
 
 ## Constants, variables, types, fields and interface methods
 
@@ -238,7 +261,8 @@ for them, and the plan lists no gap for them.
 | 130, 143 | interrupted by SIGINT, SIGTERM | the same |
 | 2 | bad usage, including `--head` without `--base` | bad usage |
 
-Only the plan or the report goes to standard output; errors go to standard error.
+Only the plan or the report goes to standard output; errors go to standard error. `mcp` exits with 0 when its client
+disconnects; what a plan or run found is in its answers, not in the exit code.
 
 ## The evaluator
 

@@ -128,7 +128,7 @@ These are defaults chosen for this spec. They can change during implementation.
 |---|---|---|
 | Go | Yes | Its type information and call-graph libraries leave room to focus on selection, evidence, and measurement |
 | Docker | Evaluation only | Isolates other projects' test suites. Users of the CLI never need it |
-| MCP | Phase 2 | Agents with a shell can already use `--json` |
+| MCP | Phase 2 | Agents with a shell can already use `--json`. Phase 2 uses the official Go SDK over standard input and output, so there is no service to run |
 | OpenTelemetry | Phase 2 | Useful as runtime evidence across services. One local command does not need it |
 | Tree-sitter | No | It parses structure but does not resolve types. It fits a tool that covers many languages roughly |
 | PostgreSQL | No | It fits a shared service that stores history. A local tool should not require a database |
