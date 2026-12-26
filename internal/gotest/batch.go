@@ -19,6 +19,7 @@ type batch struct {
 	names map[string]bool // the tests to run, in whichever of its packages has them
 	other map[string]bool // tests its packages have and the plan does not name there
 	size  int
+	alone bool // what a filter would pick in its package is unknown
 }
 
 // batches spreads the jobs over as few commands as it can: go test runs the
@@ -30,7 +31,6 @@ func batches(dir string, jobs []job) []batch {
 next:
 	for i, j := range jobs {
 		b := batch{jobs: []int{i}, whole: j.whole, names: map[string]bool{}, other: map[string]bool{}, size: len(j.dir) + 3}
-		alone := false
 		if !j.whole {
 			for _, n := range j.planned {
 				b.names[n] = true
@@ -42,10 +42,10 @@ next:
 					b.other[n] = true
 				}
 			}
-			alone = err != nil // what the filter would pick there is unknown
+			b.alone = err != nil
 		}
 		for k := range bs {
-			if a := &bs[k]; !alone && a.whole == b.whole && a.size+b.size <= maxArgs && !overlap(a.names, b.other) && !overlap(a.other, b.names) {
+			if a := &bs[k]; !a.alone && !b.alone && a.whole == b.whole && a.size+b.size <= maxArgs && !overlap(a.names, b.other) && !overlap(a.other, b.names) {
 				a.join(b)
 				continue next
 			}

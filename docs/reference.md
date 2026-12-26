@@ -117,7 +117,7 @@ messages. It exits with 0 when the client disconnects, and removes its temporary
 | `run_tests` | `dir`, `base`, `broader` (default false), `timeout_seconds` (default 600) | the JSON of `run --json`, see [Running the plan](#running-the-plan) |
 
 - `plan_tests` and `explain_test` are marked read-only for the client; `run_tests` is not, because it executes the module's code.
-  It makes its own new plan and runs only that plan's tests; it takes no command and no test name. Cancelling the request,
+  It runs only the plan's tests, and makes a new plan first when the code has changed; it takes no command and no test name. Cancelling the request,
   or disconnecting, stops the tests. A client that asks for progress is told which package is running.
 - With `mcp --sandbox docker [--image IMAGE]`, `run_tests` always uses [the Docker sandbox](#the-docker-sandbox) and says so in
   its description. An agent cannot turn it off or choose the image.

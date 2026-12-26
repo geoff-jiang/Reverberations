@@ -228,6 +228,18 @@ func TestPackagesShareCommands(t *testing.T) {
 	if len(whole) != 1 || strings.Join(whole[0].args(jobsOf(p, true)), " ") != "./one ./two ./three" {
 		t.Errorf("whole packages: %+v", whole)
 	}
+	// Nothing is known about the tests of a package that cannot be read.
+	for _, gone := range []string{"one", "three"} {
+		jobs := jobsOf(planFor("one.TestA", "two.TestA", "three.TestA"), false)
+		for i := range jobs {
+			if jobs[i].dir == gone {
+				jobs[i].dir = "gone"
+			}
+		}
+		if bs := batches(root, jobs); len(bs) != 2 || len(bs[0].jobs)+len(bs[1].jobs) != 3 {
+			t.Errorf("%s cannot be read: %+v", gone, bs)
+		}
+	}
 }
 
 // One command must not become longer than the system allows.

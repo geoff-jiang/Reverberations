@@ -36,7 +36,7 @@ const usage = `usage: reverberations plan [--base REV [--head REV]] [--summary] 
        reverberations run  [--base REV] [--broader] [--timeout 10m] [--json] [--sandbox docker [--image IMAGE]]
        reverberations mcp  [--sandbox docker [--image IMAGE]]
 
-plan names the tests to run after a change; it runs nothing and changes nothing.
+plan names the tests to run after a change; it runs no test and changes none of your files.
 run makes the same plan for the working tree and runs its tests on this machine.
 mcp is a server for coding agents, which start it themselves: it reads requests
 from standard input and answers on standard output (Model Context Protocol).

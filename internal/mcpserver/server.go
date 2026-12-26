@@ -62,7 +62,7 @@ func newServer(dir string, box sandbox.Choice) *mcp.Server {
 	mcp.AddTool(m, &mcp.Tool{
 		Name: "plan_tests",
 		Description: "List the Go tests to run after a change, with the exact commands. Compares the working tree (uncommitted and untracked files included) with a Git revision. " +
-			"Runs no test and changes no file. Takes seconds on a small module and minutes on a large one.",
+			"Runs no test and changes none of your files. Takes seconds on a small module and minutes on a large one.",
 		Annotations: &mcp.ToolAnnotations{Title: "Plan tests", ReadOnlyHint: true, OpenWorldHint: &local},
 	}, s.planTests)
 	mcp.AddTool(m, &mcp.Tool{
