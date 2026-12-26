@@ -15,6 +15,10 @@ type fullPlan struct {
 		File, Kind, Reason string
 		Line               int
 	} `json:"gaps"`
+	Notes []struct {
+		File, Kind, Reason string
+		Line               int
+	} `json:"notes"`
 	Recommendations []struct {
 		Kind    string
 		Reason  string

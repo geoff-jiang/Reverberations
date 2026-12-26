@@ -46,8 +46,8 @@ function refers to is not a gap: its package goes to the broader tier with that 
 changed package, plus each changed package's own tests. Each entry has `package`, `reason` (one shortest,
 stable import chain; `chain` in JSON), `targeted_tests` (how many of its tests the first tier already
 names) and a `go test ./dir` `command`/`argv`/`run_from`. It is the weaker evidence: no call path, so it
-also covers tests reached only through callbacks given to code outside the module (a gap names
-the functions concerned, see Gaps). Changed `init`
+also covers tests reached only through callbacks given to code outside the module (a note names
+the functions concerned, see Notes). Changed `init`
 functions, package-level variable initializers that reach a change (also in another package), and
 `//go:embed` files are covered by their package and every test package importing it; a changed
 `TestMain`, any `_test.go` change, and `testdata` files by that package's own tests only. These are no
@@ -123,17 +123,7 @@ Packages are loaded whenever a Go package is involved in a change (not for non-G
 files outside the module, code outside functions that was removed) is listed as a **gap**.
 
 Gaps carry a `kind` in JSON (`module_file`, `non_go_file`, `embedded_file`, `test_data`,
-`build_excluded`, `other_module`, `outside_module`, `compile_only`, `outside_caller`) and a reason with advice:
-
-- A function on the way to the change that code outside the module calls is a gap (`outside_caller`),
-  at the function's file and line: a handler given to `net/http`, a method that `sort` or `fmt` calls
-  through an interface, a gRPC handler in a service descriptor. The walk does not go through such a
-  call, so a test that reaches the function only that way is not targeted; the broader tier covers it.
-  The reason names the calling packages (at most three). A function whose value is used (passed, stored
-  or converted) while the call graph has no call of it at all, as with reflection, is reported the same
-  way without a package. Not reported: closures (they are followed through the function around them)
-  and what only the `testing` package calls (tests, benchmarks, `TestMain`). The gap does not mean a
-  test was missed: in the evaluation it was raised in 13 of 30 chi plans, and one of them missed a test.
+`build_excluded`, `other_module`, `outside_module`, `compile_only`) and a reason with advice:
 
 - Non-Go files are gaps. A file matched by a `//go:embed` pattern (resolved by `go list`) is
   reported as embedded into its package; files under `testdata` name the package whose tests own them.
@@ -147,6 +137,20 @@ Gaps carry a `kind` in JSON (`module_file`, `non_go_file`, `embedded_file`, `tes
 - Comments outside functions (license headers, notes between declarations) are not gaps.
   Directives (`//go:build`, `// +build`, `//go:embed`, `//go:generate`, `//go:linkname`, `//line`,
   `//export`, cgo preambles) still are.
+
+## Notes
+
+**Notes** (text: "Notes", after the gaps; JSON: `notes`, same fields as a gap) are true of this run but too
+common to make the plan incomplete: they do not change `result` or the exit code. There is one kind,
+`outside_caller`: a function on the way to the change that code outside the module calls, at the
+function's file and line: a handler given to `net/http`, a method that `sort` or `fmt` calls through an
+interface, a gRPC handler in a service descriptor. The walk does not go through such a call, so a test
+that reaches the function only that way is not targeted; the broader tier covers it. The reason names the
+calling packages (at most three). A function whose value is used (passed, stored or converted) while the
+call graph has no call of it at all, as with reflection, is noted the same way without a package. Not
+noted: closures (they are followed through the function around them) and what only the `testing` package
+calls (tests, benchmarks, `TestMain`). A note does not mean a test was missed: in the evaluation 13 of 30
+chi plans have one, and one of them missed a test. That is why it is a note and not a gap.
 
 ## Comparing two revisions
 

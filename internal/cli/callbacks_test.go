@@ -36,31 +36,28 @@ func TestServe(t *testing.T) {
 }
 `
 
-// outsideGaps returns the reasons of the outside_caller gaps, failing unless
-// each is on file and the exit code says the plan has gaps.
-func outsideGaps(t *testing.T, r *testrepo.Repo, file string) []string {
+// outsideNotes returns the reasons of the outside_caller notes, failing unless
+// each is on file. A note is not a gap: the plan stays complete and exits 0.
+func outsideNotes(t *testing.T, r *testrepo.Repo, file string) []string {
 	t.Helper()
 	p, res := full(t, r)
 	var reasons []string
-	for _, g := range p.Gaps {
-		if g.Kind != "outside_caller" {
-			t.Fatalf("unexpected gap %+v", g)
-		}
-		if g.File != file || g.Line == 0 {
-			t.Fatalf("gap at %s:%d, want %s: %+v", g.File, g.Line, file, g)
+	for _, g := range p.Notes {
+		if g.Kind != "outside_caller" || g.File != file || g.Line == 0 {
+			t.Fatalf("note %+v, want an outside_caller in %s", g, file)
 		}
 		reasons = append(reasons, g.Reason)
 	}
-	if want := map[bool]int{true: 3, false: 0}[len(reasons) > 0]; res.Code != want {
-		t.Fatalf("exit %d with %d gap(s)", res.Code, len(reasons))
+	if res.Code != 0 || len(p.Gaps) != 0 {
+		t.Fatalf("exit %d, gaps %+v", res.Code, p.Gaps)
 	}
 	return reasons
 }
 
 // The case behind the misses of the evaluation (eval/results/chi-seed1-findings.md,
 // finding 1): a method value handed to net/http. The test is not targeted, and
-// the plan must say why instead of "no gaps".
-func TestMethodValueGivenToALibraryIsAGap(t *testing.T) {
+// the plan must say so in a note.
+func TestMethodValueGivenToALibraryIsNoted(t *testing.T) {
 	t.Parallel()
 	r := callbackRepo(t, `package shop
 
@@ -77,18 +74,18 @@ func New() *Mux {
 func (m *Mux) ServeHTTP(w http.ResponseWriter, r *http.Request) { m.handler.ServeHTTP(w, r) }
 func (m *Mux) route(w http.ResponseWriter, r *http.Request)     { w.Write([]byte(pattern())) }
 `, serveTest)
-	reasons := outsideGaps(t, r, "mux.go")
+	reasons := outsideNotes(t, r, "mux.go")
 	if len(reasons) != 1 || !strings.Contains(reasons[0], "(*Mux).route reaches the change") || !strings.Contains(reasons[0], "(net/http)") {
-		t.Fatalf("gaps %q", reasons)
+		t.Fatalf("notes %q", reasons)
 	}
-	if out := r.Run("plan").Stdout; !strings.Contains(out, "1 gap(s); this plan is incomplete") || !strings.Contains(out, "The broader tier covers them") {
+	if out := r.Run("plan").Stdout; !strings.Contains(out, "no gaps\n") || !strings.Contains(out, "\nNotes (1; not gaps") || !strings.Contains(out, "The broader tier covers them") {
 		t.Fatalf("text:\n%s", out)
 	}
 }
 
 // A function kept in a table and called through reflection has no caller in
-// the call graph at all: the gap says its value is used.
-func TestFunctionValueWithNoCallFoundIsAGap(t *testing.T) {
+// the call graph at all: the note says its value is used.
+func TestFunctionValueWithNoCallFoundIsNoted(t *testing.T) {
 	t.Parallel()
 	r := callbackRepo(t, `package shop
 
@@ -107,16 +104,16 @@ func Render() string {
 	return b.String()
 }
 `, "package shop\n\nimport \"testing\"\n\nfunc TestRender(t *testing.T) {\n\tif Render() != \"/hubs/{id}\" {\n\t\tt.Fatal(Render())\n\t}\n}\n")
-	reasons := outsideGaps(t, r, "mux.go")
+	reasons := outsideNotes(t, r, "mux.go")
 	if len(reasons) != 1 || !strings.Contains(reasons[0], "shop.show reaches the change and is used as a value") {
-		t.Fatalf("gaps %q", reasons)
+		t.Fatalf("notes %q", reasons)
 	}
 }
 
-// Calls that lose nothing raise no gap: a closure is followed through the
+// Calls that lose nothing raise no note: a closure is followed through the
 // function around it, a callback given to module code is followed by the call
 // graph, and what the testing package calls runs only when go test selects it.
-func TestCallbacksThatAreFollowedAreNotGaps(t *testing.T) {
+func TestCallbacksThatAreFollowedAreNotNoted(t *testing.T) {
 	t.Parallel()
 	for name, c := range map[string]struct{ src, test string }{
 		"closure given to a library": {`package shop
@@ -157,8 +154,8 @@ func TestMain(m *testing.M) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			r := callbackRepo(t, c.src, "package shop\n\nimport \"testing\"\n\n"+c.test)
-			if reasons := outsideGaps(t, r, "mux.go"); len(reasons) != 0 {
-				t.Fatalf("gaps %q", reasons)
+			if reasons := outsideNotes(t, r, "mux.go"); len(reasons) != 0 {
+				t.Fatalf("notes %q", reasons)
 			}
 			if out := r.Run("plan").Stdout; !strings.Contains(out, "-run '^(TestLoad)$'") {
 				t.Fatalf("TestLoad not targeted:\n%s", out)

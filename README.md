@@ -35,7 +35,8 @@ Targeted tests (2), with call paths:
 |---|---|
 | **Targeted tests** | A traced path connects the test to your change. Run these first. |
 | **Broader tier** | The package imports changed code, but no path was found. Weaker evidence, wider net. |
-| **Gaps** | Something the tool could not trace: a changed data file or `go.mod`, or a function on the way to your change that a library calls back (a web handler). Run the broader tier or the full suite. |
+| **Gaps** | Something changed that the tool could not trace, such as a data file or `go.mod`. Consider the full suite. |
+| **Notes** | A function on the way to your change is called back by a library (a web handler, for example). Tests that reach it only that way are not targeted; the broader tier covers them. |
 | **Standing limits** | What this kind of analysis never sees, such as calls through reflection. |
 
 A gap means the plan is incomplete, and the exit code says so. A missing test should never look like a clean result.
@@ -110,9 +111,9 @@ breakages each. The full report, with every miss explained, is [eval/results/REP
 Read this with care:
 
 - All 4 targeted misses have one cause, a documented limit: a function handed to a library that calls it back (an
-  HTTP handler, a gRPC handler) is not followed. The evaluated version did not flag it; the plan now lists such a
-  function as a gap. That gap is frequent: it appeared in 17 of the 35 plans checked again, and 2 of those missed a
-  test. The broader tier caught all 4.
+  HTTP handler, a gRPC handler) is not followed. The evaluated version did not flag it; the plan now names such a
+  function in a note. It is a note and not a gap because it is frequent: it appeared in 17 of the 35 plans checked
+  again, and 2 of those missed a test. The broader tier caught all 4.
 - The broader tier misses nothing partly by being wide: on chi it often selects the whole suite.
 - The samples are small. 55 of the 90 breakages failed no test at all, and a single breakage can move a percentage
   by several points. The counts leave out one restic test shown to fail by chance.

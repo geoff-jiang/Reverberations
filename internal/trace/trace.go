@@ -34,6 +34,9 @@ type Result struct {
 	ImportedBy map[string][]string
 	// Gaps are problems that may have hidden callers.
 	Gaps []plan.Gap
+	// Notes name the functions on the way to a change that code outside the
+	// module calls. They are too common to be gaps (see outsideNotes).
+	Notes []plan.Gap
 	// BaseImportedBy is ImportedBy for the base version; nil unless it was traced.
 	BaseImportedBy map[string][]string
 	// Gone lists tests of the base version, removed or reaching removed code,
@@ -102,7 +105,7 @@ func traceHead(l *loaded, root string, seeds []Seed, best chains, perRoot map[st
 	res.Affected, initPkgs = w.walk(all, seeds, best)
 	w.preferImported(all, seeds, perRoot, res.Affected)
 	w.changedTests(all, seeds, res)
-	res.Gaps = append(res.Gaps, w.outsideGaps("")...)
+	res.Notes = append(res.Notes, w.outsideNotes("")...)
 	var marks []Mark
 	for _, p := range initPkgs {
 		marks = append(marks, Mark{Package: p, Why: "has a package-level variable initializer that reaches a changed function"})
@@ -144,7 +147,7 @@ func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl
 		w, all := newWalker(l, r.Root, tests)
 		w.seen = map[Seed]bool{}
 		found, initPkgs := w.walk(all, r.Seeds, best)
-		res.Gaps = append(res.Gaps, w.outsideGaps(baseSide)...)
+		res.Notes = append(res.Notes, w.outsideNotes(baseSide)...)
 		for _, s := range r.Seeds {
 			if !w.seen[s] {
 				res.Gaps = append(res.Gaps, plan.Gap{File: s.Package, Reason: baseSide + "the removed function " + s.Name + " was not found in the loaded program, so the tests that reached it were not traced"})
@@ -347,7 +350,7 @@ func (w *walker) callers(n *ssa.Function) []*ssa.Function {
 
 // calledFromOutside records that c, which is not module code, calls n, a node on
 // the way to a change. The call is real but the walk cannot go through it, so
-// tests behind it are missed: the plan says so in a gap. Two kinds of call are
+// tests behind it are missed: the plan says so in a note. Two kinds of call are
 // left out. A closure is followed through its enclosing function, so nothing is
 // lost. The testing package and the generated test main call tests, benchmarks
 // and TestMain, which run only when go test selects them.
@@ -391,7 +394,7 @@ func (w *walker) taken(all map[*ssa.Function]bool) map[*ssa.Function]bool {
 // stored or converted rather than called. For a method value that is the
 // compiler's wrapper around the method.
 //
-// shortcut: a taken function raises a gap only when the call graph has no call
+// shortcut: a taken function raises a note only when the call graph has no call
 // of it at all. One that is also called directly somewhere is not reported,
 // though the use of its value may still be a call the graph cannot see. Check
 // each use of the value when that matters.
@@ -420,10 +423,12 @@ func (w *walker) valueTaken(all map[*ssa.Function]bool) map[*ssa.Function]bool {
 	return taken
 }
 
-// outsideGaps turns the recorded functions into gaps. side is the prefix of
+// outsideNotes turns the recorded functions into notes. side is the prefix of
 // the reasons ("" or baseSide). A function recorded under "" is one whose value
 // is taken while no call of it was found; the others name the calling packages.
-func (w *walker) outsideGaps(side string) []plan.Gap {
+// They are notes, not gaps: on the evaluated repositories about half of the
+// plans have one and few of those miss a test (eval/results/REPORT.md).
+func (w *walker) outsideNotes(side string) []plan.Gap {
 	var gaps []plan.Gap
 	for f, from := range w.outside {
 		how := "is used as a value (passed, stored or converted) and no call of that value was found, so it is probably called by code outside the module"

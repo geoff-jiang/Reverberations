@@ -34,6 +34,9 @@ type Plan struct {
 	// Broader is the second tier: every test package connected by imports.
 	Broader Broader `json:"broader"`
 	Gaps    []Gap   `json:"gaps"`
+	// Notes are true of this run and worth knowing, but too common to make the
+	// plan incomplete: unlike Gaps they do not change Result or the exit code.
+	Notes []Gap `json:"notes"`
 	// Limits are standing limits of any static analysis; unlike Gaps they do not
 	// come from this run and do not affect the exit code.
 	Limits []string `json:"limits"`
@@ -55,7 +58,7 @@ const (
 	KindOutsideModule = "outside_module" // not in any Go module
 	KindOtherModule   = "other_module"   // belongs to a module that was not analyzed
 	KindCompileOnly   = "compile_only"   // an Example without an Output comment: go test compiles but never runs it
-	KindOutsideCaller = "outside_caller" // a function on the way to the change is called by code outside the module
+	KindOutsideCaller = "outside_caller" // a note: a function on the way to the change is called by code outside the module
 )
 
 // StandingLimits are what the call graph cannot see, whatever the diff.
@@ -189,16 +192,7 @@ func (p *Plan) Finalize(changedFiles int) {
 	slices.SortFunc(p.Affected, func(a, b Affected) int {
 		return cmp.Or(cmp.Compare(a.Package, b.Package), cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), compareFunctions(a.Function, b.Function))
 	})
-	slices.SortFunc(p.Gaps, func(a, b Gap) int {
-		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Reason, b.Reason), cmp.Compare(a.Kind, b.Kind))
-	})
-	gaps := p.Gaps[:0]
-	for i, g := range p.Gaps {
-		if i == 0 || g != p.Gaps[i-1] {
-			gaps = append(gaps, g)
-		}
-	}
-	p.Gaps = gaps
+	p.Gaps, p.Notes = sortedGaps(p.Gaps), sortedGaps(p.Notes)
 	sort.Slice(p.Recommendations, func(i, j int) bool { return p.Recommendations[i].Kind < p.Recommendations[j].Kind })
 	for _, r := range p.Recommendations {
 		sort.Strings(r.Files)
@@ -217,6 +211,14 @@ func (p *Plan) Finalize(changedFiles int) {
 	default:
 		p.Result = Complete
 	}
+}
+
+// sortedGaps sorts gaps (or notes) and drops repeats.
+func sortedGaps(gs []Gap) []Gap {
+	slices.SortFunc(gs, func(a, b Gap) int {
+		return cmp.Or(cmp.Compare(a.File, b.File), cmp.Compare(a.Line, b.Line), cmp.Compare(a.Reason, b.Reason), cmp.Compare(a.Kind, b.Kind))
+	})
+	return slices.Compact(gs)
 }
 
 // compareFunctions orders functions by package, receiver, name, file and line,
