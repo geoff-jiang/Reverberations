@@ -133,7 +133,8 @@ func TestWorkspaceHashesAreNotWrittenToTheUsersFiles(t *testing.T) {
 	proxy := testrepo.Proxy(t, "ex.com/lib", "v1.0.0", map[string]string{
 		"go.mod": "module ex.com/lib\n\ngo 1.20\n", "lib.go": "package lib\n\nfunc L() int { return 1 }\n"})
 	r := testrepo.New(t)
-	r.Write("go.work", "go 1.25\n\nuse ./a\n")
+	r.Write("go.work", "go 1.25\n\nuse ./a\n\nuse (\n\t"+filepath.ToSlash(r.Dir)+"/b // absolute\n)\n")
+	r.Write("b/go.mod", "module ex.com/b\n\ngo 1.25\n")
 	r.Write("a/go.mod", "module ex.com/a\n\ngo 1.25\n\nrequire ex.com/lib v1.0.0\n")
 	r.Write("a/a.go", "package a\n\nimport \"ex.com/lib\"\n\nfunc F() int { return lib.L() }\n")
 	r.Write("a/a_test.go", "package a\n\nimport \"testing\"\n\nfunc TestF(t *testing.T) { F() }\n")

@@ -20,7 +20,8 @@ import (
 // Exit codes. For plan: 0 complete plan (including an empty diff), 3 plan with
 // gaps, 1 no plan could be produced, 2 bad usage. run adds two: 4 a test or a
 // package failed, 5 no verdict (nothing ran, or a planned test has no result);
-// its 0 and 3 mean that every planned test ran and none failed.
+// its 0 and 3 mean that every planned test has a result, none failed and at
+// least one passed.
 const (
 	ExitOK        = 0
 	ExitFailure   = 1
@@ -153,11 +154,15 @@ func runTests(args []string, stdout, stderr io.Writer, dir string) int {
 		return fail(err)
 	}
 	fmt.Fprintln(stderr, "reverberations: planning")
+	before, err := analyze.Look(dir, *base)
+	if err != nil {
+		return fail(err)
+	}
 	p, err := analyze.Plan(dir, *base, nil)
 	if err != nil {
 		return fail(err)
 	}
-	rep, err := gotest.Run(context.Background(), root, p, gotest.Options{Broader: *broader, Timeout: *timeout, Progress: func(done, total int, what string) {
+	rep, err := gotest.Run(context.Background(), root, p, gotest.Options{Broader: *broader, Timeout: *timeout, Changed: before.Since(dir, *base), Progress: func(done, total int, what string) {
 		fmt.Fprintf(stderr, "reverberations: [%d/%d] %s\n", done+1, total, what)
 	}})
 	if err != nil {

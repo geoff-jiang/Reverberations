@@ -60,8 +60,7 @@ func (g git) snapshot(commit string) (*snapshot, error) {
 		}
 		ents, shas = append(ents, entry{f[0], p}), append(shas, f[2])
 	}
-	err = g.blobs(shas, func(i int, b []byte) error {
-		e := ents[i]
+	write := func(e entry, b []byte) error {
 		dst := filepath.Join(dir, filepath.FromSlash(e.path))
 		if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 			return err
@@ -77,6 +76,9 @@ func (g git) snapshot(commit string) (*snapshot, error) {
 			return err
 		}
 		return os.Chmod(dst, perm) // exact, whatever the umask
+	}
+	err = g.blobs(shas, func(i int, b []byte) error {
+		return tmpdir.Write(func() error { return write(ents[i], b) })
 	})
 	if err != nil {
 		cleanup()

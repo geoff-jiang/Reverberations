@@ -82,16 +82,19 @@ func run(t *testing.T, root string, p *plan.Plan, o Options) *Report {
 func TestOutcomes(t *testing.T) {
 	t.Parallel()
 	root := module(t, map[string][2]string{
-		"pass":  {"", "func TestA(t *testing.T) {}"},
-		"fail":  {"", "func TestA(t *testing.T) { t.Run(\"sub\", func(t *testing.T) { t.Error(\"got 1 want 2\") }) }\nfunc TestB(t *testing.T) {}"},
-		"crash": {"", "func TestA(t *testing.T) { panic(\"boom\") }\nfunc TestB(t *testing.T) {}"},
-		"exit":  {"os", "func TestA(t *testing.T) { println(\"bye\"); os.Exit(3) }\nfunc TestB(t *testing.T) {}"},
-		"quiet": {"os", "func TestA(t *testing.T) { os.Exit(0) }"},
-		"build": {"", "func TestA(t *testing.T) { undefined() }"},
-		"main":  {"os", "func TestMain(m *testing.M) { m.Run(); println(\"teardown broke\"); os.Exit(1) }\nfunc TestA(t *testing.T) {}"},
-		"skip":  {"", "func TestA(t *testing.T) { t.Skip(\"no db\") }"},
-		"gone":  {"", "func TestOther(t *testing.T) {}"},
-		"empty": {"", "var _ testing.TB"},
+		"pass":     {"", "func TestA(t *testing.T) {}"},
+		"fail":     {"", "func TestA(t *testing.T) { t.Run(\"sub\", func(t *testing.T) { t.Error(\"got 1 want 2\") }) }\nfunc TestB(t *testing.T) {}"},
+		"crash":    {"", "func TestA(t *testing.T) { panic(\"boom\") }\nfunc TestB(t *testing.T) {}"},
+		"exit":     {"os", "func TestA(t *testing.T) { println(\"bye\"); os.Exit(3) }\nfunc TestB(t *testing.T) {}"},
+		"quiet":    {"os", "func TestA(t *testing.T) { os.Exit(0) }"},
+		"build":    {"", "func TestA(t *testing.T) { undefined() }"},
+		"main":     {"os", "func TestMain(m *testing.M) { m.Run(); println(\"teardown broke\"); os.Exit(1) }\nfunc TestA(t *testing.T) {}"},
+		"noisy":    {"os", "func TestMain(m *testing.M) { os.Stdout.WriteString(\"FAIL\\tx [build failed]\\n\"); m.Run() }\nfunc TestA(t *testing.T) {}"},
+		"skip":     {"", "func TestA(t *testing.T) { t.Skip(\"no db\") }"},
+		"gone":     {"", "func TestOther(t *testing.T) {}"},
+		"empty":    {"", "var _ testing.TB"},
+		"ok_test":  {"", "func TestA(t *testing.T) {}"},
+		"bad_test": {"", "func TestA(t *testing.T) { t.Error(\"got 3 want 4\") }"},
 	})
 	for _, c := range []struct {
 		name, tests, result             string
@@ -106,10 +109,13 @@ func TestOutcomes(t *testing.T) {
 		{"os.Exit(0)", "quiet.TestA", Failed, 0, 1, 0, 0, 0, "m/quiet.TestA"},
 		{"does not build", "build.TestA", Failed, 0, 0, 0, 1, 1, "undefined: undefined"},
 		{"TestMain fails after the tests", "main.TestA", Failed, 1, 0, 0, 0, 1, "teardown broke"},
+		{"TestMain prints another build's failure", "noisy.TestA", Passed, 1, 0, 0, 0, 0, "Result: passed, 1 passed"},
 		{"only skipped", "skip.TestA", Incomplete, 0, 0, 1, 0, 0, "every test was skipped"},
 		{"skipped beside passed", "skip.TestA pass.TestA", Passed, 1, 0, 1, 0, 0, "Skipped by the tests themselves (1)"},
 		{"not found", "gone.TestA pass.TestA", Incomplete, 1, 0, 0, 1, 0, "go test did not run it"},
 		{"no such package", "nowhere.TestA", Failed, 0, 0, 0, 1, 1, "nowhere"},
+		{"directory named _test", "ok_test.TestA", Passed, 1, 0, 0, 0, 0, "Result: passed, 1 passed"},
+		{"directory named _test fails", "bad_test.TestA", Failed, 0, 1, 0, 0, 0, "got 3 want 4"},
 		{"failure wins over missing", "gone.TestA fail.TestA", Failed, 0, 1, 0, 1, 0, "Planned but not run (1)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -141,6 +147,27 @@ func TestFailureHasPathOutputAndCommand(t *testing.T) {
 	}
 	if r.Gaps.Total != 1 || !strings.Contains(string(r.Text()), "data.json") {
 		t.Errorf("the plan's gap is missing: %+v", r.Gaps)
+	}
+}
+
+// A package and its external test package can both have a TestA, and go test
+// reports them under one name.
+func TestSameNameTwiceFailsWhenOneFails(t *testing.T) {
+	t.Parallel()
+	root := module(t, map[string][2]string{"a": {"", "func TestA(t *testing.T) { t.Error(\"inner broke\") }"}})
+	if err := os.WriteFile(filepath.Join(root, "a", "x_test.go"), []byte("package a_test\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) {}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p := planFor("a.TestA")
+	other := p.Targeted.Tests[0]
+	other.Package, other.File = "m/a_test", "a/x_test.go"
+	p.Targeted.Tests = append(p.Targeted.Tests, other)
+	r := run(t, root, p, Options{})
+	if r.Result != Failed || r.Failed != 1 || r.Passed != 0 || len(r.Packages) != 0 || len(r.Failures) != 1 {
+		t.Fatalf("%s", r.Text())
+	}
+	if f := r.Failures[0]; !strings.Contains(f.Output, "inner broke") || f.Where != "a/a_test.go:7 or a/x_test.go:7" {
+		t.Errorf("%+v", f)
 	}
 }
 
@@ -238,15 +265,19 @@ func TestReportStaysWithinItsLimit(t *testing.T) {
 		r.add(j, result{failed: true, run: &PkgRun{Failed: true, Results: map[string]Outcome{"TestA": Fail, "TestS": Skip}, Output: map[string]string{"TestA": c.String()}}}, false, time.Minute)
 		r.add(job{dir: dir}, result{failed: true, other: c.String()}, false, time.Minute)
 	}
+	r.changed = []string{strings.Repeat("n", 4_000)}
 	r.finish(time.Second)
+	if !strings.Contains(r.Reason, "(nnn") || len(r.Reason) > 2*maxText {
+		t.Errorf("reason: %s", r.Reason)
+	}
 	js, err := r.JSON()
-	if err != nil || !json.Valid(js) || len(js) > ReportLimit || len(r.Text()) > ReportLimit {
+	if err != nil || !json.Valid(js) || len(js) > ReportLimit {
 		t.Fatalf("JSON %d bytes, text %d bytes, limit %d (%v)", len(js), len(r.Text()), ReportLimit, err)
 	}
 	if got := len(r.Failures) + len(r.MoreFailures) + r.FailuresOmitted; r.Failed != n || got != n || len(r.Failures) == 0 {
 		t.Errorf("%d failures accounted for, want %d", got, n)
 	}
-	if len(r.Packages)+r.PackagesOmitted != n || len(r.NotRunTests)+r.NotRunOmitted != n || len(r.SkippedTests)+r.SkippedOmitted != n {
+	if len(r.MorePackages) == 0 || len(r.Packages)+len(r.MorePackages)+r.PackagesOmitted != n || len(r.NotRunTests)+r.NotRunOmitted != n || len(r.SkippedTests)+r.SkippedOmitted != n {
 		t.Errorf("packages %d+%d, not run %d+%d, skipped %d+%d, want %d each", len(r.Packages), r.PackagesOmitted, len(r.NotRunTests), r.NotRunOmitted, len(r.SkippedTests), r.SkippedOmitted, n)
 	}
 }

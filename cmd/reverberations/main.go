@@ -1,9 +1,11 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 
 	"github.com/geoff-jiang/Reverberations/internal/cli"
@@ -17,18 +19,37 @@ func main() {
 		fmt.Fprintln(os.Stderr, "reverberations:", err)
 		os.Exit(cli.ExitFailure)
 	}
-	// Deferred cleanups do not run on a signal; stop the tests and remove the temporary copies here.
 	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
-	go func() {
-		s := <-sig
+	signal.Notify(sig, os.Interrupt, syscall.SIGTERM, syscall.SIGQUIT)
+	if !signal.Ignored(syscall.SIGHUP) { // nohup asks to go on when the terminal closes
+		signal.Notify(sig, syscall.SIGHUP)
+	}
+	go func() { stop((<-sig).(syscall.Signal)) }()
+	// Without this Go ends the program at once when its output is closed, as by
+	// `| head`. The signal itself is not used: a pipe to a child process sends it too.
+	signal.Notify(make(chan os.Signal, 1), syscall.SIGPIPE)
+	os.Exit(cli.Run(os.Args[1:], output{os.Stdout}, output{os.Stderr}, dir))
+}
+
+var stopping sync.Once
+
+// stop ends the program. Deferred cleanups do not run then, so it stops the
+// tests and removes the temporary files itself.
+func stop(why syscall.Signal) {
+	stopping.Do(func() {
 		gotest.Stop()
 		tmpdir.Cleanup()
-		code := 128 + 2 // SIGINT
-		if s == syscall.SIGTERM {
-			code = 128 + 15
-		}
-		os.Exit(code)
-	}()
-	os.Exit(cli.Run(os.Args[1:], os.Stdout, os.Stderr, dir))
+		os.Exit(128 + int(why))
+	})
+}
+
+// output stops the program when nobody reads it any more.
+type output struct{ *os.File }
+
+func (o output) Write(b []byte) (int, error) {
+	n, err := o.File.Write(b)
+	if errors.Is(err, syscall.EPIPE) {
+		stop(syscall.SIGPIPE)
+	}
+	return n, err
 }

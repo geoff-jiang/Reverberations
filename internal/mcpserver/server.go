@@ -39,8 +39,8 @@ type server struct {
 // made is a plan with what is needed to tell whether it is still current.
 type made struct {
 	dir, base string
-	state     string // analyze.Fingerprint from before the plan was made
 	plan      *plan.Plan
+	changed   func() ([]string, error) // names what is not as it was before the plan was made
 }
 
 // Serve answers requests from in on out until in ends or ctx is done. Requests
@@ -144,11 +144,12 @@ func (s *server) analyze(ctx context.Context, in planInput) (*made, error) {
 	if m.base == "" {
 		m.base = "HEAD"
 	}
-	var err error
 	// Before the plan, so that an edit made meanwhile shows as a difference.
-	if m.state, err = analyze.Fingerprint(m.dir, m.base); err != nil {
+	before, err := analyze.Look(m.dir, m.base)
+	if err != nil {
 		return nil, err
 	}
+	m.changed = before.Since(m.dir, m.base)
 	if m.plan, err = makePlan(m.dir, m.base, nil); err != nil {
 		return nil, err
 	}
@@ -178,12 +179,12 @@ func (s *server) current() (*plan.Plan, error) {
 	if m == nil {
 		return nil, errNoPlan
 	}
-	state, err := analyze.Fingerprint(m.dir, m.base)
+	changed, err := m.changed()
 	if err != nil {
 		return nil, fmt.Errorf("cannot tell whether the last plan is still current: %w", err)
 	}
-	if state != m.state {
-		return nil, errors.New("the code has changed since the last plan, so its call paths may be wrong: call plan_tests again")
+	if n := len(changed); n > 0 {
+		return nil, fmt.Errorf("the code has changed since the last plan (%s, %d in all), so its call paths may be wrong: call plan_tests again", brief.Cut(changed[0], 300), n)
 	}
 	return m.plan, nil
 }

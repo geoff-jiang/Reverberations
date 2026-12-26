@@ -29,9 +29,9 @@ func (p *Plan) Broaden(modRel string, entries []BroaderPackage, loaded bool) {
 	if runFrom == "" {
 		runFrom = "."
 	}
-	targeted := map[string]int{}
+	targeted := map[string]int{} // by the directory argument of go test
 	for _, t := range p.Targeted.Tests {
-		targeted[strings.TrimSuffix(t.Package, "_test")]++
+		targeted[t.Argv[2]]++
 	}
 	for _, e := range entries {
 		dir := "."
@@ -39,7 +39,7 @@ func (p *Plan) Broaden(modRel string, entries []BroaderPackage, loaded bool) {
 			dir = "./" + strings.TrimPrefix(e.Package, p.Module+"/")
 		}
 		argv := []string{"go", "test", dir}
-		e.Targeted = targeted[e.Package]
+		e.Targeted = targeted[dir]
 		e.Run = Run{Command: "go test " + shellQuote(dir), Argv: argv, RunFrom: runFrom}
 		p.Broader.Packages = append(p.Broader.Packages, e)
 	}

@@ -39,8 +39,9 @@ targeted commands, one package at a time. There is no `--head`: another revision
 - **It executes the module's code on this machine**, like `go test`. `plan` never does.
 - Only the plan's own commands are run, from the directory the plan names, with two flags added: `-json` to read the results
   and `-timeout`, so that `--timeout` is the only limit. The limit covers all tests together and not the planning. When it is
-  reached, the test processes are killed, and so they are on SIGINT and SIGTERM. The work directory of `go test` is removed
-  then too; files that a killed test made in the system's temporary directory stay, as after `go test`.
+  reached, the test processes are killed, and so they are when the command is interrupted, its terminal closes, or nobody
+  reads its output any more. The work directory of `go test` is removed then too; files that a killed test made in the
+  system's temporary directory stay, as after `go test`.
 - `--broader` adds the packages of the broader tier and runs each one whole. A package that is in both tiers runs once.
 - A failing test is listed with its output, its call path to the change and a command that runs it alone. One that only the
   broader tier found has no call path; `evidence` says why its package was run. The path shows that the test reaches the
@@ -48,10 +49,17 @@ targeted commands, one package at a time. There is no `--head`: another revision
 - A test that started and never finished (`os.Exit`, a crash in another goroutine) failed. A package that does not build, or
   that fails although its tests passed (`TestMain`), is listed under `failed_packages`.
 - A planned test without a result is counted in `not_run` with the reason, never as passed.
-- `result` is `passed`, `failed`, `incomplete` (none failed, but a planned test has no result or all were skipped),
-  `nothing_run` (the plan targets no test; `reason` says why) or `no_changes`.
-- The report repeats the plan's gaps and never takes more than 24,000 bytes. Output is cut to the first and last 1,500 bytes
-  per test, failures that do not fit are named in `more_failures`, and every list says how many entries are missing.
+- The code must stay as it is during the run. When a changed file, or the base commit, is different at the end from when the
+  plan was made, a result other than `failed` becomes `incomplete`, and `reason` names the files. A test that writes a new
+  file into the checkout has the same effect, unless Git ignores the file. So has a log written there through a pipe
+  (`run 2>&1 | tee log.txt`); a direct `run > log.txt` is recognized. Edits inside a submodule are not noticed.
+- `result` is `passed`, `failed`, `incomplete` (none failed, but a planned test has no result, all were skipped, or the code
+  changed), `nothing_run` (the plan targets no test; `reason` says why) or `no_changes`.
+- The report repeats the plan's gaps. As JSON it never takes more than 24,000 bytes; the text indents the output of tests and
+  can be longer. Output is cut to the first and last 1,500 bytes per test, failures that do not fit are named in
+  `more_failures` and `more_failed_packages`, and every list says how many entries are missing.
+- When a package and its external test package have a test of the same name, `go test` reports them as one. It failed when
+  either did, and both places are named.
 - Standard error shows progress; standard output has only the report.
 - On systems without Unix process groups only the `go` command is stopped, not a test binary it started.
 
@@ -228,8 +236,8 @@ The snapshot is written from the raw committed blobs, not by `git archive` or `c
 `export-ignore`, `export-subst`, line-ending conversion and smudge filters (which run configured commands)
 have no effect. Symlinks and executable bits are kept. Submodules cannot be exported:
 inside the analyzed module they are reported as gaps. Git LFS files stay pointers, which does not affect tracing. A submodule outside the module directory that the module reaches through `replace` is not detected.
-Temporary copies, including the private index copy, are removed on success, failure, SIGINT and SIGTERM
-(exit 130 or 143); a `go` or `git` subprocess already running when SIGTERM arrives is not stopped.
+Temporary copies, including the private index copy, are removed on success, on failure and when a signal ends the command
+(see [Exit codes](#exit-codes)); a `go` or `git` subprocess of the analysis that is already running then is not stopped.
 
 ## Your files are never modified
 
@@ -259,12 +267,13 @@ for them, and the plan lists no gap for them.
 
 | Exit code | `plan` | `run` |
 |---|---|---|
-| 0 | complete plan, including an empty diff | every planned test ran and none failed, and the plan has no gaps; or nothing changed |
-| 3 | plan with gaps | every planned test ran and none failed, but the plan has gaps |
+| 0 | complete plan, including an empty diff | every planned test has a result, none failed, at least one passed, and the plan has no gaps; or nothing changed |
+| 3 | plan with gaps | the same, but the plan has gaps |
 | 4 | | a test failed, or a package did not build or failed as a whole |
-| 5 | | no verdict: nothing to run, a planned test without a result, or every test skipped |
+| 5 | | no verdict: nothing to run, a planned test without a result, every test skipped, or the code changed after the plan was made |
 | 1 | no plan: not a Git repository, not a Go module, no commits yet, a revision that is not a commit, or the result could not be written to standard output (reported on standard error) | the same, or `go test` could not be started |
-| 130, 143 | interrupted by SIGINT, SIGTERM | the same |
+| 129, 130, 131, 143 | ended by SIGHUP, SIGINT, SIGQUIT, SIGTERM | the same |
+| 141 | standard output or standard error was closed, as by `\| head` | the same |
 | 2 | bad usage, including `--head` without `--base` | bad usage |
 
 Only the plan or the report goes to standard output; errors go to standard error. `mcp` exits with 0 when its client

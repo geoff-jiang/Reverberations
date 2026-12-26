@@ -15,19 +15,20 @@ import (
 
 // Result values of a run. NoChanges is plan.NoChanges.
 const (
-	Passed     = "passed"      // every planned test ran and none failed; the plan may still have gaps
+	Passed     = "passed"      // every planned test has a result, none failed, at least one passed; the plan may still have gaps
 	Failed     = "failed"      // a test failed, or a package did not build or failed as a whole
-	Incomplete = "incomplete"  // none failed, but a planned test did not run to its end, or all were skipped
+	Incomplete = "incomplete"  // none failed, but a planned test did not run to its end, all were skipped, or the code changed meanwhile
 	NothingRun = "nothing_run" // something changed and the plan names no test to run
 )
 
-// ReportLimit is the most bytes a rendered report takes, for the same reason as
-// plan.SummaryLimit.
+// ReportLimit is the most bytes a report takes as JSON, the form agents get, for
+// the same reason as plan.SummaryLimit. The text indents every line of output,
+// so it can be longer.
 const ReportLimit = 24_000
 
 // How the limit is shared out, in bytes of indented JSON.
 const (
-	failuresBudget = 11_000
+	failuresBudget = 10_000
 	packagesBudget = 4_000
 	moreBudget     = 1_500
 	notRunBudget   = 2_000
@@ -58,11 +59,13 @@ type Report struct {
 	MoreFailures    []string         `json:"more_failures"`
 	FailuresOmitted int              `json:"failures_omitted"` // failing tests that are not even named
 	Packages        []PackageFailure `json:"failed_packages"`
-	PackagesOmitted int              `json:"failed_packages_omitted"`
-	NotRunTests     []TestReason     `json:"not_run_tests"`
-	NotRunOmitted   int              `json:"not_run_omitted"`
-	SkippedTests    []string         `json:"skipped_tests"`
-	SkippedOmitted  int              `json:"skipped_omitted"`
+	// MorePackages names the failed packages whose details did not fit.
+	MorePackages    []string     `json:"more_failed_packages"`
+	PackagesOmitted int          `json:"failed_packages_omitted"`
+	NotRunTests     []TestReason `json:"not_run_tests"`
+	NotRunOmitted   int          `json:"not_run_omitted"`
+	SkippedTests    []string     `json:"skipped_tests"`
+	SkippedOmitted  int          `json:"skipped_omitted"`
 
 	// BroaderNotRun counts packages of the broader tier that were left out.
 	BroaderNotRun int `json:"broader_packages_not_run"`
@@ -75,6 +78,7 @@ type Report struct {
 	packages []PackageFailure
 	notRun   []TestReason
 	skipped  []string
+	changed  []string // see Options.Changed
 }
 
 // Failure is a failing test with what connects it to the change.
@@ -172,9 +176,12 @@ func (r *Report) add(j job, res result, stopped bool, limit time.Duration) {
 					f.Output = strings.TrimRight(run.PkgOutput, "\n")
 				}
 			}
-			if t, ok := j.tests[name]; ok {
-				f.Where = t.Where()
-				f.Path = frames(t.Path)
+			if ts := j.tests[name]; len(ts) > 0 {
+				f.Where = ts[0].Where()
+				for _, t := range ts[1:] { // go test does not say which of them failed
+					f.Where += " or " + t.Where()
+				}
+				f.Path = frames(ts[0].Path)
 			} else {
 				f.Evidence = brief.Cut(j.evidence, 2*maxText)
 			}
@@ -186,7 +193,9 @@ func (r *Report) add(j job, res result, stopped bool, limit time.Duration) {
 	named := len(r.failures)+len(r.packages) > before
 	switch {
 	case run.BuildFailed:
-		problem, output = "does not build", run.BuildOutput
+		if problem, output = "does not build", run.BuildOutput; output == "" {
+			output = res.other
+		}
 	case run.Failed && !named:
 		problem = "failed although no test that ran did (TestMain, an init function, or the exit code)"
 	case res.failed && !named && !stopped:
@@ -237,6 +246,22 @@ func (r *Report) finish(took time.Duration) {
 			r.Result = Passed
 		}
 	}
+	if len(r.changed) > 0 {
+		names, more := brief.Fit(r.changed, maxText)
+		if len(names) == 0 {
+			names, more = []string{brief.Cut(r.changed[0], maxText)}, more-1
+		}
+		why := "the code changed after the plan was made (" + strings.Join(names, ", ")
+		if more > 0 {
+			why += fmt.Sprintf(", and %d more", more)
+		}
+		why += "), so this result is not about the code as it is now: run again"
+		if r.Result == Failed {
+			r.Reason = why
+		} else {
+			r.Result, r.Reason = Incomplete, why
+		}
+	}
 	// Tests with a call path to the change come first: they say the most.
 	slices.SortStableFunc(r.failures, func(a, b Failure) int { return min(len(b.Path), 1) - min(len(a.Path), 1) })
 	r.Failures = []Failure{}
@@ -252,7 +277,18 @@ func (r *Report) finish(took time.Duration) {
 		}
 	}
 	r.MoreFailures, r.FailuresOmitted = brief.Fit(rest, moreBudget)
-	r.Packages, r.PackagesOmitted = brief.Fit(r.packages, packagesBudget)
+	r.Packages = []PackageFailure{}
+	budget, rest = packagesBudget, nil
+	for _, p := range r.packages {
+		if one, _ := brief.Fit([]PackageFailure{p}, budget); len(one) == 1 {
+			b, _ := brief.Marshal(p, "      ")
+			budget -= len(b) + 8
+			r.Packages = append(r.Packages, p)
+		} else {
+			rest = append(rest, p.Package+": "+p.Problem)
+		}
+	}
+	r.MorePackages, r.PackagesOmitted = brief.Fit(rest, moreBudget)
 	r.NotRunTests, r.NotRunOmitted = brief.Fit(r.notRun, notRunBudget)
 	r.SkippedTests, r.SkippedOmitted = brief.Fit(r.skipped, skippedBudget)
 }
@@ -308,10 +344,13 @@ func (r *Report) Text() []byte {
 		fmt.Fprintf(&b, "Result: NO VERDICT, %s. %s\n", counts, r.Reason)
 	case Failed:
 		fmt.Fprintf(&b, "Result: FAILED, %s", counts)
-		if n := len(r.Packages) + r.PackagesOmitted; n > 0 {
+		if n := len(r.Packages) + len(r.MorePackages) + r.PackagesOmitted; n > 0 {
 			fmt.Fprintf(&b, "; %d package(s) failed as a whole", n)
 		}
 		b.WriteString("\n")
+		if r.Reason != "" {
+			fmt.Fprintf(&b, "But %s.\n", r.Reason)
+		}
 	default:
 		fmt.Fprintf(&b, "Result: passed, %s\n", counts)
 	}
@@ -350,7 +389,13 @@ func (r *Report) Text() []byte {
 		indent(&b, p.Output)
 		fmt.Fprintf(&b, "  Run it: %s\n", p.Command)
 	}
-	more(r.PackagesOmitted, "failed package(s)")
+	if len(r.MorePackages)+r.PackagesOmitted > 0 {
+		b.WriteString("\nMore failed packages:\n")
+		for _, s := range r.MorePackages {
+			fmt.Fprintf(&b, "  %s\n", s)
+		}
+		more(r.PackagesOmitted, "failed package(s)")
+	}
 	if r.NotRun > 0 {
 		fmt.Fprintf(&b, "\nPlanned but not run (%d):\n", r.NotRun)
 		for _, t := range r.NotRunTests {
