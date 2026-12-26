@@ -29,7 +29,8 @@ Trustworthy selection comes first. Saving time is not a goal or a claim of phase
 ## Phases
 
 - **Phase 1, this spec:** the Go CLI, human-readable and JSON output, and a measured evaluation.
-- **Phase 2, to investigate later:** MCP, OpenTelemetry, and TypeScript. See "Phase 2 Candidates". None of them should shape phase 1 code in advance.
+- **Phase 2, in progress:** the agent loop: a compact plan, a command that runs the planned tests, and an MCP server. Specified in issue #32.
+- **Later, to investigate:** OpenTelemetry and TypeScript. See "Phase 2 Candidates". None of them should shape phase 1 code in advance.
 
 ## User Stories
 
@@ -212,7 +213,7 @@ Set numerical targets after the first evaluation provides a baseline.
 
 Investigate each separately, after phase 1 has results.
 
-- **MCP:** expose one tool that returns the same plan as `--json`. Question: do agents choose better tests with it than with the CLI alone? General code search is out of scope because [gopls](https://go.dev/gopls/features/mcp) already offers it.
+- **MCP** (chosen, see issue #32): expose a compact plan, the call path of one test, and running the planned tests. The first idea, one tool that returns the same plan as `--json`, does not work: that plan can take more than a megabyte, far over what an agent accepts. Question: do agents choose better tests with it than with the CLI alone? General code search is out of scope because [gopls](https://go.dev/gopls/features/mcp) already offers it.
 - **OpenTelemetry:** use recorded traces to link tests to code across service boundaries, which static analysis cannot easily follow. This needs a multi-service demo application. Question: which failures missed in phase 1 would runtime evidence catch? Try per-test coverage first, since it is a simpler source of similar evidence within one repository.
 - **TypeScript:** apply the same plan format to a second language. Question: can function-level paths improve on the file-level selection already built into [Vitest](https://github.com/vitest-dev/vitest/blob/main/docs/guide/recipes/affected-tests.md)? Check the state of the TypeScript 7 compiler API first.
 

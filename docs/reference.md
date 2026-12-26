@@ -18,6 +18,19 @@ every targeted test with its call path; other affected functions come last. Noth
 root. The JSON adds `affected_functions` (`is_test`, `path`). Packages that fail to load or type-check,
 dependencies included, become gaps; their message says import-connected packages may be missing too.
 
+## The summary
+
+`plan --summary` prints the same plan without its call paths, as text or, with `--json`, as JSON. It is made for coding
+agents, which cut or refuse long tool results: a full JSON plan can take more than a megabyte, a summary never takes more
+than 24,000 bytes. It has the result, what was compared, what changed, the commands of both tiers, the gaps, the notes and the
+recommendations. The exit code is the same.
+
+- A list that does not fit is cut, and says how many entries are missing (`omitted`, or `omitted_commands`); `total`
+  and `targeted.tests` always count everything. Long reasons are cut and say how many bytes are missing.
+- A command is never shortened, because a shorter one would run other tests. One that does not fit is left out and counted.
+- `run_from` stands once at the top: every command of a plan runs from the same directory.
+- The standing limits are left out; they are the same in every plan.
+
 ## Constants, variables, types, fields and interface methods
 
 These are compared one declaration
