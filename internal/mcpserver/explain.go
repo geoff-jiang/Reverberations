@@ -53,7 +53,10 @@ func (s *server) explainTest(_ context.Context, _ *mcp.CallToolRequest, in expla
 		return nil, nil, err
 	}
 	e, err := explain(p, in)
-	return nil, e, err
+	if err != nil {
+		return nil, nil, err
+	}
+	return answer(e)
 }
 
 func explain(p *plan.Plan, in explainInput) (*Explanation, error) {

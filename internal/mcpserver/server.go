@@ -14,6 +14,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/geoff-jiang/Reverberations/internal/analyze"
+	"github.com/geoff-jiang/Reverberations/internal/brief"
 	"github.com/geoff-jiang/Reverberations/internal/plan"
 )
 
@@ -79,7 +80,15 @@ func (s *server) planTests(ctx context.Context, _ *mcp.CallToolRequest, in planI
 	if err != nil {
 		return nil, nil, err
 	}
-	return nil, m.plan.Summary(), nil
+	return answer(m.plan.Summary())
+}
+
+// answer writes the text of the result itself, the way the command line does.
+// The library would sort the fields and write every < and > as six bytes,
+// which makes a result longer than its limit.
+func answer[T any](v T) (*mcp.CallToolResult, T, error) {
+	b, err := brief.Marshal(v, "")
+	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: string(b)}}}, v, err
 }
 
 var makePlan = analyze.Plan // replaced in a test

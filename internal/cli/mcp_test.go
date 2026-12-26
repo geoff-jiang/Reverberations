@@ -75,15 +75,8 @@ func TestMCPPlansAndExplains(t *testing.T) {
 		t.Errorf("before a plan: %v %s", failed, text)
 	}
 	text, failed := ask(t, c, "plan_tests", nil)
-	var got, want any
-	if err := json.Unmarshal([]byte(text), &got); err != nil || failed {
-		t.Fatalf("%v\n%s", err, text)
-	}
-	if err := json.Unmarshal([]byte(r.Run("plan", "--summary", "--json").Stdout), &want); err != nil {
-		t.Fatal(err)
-	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("plan_tests: %v\nplan --summary --json: %v", got, want)
+	if want := strings.TrimSpace(r.Run("plan", "--summary", "--json").Stdout); failed || text != want {
+		t.Errorf("plan_tests: %s\nplan --summary --json: %s", text, want)
 	}
 
 	explain := func() (mcpserver.Explanation, string) {
