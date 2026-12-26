@@ -1,0 +1,21 @@
+diff --git a/pkg/search/query.go b/pkg/search/query.go
+index c50cc59..91f574d 100644
+--- a/pkg/search/query.go
++++ b/pkg/search/query.go
+@@ -263,16 +263,6 @@ func (q Qualifiers) Map() map[string][]string {
+ 				continue
+ 			}
+ 			m[key] = append(m[key], fmt.Sprintf("%v", reflect.Indirect(value)))
+-		case reflect.Slice:
+-			if value.IsNil() {
+-				continue
+-			}
+-			for j := 0; j < value.Len(); j++ {
+-				if value.Index(j).IsZero() {
+-					continue
+-				}
+-				m[key] = append(m[key], fmt.Sprintf("%v", value.Index(j)))
+-			}
+ 		default:
+ 			if value.IsZero() {
+ 				continue

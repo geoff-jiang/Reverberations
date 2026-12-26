@@ -1,0 +1,13 @@
+diff --git a/internal/text/text.go b/internal/text/text.go
+index c739b60..e678a78 100644
+--- a/internal/text/text.go
++++ b/internal/text/text.go
+@@ -166,7 +166,7 @@ func FormatSlice(values []string, lineLength uint, indent uint, prependWith stri
+ 			builder.WriteString(ws)
+ 			builder.WriteString(v)
+ 			currentLineLength += len(ws) + len(v)
+-			if !isLast {
++			if !(!isLast) {
+ 				builder.WriteString(sep)
+ 				currentLineLength += len(sep)
+ 			}

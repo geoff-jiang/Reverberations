@@ -1,0 +1,13 @@
+diff --git a/middleware/route_headers.go b/middleware/route_headers.go
+index 49ea1e7..107f4d4 100644
+--- a/middleware/route_headers.go
++++ b/middleware/route_headers.go
+@@ -137,7 +137,7 @@ func (hr HeaderRouter) Handler(next http.Handler) http.Handler {
+ 
+ type HeaderRoute struct {
+ 	Middleware func(next http.Handler) http.Handler
+-	MatchOne   Pattern
++	MatchOne   Pattern `json:"-"`
+ 	MatchAny   []Pattern
+ }
+ 

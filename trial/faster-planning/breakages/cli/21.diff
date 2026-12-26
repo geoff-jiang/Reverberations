@@ -1,0 +1,17 @@
+diff --git a/pkg/cmd/issue/artifact/create/create.go b/pkg/cmd/issue/artifact/create/create.go
+index 3798b1b..adffbfe 100644
+--- a/pkg/cmd/issue/artifact/create/create.go
++++ b/pkg/cmd/issue/artifact/create/create.go
+@@ -361,12 +361,6 @@ func readSource(s source, stdin io.ReadCloser, typeFlag string) (artifact, error
+ 	switch s.kind {
+ 	case fromBodyFlag:
+ 		a.body = s.body
+-	case fromStdin:
+-		body, _, err := shared.ReadContent(s.arg, stdin)
+-		if err != nil {
+-			return a, fmt.Errorf("failed to read artifact content from standard input: %w", err)
+-		}
+-		a.body = body
+ 	case fromURL:
+ 		u, ok := shared.HTTPURL(s.arg)
+ 		if !ok {

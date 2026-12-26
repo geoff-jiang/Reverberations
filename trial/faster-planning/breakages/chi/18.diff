@@ -1,0 +1,13 @@
+diff --git a/middleware/url_format.go b/middleware/url_format.go
+index 2ec6657..5709608 100644
+--- a/middleware/url_format.go
++++ b/middleware/url_format.go
+@@ -11,7 +11,7 @@ import (
+ var (
+ 	// URLFormatCtxKey is the context.Context key to store the URL format data
+ 	// for a request.
+-	URLFormatCtxKey = &contextKey{"URLFormat"}
++	URLFormatCtxKey = &contextKey{"URLFormatx"}
+ )
+ 
+ // URLFormat is a middleware that parses the url extension from a request path and stores it

@@ -1,0 +1,13 @@
+diff --git a/middleware/throttle.go b/middleware/throttle.go
+index 22c5595..69e8068 100644
+--- a/middleware/throttle.go
++++ b/middleware/throttle.go
+@@ -7,7 +7,7 @@ import (
+ )
+ 
+ const (
+-	errCapacityExceeded = "Server capacity exceeded."
++	errCapacityExceeded = "Server capacity exceeded.x"
+ 	errTimedOut         = "Timed out while waiting for a pending request to complete."
+ 	errContextCanceled  = "Context was canceled."
+ )

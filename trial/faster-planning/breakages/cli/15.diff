@@ -1,0 +1,13 @@
+diff --git a/internal/skills/frontmatter/frontmatter.go b/internal/skills/frontmatter/frontmatter.go
+index 4bea581..aed47e0 100644
+--- a/internal/skills/frontmatter/frontmatter.go
++++ b/internal/skills/frontmatter/frontmatter.go
+@@ -17,7 +17,7 @@ type Metadata struct {
+ 	Name        string         `yaml:"name"`
+ 	Description string         `yaml:"description"`
+ 	License     string         `yaml:"license,omitempty"`
+-	Meta        map[string]any `yaml:"metadata,omitempty"`
++	Meta        map[string]any `yaml:"metadata"`
+ }
+ 
+ // ParseResult contains the parsed frontmatter and remaining body.

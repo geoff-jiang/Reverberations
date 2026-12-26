@@ -1,0 +1,13 @@
+diff --git a/middleware/content_encoding.go b/middleware/content_encoding.go
+index e0b9ccc..bc0e82f 100644
+--- a/middleware/content_encoding.go
++++ b/middleware/content_encoding.go
+@@ -22,7 +22,7 @@ func AllowContentEncoding(contentEncoding ...string) func(next http.Handler) htt
+ 			}
+ 			// All encodings in the request must be allowed
+ 			for _, encoding := range requestEncodings {
+-				if _, ok := allowedEncodings[strings.TrimSpace(strings.ToLower(encoding))]; !ok {
++				if _, ok := allowedEncodings[strings.TrimSpace(strings.ToLower(encoding))]; !(!ok) {
+ 					w.WriteHeader(http.StatusUnsupportedMediaType)
+ 					return
+ 				}

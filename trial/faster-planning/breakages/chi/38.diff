@@ -1,0 +1,12 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..be20d21 100644
+--- a/tree.go
++++ b/tree.go
+@@ -73,7 +73,6 @@ func RegisterMethod(method string) {
+ 	}
+ 	method = strings.ToUpper(method)
+ 	if _, ok := methodMap[method]; ok {
+-		return
+ 	}
+ 	n := len(methodMap)
+ 	if n > strconv.IntSize-2 {

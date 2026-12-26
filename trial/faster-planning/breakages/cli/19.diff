@@ -1,0 +1,13 @@
+diff --git a/pkg/cmd/config/set/set.go b/pkg/cmd/config/set/set.go
+index da15dfd..dd75b47 100644
+--- a/pkg/cmd/config/set/set.go
++++ b/pkg/cmd/config/set/set.go
+@@ -106,8 +106,6 @@ func validateScope(key, hostname string) error {
+ 	for _, configKey := range config.Options {
+ 		if key == configKey.Key {
+ 			switch {
+-			case configKey.Scope == config.ConfigScopeHostOnly && hostname == "":
+-				return fmt.Errorf("--host required when setting %s", key)
+ 			case configKey.Scope == config.ConfigScopeGlobalOnly && hostname != "":
+ 				return fmt.Errorf("--host cannot be used when setting %s", key)
+ 			default:

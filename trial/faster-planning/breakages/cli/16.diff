@@ -1,0 +1,12 @@
+diff --git a/pkg/cmd/issue/close/close.go b/pkg/cmd/issue/close/close.go
+index c19db6f..d32b633 100644
+--- a/pkg/cmd/issue/close/close.go
++++ b/pkg/cmd/issue/close/close.go
+@@ -209,6 +209,6 @@ func apiClose(httpClient *http.Client, repo ghrepo.Interface, issue *api.Issue,
+ 
+ type CloseIssueInput struct {
+ 	IssueID          string `json:"issueId"`
+-	StateReason      string `json:"stateReason,omitempty"`
++	StateReason      string `json:"stateReason_x,omitempty"`
+ 	DuplicateIssueID string `json:"duplicateIssueId,omitempty"`
+ }

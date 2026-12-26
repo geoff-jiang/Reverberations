@@ -1,0 +1,13 @@
+diff --git a/cmd/restic/cmd_ls.go b/cmd/restic/cmd_ls.go
+index 1001478..0a8a03e 100644
+--- a/cmd/restic/cmd_ls.go
++++ b/cmd/restic/cmd_ls.go
+@@ -578,7 +578,7 @@ func (p *sortedPrinter) Close() error {
+ }
+ 
+ // SortMode defines the allowed sorting modes
+-type SortMode uint
++type SortMode uint64
+ 
+ // Allowed sort modes
+ const (

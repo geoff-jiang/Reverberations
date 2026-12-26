@@ -1,0 +1,13 @@
+diff --git a/middleware/get_head.go b/middleware/get_head.go
+index d4606d8..6b93f99 100644
+--- a/middleware/get_head.go
++++ b/middleware/get_head.go
+@@ -12,7 +12,7 @@ func GetHead(next http.Handler) http.Handler {
+ 		if r.Method == "HEAD" {
+ 			rctx := chi.RouteContext(r.Context())
+ 			routePath := rctx.RoutePath
+-			if routePath == "" {
++			if !(routePath == "") {
+ 				if r.URL.RawPath != "" {
+ 					routePath = r.URL.RawPath
+ 				} else {

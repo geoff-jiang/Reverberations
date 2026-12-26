@@ -12,8 +12,6 @@ import (
 	"strings"
 
 	"golang.org/x/tools/go/callgraph"
-	"golang.org/x/tools/go/callgraph/cha"
-	"golang.org/x/tools/go/callgraph/vta"
 	"golang.org/x/tools/go/ssa"
 	"golang.org/x/tools/go/ssa/ssautil"
 
@@ -201,15 +199,17 @@ func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl
 // newWalker builds the SSA program, the VTA call graph and the walker of the
 // loaded module at repository root root, and returns it with every function.
 func newWalker(l *loaded, root string, tests map[testKey]testDecl) (*walker, map[*ssa.Function]bool) {
-	prog, _ := ssautil.AllPackages(l.pkgs, ssa.InstantiateGenerics)
+	prog := protoSSA(l.pkgs)
 	prog.Build()
 	all := ssautil.AllFunctions(prog)
+	lap("ssa")
 	return &walker{prog: prog, g: callGraph(prog, all), l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}, tests: tests,
 		outside: map[plan.Function]map[string]bool{}}, all
 }
 
 func callGraph(prog *ssa.Program, all map[*ssa.Function]bool) *callgraph.Graph {
-	return vta.CallGraph(all, cha.CallGraph(prog))
+	defer lap("call graph")
+	return protoGraph(prog, all)
 }
 
 func realPath(p string) string {
@@ -671,6 +671,18 @@ func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed, refs chains) ([]
 		}
 		out = append(out, plan.Affected{Function: head, IsTest: w.kind(head) == runs, Path: path})
 	}
+	heads, target := map[plan.Function][]*ssa.Function{}, map[*ssa.Function]bool{}
+	if proto == "rta" {
+		for f := range all {
+			if c := canon(f); c == f && !hidden(c) && w.kind(w.fn(c)) == runs {
+				heads[w.fn(c)] = append(heads[w.fn(c)], f)
+			}
+			if _, ok := refOf(f); ok || seedOf(f) {
+				target[f] = true
+			}
+		}
+	}
+	out = keepReal(out, heads, target)
 	sort.Strings(inits)
 	return out, slices.Compact(inits)
 }

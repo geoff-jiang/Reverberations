@@ -1,0 +1,13 @@
+diff --git a/internal/ui/backup/json.go b/internal/ui/backup/json.go
+index 98de622..8a61c68 100644
+--- a/internal/ui/backup/json.go
++++ b/internal/ui/backup/json.go
+@@ -236,7 +236,7 @@ type summaryOutput struct {
+ 	FilesNew            uint      `json:"files_new"`
+ 	FilesChanged        uint      `json:"files_changed"`
+ 	FilesUnmodified     uint      `json:"files_unmodified"`
+-	DirsNew             uint      `json:"dirs_new"`
++	DirsNew             uint      `json:"dirs_new_x"`
+ 	DirsChanged         uint      `json:"dirs_changed"`
+ 	DirsUnmodified      uint      `json:"dirs_unmodified"`
+ 	DataBlobs           int       `json:"data_blobs"`

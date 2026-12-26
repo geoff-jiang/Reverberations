@@ -1,0 +1,13 @@
+diff --git a/middleware/client_ip.go b/middleware/client_ip.go
+index 55e2dc2..10f4883 100644
+--- a/middleware/client_ip.go
++++ b/middleware/client_ip.go
+@@ -191,7 +191,7 @@ func ClientIPFromXFFTrustedProxies(numTrustedProxies int) func(http.Handler) htt
+ 				n--
+ 				if n == 0 {
+ 					entry = v
+-					return true
++					return false
+ 				}
+ 				return false
+ 			})

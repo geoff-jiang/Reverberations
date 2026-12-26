@@ -1,0 +1,16 @@
+diff --git a/internal/ui/backup/progress.go b/internal/ui/backup/progress.go
+index a50f486..a01e0bf 100644
+--- a/internal/ui/backup/progress.go
++++ b/internal/ui/backup/progress.go
+@@ -128,11 +128,6 @@ func (p *Progress) CompleteItem(item string, action archiver.ItemAction, s archi
+ 	}
+ 
+ 	switch action {
+-	case archiver.ActionDirNew, archiver.ActionDirUnchanged, archiver.ActionDirModified:
+-		p.mu.Lock()
+-		p.addProcessed(Counter{Dirs: 1})
+-		p.mu.Unlock()
+-		p.printer.CompleteItem(string(action), item, s, d)
+ 
+ 	case archiver.ActionFileNew, archiver.ActionFileUnchanged, archiver.ActionFileModified:
+ 		p.mu.Lock()

@@ -1,0 +1,13 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..de89bb3 100644
+--- a/tree.go
++++ b/tree.go
+@@ -662,7 +662,7 @@ func (n *node) routes() []Route {
+ 
+ 			// Walk() reads Handlers["*"] for With() middleware when recursing
+ 			// into a subroute, so keep it there even if it's also the stub.
+-			if mh[mALL] != nil && mh[mALL].handler != nil {
++			if mh[mALL] != nil && mh[mALL].handler == nil {
+ 				if subroutes != nil || !equalHandlers(mh[mALL].handler, stubHandler) {
+ 					hs["*"] = mh[mALL].handler
+ 				}

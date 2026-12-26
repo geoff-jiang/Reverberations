@@ -1,0 +1,13 @@
+diff --git a/pkg/cmd/pr/diff/diff.go b/pkg/cmd/pr/diff/diff.go
+index 51e1435..57cbc03 100644
+--- a/pkg/cmd/pr/diff/diff.go
++++ b/pkg/cmd/pr/diff/diff.go
+@@ -251,7 +251,7 @@ func colorDiffLines(w io.Writer, r io.Reader) error {
+ 
+ 	for {
+ 		diffLine, isPrefix, err := diffLines.ReadLine()
+-		if err != nil {
++		if err == nil {
+ 			if errors.Is(err, io.EOF) {
+ 				break
+ 			}

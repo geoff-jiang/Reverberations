@@ -1,0 +1,13 @@
+diff --git a/internal/gh/mock/config.go b/internal/gh/mock/config.go
+index 4a6c6bf..b090017 100644
+--- a/internal/gh/mock/config.go
++++ b/internal/gh/mock/config.go
+@@ -123,7 +123,7 @@ type ConfigMock struct {
+ 	GetOrDefaultFunc func(hostname string, key string) o.Option[gh.ConfigEntry]
+ 
+ 	// GitProtocolFunc mocks the GitProtocol method.
+-	GitProtocolFunc func(hostname string) gh.ConfigEntry
++	GitProtocolFunc func(hostname string) gh.ConfigEntry `json:"-"`
+ 
+ 	// HTTPUnixSocketFunc mocks the HTTPUnixSocket method.
+ 	HTTPUnixSocketFunc func(hostname string) gh.ConfigEntry

@@ -1,0 +1,12 @@
+diff --git a/internal/data/checker/checker.go b/internal/data/checker/checker.go
+index b8145b9..0f3a9b2 100644
+--- a/internal/data/checker/checker.go
++++ b/internal/data/checker/checker.go
+@@ -109,7 +109,6 @@ func loadSnapshotTreeIDs(ctx context.Context, lister restic.Lister, repo restic.
+ }
+ 
+ func (c *Checker) loadActiveTrees(ctx context.Context, snapshotFilter *data.SnapshotFilter, args []string) (trees restic.IDs, errs []error) {
+-	trees = []restic.ID{}
+ 	errs = []error{}
+ 
+ 	if !c.IsFiltered() {

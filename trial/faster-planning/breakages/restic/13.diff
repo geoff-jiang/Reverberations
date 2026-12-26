@@ -1,0 +1,14 @@
+diff --git a/internal/backend/mock/backend.go b/internal/backend/mock/backend.go
+index 7b304d2..04baed4 100644
+--- a/internal/backend/mock/backend.go
++++ b/internal/backend/mock/backend.go
+@@ -15,8 +15,8 @@ type Backend struct {
+ 	IsNotExistFn       func(err error) bool
+ 	IsPermanentErrorFn func(err error) bool
+ 	SaveFn             func(ctx context.Context, h backend.Handle, rd backend.RewindReader) error
+-	OpenReaderFn       func(ctx context.Context, h backend.Handle, length int, offset int64) (io.ReadCloser, error)
+ 	StatFn             func(ctx context.Context, h backend.Handle) (backend.FileInfo, error)
++	OpenReaderFn       func(ctx context.Context, h backend.Handle, length int, offset int64) (io.ReadCloser, error)
+ 	ListFn             func(ctx context.Context, t backend.FileType, fn func(backend.FileInfo) error) error
+ 	RemoveFn           func(ctx context.Context, h backend.Handle) error
+ 	DeleteFn           func(ctx context.Context) error

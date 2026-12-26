@@ -1,0 +1,12 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..db27f94 100644
+--- a/tree.go
++++ b/tree.go
+@@ -55,7 +55,6 @@ var methodMap = map[string]methodTyp{
+ var reverseMethodMap = map[methodTyp]string{
+ 	mCONNECT: http.MethodConnect,
+ 	mDELETE:  http.MethodDelete,
+-	mGET:     http.MethodGet,
+ 	mHEAD:    http.MethodHead,
+ 	mOPTIONS: http.MethodOptions,
+ 	mPATCH:   http.MethodPatch,

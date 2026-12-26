@@ -1,0 +1,13 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..b8acfea 100644
+--- a/tree.go
++++ b/tree.go
+@@ -18,7 +18,7 @@ import (
+ type methodTyp uint
+ 
+ const (
+-	mSTUB methodTyp = 1 << iota
++	mSTUB methodTyp = 2 << iota
+ 	mCONNECT
+ 	mDELETE
+ 	mGET

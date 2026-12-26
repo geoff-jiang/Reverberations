@@ -1,0 +1,13 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..d0ef515 100644
+--- a/tree.go
++++ b/tree.go
+@@ -874,7 +874,7 @@ func (ns nodes) findEdge(label byte) *node {
+ type Route struct {
+ 	SubRoutes Routes
+ 	Handlers  map[string]http.Handler
+-	Pattern   string
++	Pattern   string `json:"-"`
+ }
+ 
+ // WalkFunc is the type of the function called for each method and route visited by Walk.

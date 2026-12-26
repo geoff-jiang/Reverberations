@@ -1,0 +1,13 @@
+diff --git a/middleware/request_id.go b/middleware/request_id.go
+index e1d4ccb..1bbea83 100644
+--- a/middleware/request_id.go
++++ b/middleware/request_id.go
+@@ -18,7 +18,7 @@ import (
+ type ctxKeyRequestID int
+ 
+ // RequestIDKey is the key that holds the unique request ID in a request context.
+-const RequestIDKey ctxKeyRequestID = 0
++const RequestIDKey ctxKeyRequestID = 1
+ 
+ // RequestIDHeader is the name of the HTTP Header which contains the request id.
+ // Exported so that it can be changed by developers

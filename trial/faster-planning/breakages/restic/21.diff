@@ -1,0 +1,14 @@
+diff --git a/internal/dump/tar.go b/internal/dump/tar.go
+index fe61c36..f7f7467 100644
+--- a/internal/dump/tar.go
++++ b/internal/dump/tar.go
+@@ -69,9 +69,6 @@ func (d *Dumper) dumpNodeTar(ctx context.Context, node *data.Node, w *tar.Writer
+ 	}
+ 
+ 	// adapted from archive/tar.FileInfoHeader
+-	if node.Mode&os.ModeSetuid != 0 {
+-		header.Mode |= cISUID
+-	}
+ 	if node.Mode&os.ModeSetgid != 0 {
+ 		header.Mode |= cISGID
+ 	}

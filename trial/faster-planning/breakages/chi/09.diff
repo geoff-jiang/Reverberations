@@ -1,0 +1,13 @@
+diff --git a/mux.go b/mux.go
+index 7cfc614..c880f03 100644
+--- a/mux.go
++++ b/mux.go
+@@ -338,7 +338,7 @@ func (mx *Mux) Mount(pattern string, handler http.Handler) {
+ 	if pattern == "" || pattern[len(pattern)-1] != '/' {
+ 		mx.handle(mALL|mSTUB, pattern, mountHandler)
+ 		mx.handle(mALL|mSTUB, pattern+"/", mountHandler)
+-		pattern += "/"
++		pattern += "/x"
+ 	}
+ 
+ 	method := mALL

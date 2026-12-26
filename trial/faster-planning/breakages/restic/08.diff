@@ -1,0 +1,13 @@
+diff --git a/internal/dump/acl.go b/internal/dump/acl.go
+index 2735ffa..52e0e8d 100644
+--- a/internal/dump/acl.go
++++ b/internal/dump/acl.go
+@@ -8,7 +8,7 @@ import (
+ 
+ const (
+ 	// Permissions
+-	aclPermRead    = 0x4
++	aclPermRead    = 5
+ 	aclPermWrite   = 0x2
+ 	aclPermExecute = 0x1
+ 

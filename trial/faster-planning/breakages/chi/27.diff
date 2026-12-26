@@ -1,0 +1,13 @@
+diff --git a/middleware/request_id.go b/middleware/request_id.go
+index e1d4ccb..ec958aa 100644
+--- a/middleware/request_id.go
++++ b/middleware/request_id.go
+@@ -15,7 +15,7 @@ import (
+ )
+ 
+ // Key to use when setting the request ID.
+-type ctxKeyRequestID int
++type ctxKeyRequestID int64
+ 
+ // RequestIDKey is the key that holds the unique request ID in a request context.
+ const RequestIDKey ctxKeyRequestID = 0

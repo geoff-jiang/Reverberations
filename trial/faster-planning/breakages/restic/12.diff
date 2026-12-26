@@ -1,0 +1,13 @@
+diff --git a/internal/feature/features.go b/internal/feature/features.go
+index ea5d76e..e7d79fe 100644
+--- a/internal/feature/features.go
++++ b/internal/feature/features.go
+@@ -12,7 +12,7 @@ type FlagName string
+ 
+ const (
+ 	// Alpha features are disabled by default. They do not guarantee any backwards compatibility and may change in arbitrary ways between restic versions.
+-	Alpha state = "alpha"
++	Alpha state = "alphax"
+ 	// Beta features are enabled by default. They may still change, but incompatible changes should be avoided.
+ 	Beta state = "beta"
+ 	// Stable features are always enabled

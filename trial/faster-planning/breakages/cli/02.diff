@@ -1,0 +1,20 @@
+diff --git a/pkg/cmd/issue/artifact/client/types.go b/pkg/cmd/issue/artifact/client/types.go
+index 99803c7..7e3c75b 100644
+--- a/pkg/cmd/issue/artifact/client/types.go
++++ b/pkg/cmd/issue/artifact/client/types.go
+@@ -150,14 +150,7 @@ func (a ArtifactWithVersions) ExportData(fields []string) map[string]any {
+ }
+ 
+ func (v Version) export() map[string]any {
+-	return map[string]any{
+-		"version":   v.Version,
+-		"name":      v.Name,
+-		"body":      v.Body,
+-		"bodyHtml":  v.BodyHTML,
+-		"createdAt": v.CreatedAt,
+-		"actor":     v.Actor.export(),
+-	}
++	panic("reverberations: injected")
+ }
+ 
+ func (a *Actor) export() any {

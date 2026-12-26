@@ -1,0 +1,13 @@
+diff --git a/api/client.go b/api/client.go
+index 1466114..7d5445a 100644
+--- a/api/client.go
++++ b/api/client.go
+@@ -23,7 +23,7 @@ const (
+ 	cacheStatuses   = "X-GH-CACHE-STATUSES"
+ 	graphqlFeatures = "GraphQL-Features"
+ 	features        = "merge_queue"
+-	userAgent       = "User-Agent"
++	userAgent       = "User-Agentx"
+ )
+ 
+ var linkRE = regexp.MustCompile(`<([^>]+)>;\s*rel="([^"]+)"`)

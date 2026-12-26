@@ -1,0 +1,13 @@
+diff --git a/internal/restorer/filerestorer.go b/internal/restorer/filerestorer.go
+index 0c5c4df..285b423 100644
+--- a/internal/restorer/filerestorer.go
++++ b/internal/restorer/filerestorer.go
+@@ -15,7 +15,7 @@ import (
+ )
+ 
+ const (
+-	largeFileBlobCount = 25
++	largeFileBlobCount = 26
+ )
+ 
+ // information about regular file being restored

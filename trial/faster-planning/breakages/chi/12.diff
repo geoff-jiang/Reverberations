@@ -1,0 +1,13 @@
+diff --git a/middleware/compress.go b/middleware/compress.go
+index 8317991..9bd3ed6 100644
+--- a/middleware/compress.go
++++ b/middleware/compress.go
+@@ -22,7 +22,7 @@ var defaultCompressibleContentTypes = []string{
+ 	"text/csv",
+ 	"text/vtt",
+ 	"application/javascript",
+-	"application/x-javascript",
++	"application/x-javascriptx",
+ 	"application/json",
+ 	"application/atom+xml",
+ 	"application/rss+xml",

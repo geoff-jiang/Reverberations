@@ -1,0 +1,14 @@
+diff --git a/cmd/restic/cmd_diff.go b/cmd/restic/cmd_diff.go
+index f2bf859..dbf72fe 100644
+--- a/cmd/restic/cmd_diff.go
++++ b/cmd/restic/cmd_diff.go
+@@ -154,8 +154,8 @@ func addBlobs(bs restic.AssociatedBlobSet, node *data.Node) {
+ 
+ type DiffStatsContainer struct {
+ 	MessageType                          string                   `json:"message_type"` // "statistics"
+-	SourceSnapshot                       string                   `json:"source_snapshot"`
+ 	TargetSnapshot                       string                   `json:"target_snapshot"`
++	SourceSnapshot                       string                   `json:"source_snapshot"`
+ 	ChangedFiles                         int                      `json:"changed_files"`
+ 	Added                                DiffStat                 `json:"added"`
+ 	Removed                              DiffStat                 `json:"removed"`

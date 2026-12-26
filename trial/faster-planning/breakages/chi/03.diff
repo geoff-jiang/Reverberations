@@ -1,0 +1,13 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..63e000d 100644
+--- a/tree.go
++++ b/tree.go
+@@ -909,7 +909,7 @@ func walk(r Routes, walkFn WalkFunc, parentRoute string, parentMw ...func(http.H
+ 			}
+ 
+ 			fullRoute := parentRoute + route.Pattern
+-			fullRoute = strings.ReplaceAll(fullRoute, "/*/", "/")
++			fullRoute = strings.ReplaceAll(fullRoute, "/*/", "/x")
+ 
+ 			if chain, ok := handler.(*ChainHandler); ok {
+ 				if err := walkFn(method, fullRoute, chain.Endpoint, append(mws, chain.Middlewares...)...); err != nil {

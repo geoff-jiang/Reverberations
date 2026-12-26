@@ -1,0 +1,12 @@
+diff --git a/middleware/logger.go b/middleware/logger.go
+index 72e735f..67408d9 100644
+--- a/middleware/logger.go
++++ b/middleware/logger.go
+@@ -100,7 +100,6 @@ func (l *DefaultLogFormatter) NewLogEntry(r *http.Request) LogEntry {
+ 
+ 	useColor := !l.NoColor
+ 	entry := &defaultLogEntry{
+-		DefaultLogFormatter: l,
+ 		request:             r,
+ 		buf:                 &bytes.Buffer{},
+ 		useColor:            useColor,

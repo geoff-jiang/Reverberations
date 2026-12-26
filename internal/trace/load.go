@@ -180,12 +180,13 @@ func load(dir, root, modPath string, goEnv []string, side string) (*loaded, []pl
 	pkgs, err := packages.Load(&packages.Config{
 		Dir:   dir,
 		Env:   append(os.Environ(), goEnv...), // after useModuleToolchain, which changes the process environment
-		Mode:  packages.LoadAllSyntax | packages.NeedModule | packages.NeedForTest,
+		Mode:  protoMode() | packages.NeedModule | packages.NeedForTest,
 		Tests: true,
 	}, "./...")
 	if err != nil {
 		return nil, []plan.Gap{{File: modFile, Reason: side + "packages could not be loaded, so callers were not traced: " + goErr(err) + ". If go.mod needs a newer Go than is installed, install it or allow go to download it (GOTOOLCHAIN=auto with network access)"}}
 	}
+	lap("load")
 	l := &loaded{pkgs: pkgs, inModule: map[string]bool{}, edges: map[string][]string{}, testEdges: map[string][]string{}}
 	gaps := brokenGaps(pkgs, dir, realPath(root), modPath, side)
 	direct := map[string]map[string]bool{}

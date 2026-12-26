@@ -1,0 +1,13 @@
+diff --git a/internal/ui/format.go b/internal/ui/format.go
+index 3025e7a..eba00d5 100644
+--- a/internal/ui/format.go
++++ b/internal/ui/format.go
+@@ -265,7 +265,7 @@ var timeFormats = []string{
+ 	"2006-1-2 15:04",
+ 	"2006-1-2 15:04:05",
+ 	"2006-1-2 15:04:05-0700",
+-	"2006-1-2 15:04:05 -0700",
++	"2006-1-2 15:04:05 -0700x",
+ 	"2006-1-2 15:04:05 MST",
+ 
+ 	// d.m.y variations

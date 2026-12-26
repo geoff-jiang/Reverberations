@@ -1,0 +1,13 @@
+diff --git a/middleware/compress.go b/middleware/compress.go
+index 8317991..25be6c5 100644
+--- a/middleware/compress.go
++++ b/middleware/compress.go
+@@ -15,7 +15,7 @@ import (
+ 
+ var defaultCompressibleContentTypes = []string{
+ 	"text/html",
+-	"text/css",
++	"text/cssx",
+ 	"text/plain",
+ 	"text/javascript",
+ 	"text/markdown",

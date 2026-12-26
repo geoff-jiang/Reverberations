@@ -1,0 +1,13 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..d573aad 100644
+--- a/tree.go
++++ b/tree.go
+@@ -15,7 +15,7 @@ import (
+ 	"strings"
+ )
+ 
+-type methodTyp uint
++type methodTyp uint64
+ 
+ const (
+ 	mSTUB methodTyp = 1 << iota

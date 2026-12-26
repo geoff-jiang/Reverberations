@@ -1,0 +1,14 @@
+diff --git a/pkg/cmd/attestation/trustedroot/trustedroot.go b/pkg/cmd/attestation/trustedroot/trustedroot.go
+index 242ebcd..c051a3b 100644
+--- a/pkg/cmd/attestation/trustedroot/trustedroot.go
++++ b/pkg/cmd/attestation/trustedroot/trustedroot.go
+@@ -22,8 +22,8 @@ import (
+ 
+ type Options struct {
+ 	TufUrl      string
+-	TufRootPath string
+ 	VerifyOnly  bool
++	TufRootPath string
+ 	Hostname    string
+ 	TrustDomain string
+ }

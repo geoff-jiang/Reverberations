@@ -1,0 +1,13 @@
+diff --git a/internal/config/config.go b/internal/config/config.go
+index 2a524f6..720fa4f 100644
+--- a/internal/config/config.go
++++ b/internal/config/config.go
+@@ -885,7 +885,7 @@ spinner: enabled
+ `
+ 
+ // ConfigScope controls whether a configuration option can be set globally, per host, or both.
+-type ConfigScope int
++type ConfigScope int64
+ 
+ const (
+ 	// ConfigScopeGlobalOrHost allows an option to be set globally or for a specific host.

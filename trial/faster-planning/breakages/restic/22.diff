@@ -1,0 +1,13 @@
+diff --git a/internal/repository/repository.go b/internal/repository/repository.go
+index 72efd90..b339e44 100644
+--- a/internal/repository/repository.go
++++ b/internal/repository/repository.go
+@@ -110,8 +110,6 @@ func (c *CompressionMode) String() string {
+ 		return "auto"
+ 	case CompressionOff:
+ 		return "off"
+-	case CompressionMax:
+-		return "max"
+ 	case CompressionFastest:
+ 		return "fastest"
+ 	case CompressionBetter:

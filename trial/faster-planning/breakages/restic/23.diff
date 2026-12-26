@@ -1,0 +1,45 @@
+diff --git a/cmd/restic/cmd_rewrite.go b/cmd/restic/cmd_rewrite.go
+index e502be3..b4692cc 100644
+--- a/cmd/restic/cmd_rewrite.go
++++ b/cmd/restic/cmd_rewrite.go
+@@ -26,40 +26,6 @@ func newRewriteCommand(globalOptions *global.Options) *cobra.Command {
+ 	cmd := &cobra.Command{
+ 		Use:   "rewrite [flags] [snapshotID ...]",
+ 		Short: "Rewrite snapshots to exclude files or change metadata",
+-		Long: `
+-The "rewrite" command creates new snapshots from existing ones. You can use
+-exclude or include filters to control which files are included in the new
+-snapshots. Unless --new-host or --new-time is specified, metadata (time, host,
+-tags) is preserved.
+-
+-The snapshots to rewrite are specified using the --host, --tag and --path options,
+-or by providing a list of snapshot IDs. Please note that specifying neither any of
+-these options nor a snapshot ID will cause the command to rewrite all snapshots.
+-
+-The special tag 'rewrite' will be added to the new snapshots to distinguish
+-them from the original ones, unless --forget is used. If the --forget option is
+-used, the original snapshots will instead be directly removed from the repository.
+-
+-Please note that the --forget option only removes the snapshots and not the actual
+-data stored in the repository. In order to delete the no longer referenced data,
+-use the "prune" command.
+-
+-When rewrite is used with the --snapshot-summary option, a new snapshot is
+-created containing statistics summary data. Only two fields in the summary will
+-be non-zero: TotalFilesProcessed and TotalBytesProcessed.
+-
+-When rewrite is called with one of the --exclude or --include options,
+-TotalFilesProcessed and TotalBytesProcessed will be updated in the snapshot summary.
+-
+-EXIT STATUS
+-===========
+-
+-Exit status is 0 if the command was successful.
+-Exit status is 1 if there was any error.
+-Exit status is 10 if the repository does not exist.
+-Exit status is 11 if the repository is already locked.
+-Exit status is 12 if the password is incorrect.
+-`,
+ 		GroupID:           cmdGroupDefault,
+ 		DisableAutoGenTag: true,
+ 		RunE: func(cmd *cobra.Command, args []string) error {

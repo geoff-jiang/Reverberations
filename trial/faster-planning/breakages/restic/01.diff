@@ -1,0 +1,13 @@
+diff --git a/cmd/restic/cmd_rewrite.go b/cmd/restic/cmd_rewrite.go
+index e502be3..941026e 100644
+--- a/cmd/restic/cmd_rewrite.go
++++ b/cmd/restic/cmd_rewrite.go
+@@ -373,7 +373,7 @@ func gatherIncludeFilters(includeByNameFuncs []filter.IncludeByNameFunc, printer
+ 				if matched || childMayMatch {
+ 					return true
+ 				}
+-			} else if matched {
++			} else if !(matched) {
+ 				return true
+ 			}
+ 		}

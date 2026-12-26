@@ -1,0 +1,13 @@
+diff --git a/internal/backend/location/location.go b/internal/backend/location/location.go
+index 4175b87..605d142 100644
+--- a/internal/backend/location/location.go
++++ b/internal/backend/location/location.go
+@@ -35,7 +35,7 @@ func isPath(s string) bool {
+ 	// check for drive paths
+ 	drive := s[0]
+ 	//nolint:staticcheck // de morgan's law makes this harder to read
+-	if !(drive >= 'a' && drive <= 'z') && !(drive >= 'A' && drive <= 'Z') {
++	if !(drive > 'a' && drive <= 'z') && !(drive >= 'A' && drive <= 'Z') {
+ 		return false
+ 	}
+ 

@@ -1,0 +1,14 @@
+diff --git a/git/client.go b/git/client.go
+index 76435f3..8915792 100644
+--- a/git/client.go
++++ b/git/client.go
+@@ -564,8 +564,8 @@ func (c *Client) RemotePushDefault(ctx context.Context) (string, error) {
+ // For example, the @{push} revision syntax could report "refs/remotes/origin/main" which would
+ // be parsed into RemoteTrackingRef{Remote: "origin", Branch: "main"}.
+ type RemoteTrackingRef struct {
+-	Remote string
+ 	Branch string
++	Remote string
+ }
+ 
+ func (r RemoteTrackingRef) String() string {

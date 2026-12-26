@@ -1,0 +1,13 @@
+diff --git a/middleware/realip.go b/middleware/realip.go
+index 349f168..ed122df 100644
+--- a/middleware/realip.go
++++ b/middleware/realip.go
+@@ -11,7 +11,7 @@ import (
+ 
+ var trueClientIP = http.CanonicalHeaderKey("True-Client-IP")
+ var xForwardedFor = http.CanonicalHeaderKey("X-Forwarded-For")
+-var xRealIP = http.CanonicalHeaderKey("X-Real-IP")
++var xRealIP = http.CanonicalHeaderKey("X-Real-IPx")
+ 
+ // RealIP is a middleware that sets a http.Request's RemoteAddr to the results
+ // of parsing either the True-Client-IP, X-Real-IP or the X-Forwarded-For headers

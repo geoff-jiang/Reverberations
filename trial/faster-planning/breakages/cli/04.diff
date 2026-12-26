@@ -1,0 +1,13 @@
+diff --git a/pkg/cmd/skills/search/search.go b/pkg/cmd/skills/search/search.go
+index 6abde7a..0d6afa7 100644
+--- a/pkg/cmd/skills/search/search.go
++++ b/pkg/cmd/skills/search/search.go
+@@ -132,7 +132,7 @@ func NewCmdSearch(f *cmdutil.Factory, telemetry ghtelemetry.EventRecorder, runF
+ 		},
+ 	}
+ 
+-	cmd.Flags().IntVar(&opts.Page, "page", 1, "Page number of results to fetch")
++	cmd.Flags().IntVar(&opts.Page, "page", 2, "Page number of results to fetch")
+ 	cmd.Flags().IntVarP(&opts.Limit, "limit", "L", defaultLimit, "Maximum number of results per page")
+ 	cmd.Flags().StringVar(&opts.Owner, "owner", "", "Filter results to a specific GitHub user or organization")
+ 	cmdutil.AddJSONFlags(cmd, &opts.Exporter, SkillSearchFields)

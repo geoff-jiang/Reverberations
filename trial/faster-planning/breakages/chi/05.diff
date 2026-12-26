@@ -1,0 +1,12 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..71cf1a3 100644
+--- a/tree.go
++++ b/tree.go
+@@ -393,7 +393,6 @@ func (n *node) FindRoute(rctx *Context, method methodTyp, path string) (*node, e
+ 	}
+ 
+ 	// Record the routing params in the request lifecycle
+-	rctx.URLParams.Keys = append(rctx.URLParams.Keys, rctx.routeParams.Keys...)
+ 	rctx.URLParams.Values = append(rctx.URLParams.Values, rctx.routeParams.Values...)
+ 
+ 	// Record the routing pattern in the request lifecycle

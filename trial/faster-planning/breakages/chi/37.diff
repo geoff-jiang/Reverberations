@@ -1,0 +1,12 @@
+diff --git a/middleware/throttle.go b/middleware/throttle.go
+index 22c5595..0f47801 100644
+--- a/middleware/throttle.go
++++ b/middleware/throttle.go
+@@ -63,7 +63,6 @@ func ThrottleWithOpts(opts ThrottleOpts) func(http.Handler) http.Handler {
+ 		backlogTokens:  make(chan token, opts.Limit+opts.BacklogLimit),
+ 		backlogTimeout: opts.BacklogTimeout,
+ 		statusCode:     statusCode,
+-		retryAfterFn:   opts.RetryAfterFn,
+ 	}
+ 
+ 	// Filling tokens.

@@ -1,0 +1,84 @@
+diff --git a/middleware/client_ip.go b/middleware/client_ip.go
+index 55e2dc2..430cd86 100644
+--- a/middleware/client_ip.go
++++ b/middleware/client_ip.go
+@@ -76,79 +76,6 @@ func ClientIPFromHeader(trustedHeader string, trustedIPPrefixes ...string) func(
+ 	}
+ }
+ 
+-// ClientIPFromXFF stores the client IP read from the X-Forwarded-For header,
+-// walking the chain right-to-left and skipping any IP that falls within one
+-// of the given trusted CIDR prefixes. The first IP that is not trusted is
+-// the client. Read it with [GetClientIP].
+-//
+-// An unparseable entry mid-chain aborts the walk and leaves no client IP
+-// set (fail-closed) — we can't safely trust anything left of garbage.
+-//
+-// Use this when you sit behind one or more reverse proxies whose IP ranges
+-// you can enumerate as CIDRs. Most CDNs publish their IPs:
+-//
+-//	Cloudflare:   https://www.cloudflare.com/ips/
+-//	AWS:          https://ip-ranges.amazonaws.com/ip-ranges.json
+-//	Fastly:       https://api.fastly.com/public-ip-list
+-//	Google Cloud: https://www.gstatic.com/ipranges/cloud.json
+-//
+-// Example (CloudFront):
+-//
+-//	r.Use(middleware.ClientIPFromXFF(
+-//	    "13.32.0.0/15",   // CloudFront IPv4
+-//	    "52.46.0.0/18",   // CloudFront IPv4
+-//	    "2600:9000::/28", // CloudFront IPv6
+-//	))
+-//
+-// The TCP peer in r.RemoteAddr is treated as the rightmost hop: if it is
+-// not within a trusted prefix, it is the client IP and X-Forwarded-For is
+-// ignored. A client reaching this server directly therefore cannot spoof
+-// its IP. If r.RemoteAddr doesn't parse, no client IP is set (fail-closed).
+-//
+-// At least one prefix is required. For a single trusted hop directly in
+-// front of this server (e.g., nginx on localhost), pass its address:
+-//
+-//	r.Use(middleware.ClientIPFromXFF("127.0.0.1/32", "::1/128"))
+-//
+-// v4-mapped IPv6 (::ffff:a.b.c.d) folds to plain v4 and IPv6 zones are
+-// stripped before the prefix check and storage; otherwise an attacker
+-// could use either notation to alias a trusted IP past the check.
+-//
+-// If you know the number of trusted proxies but not their IPs, use
+-// [ClientIPFromXFFTrustedProxies] instead.
+-//
+-// Panics at startup if no prefix is given or any prefix is invalid.
+-func ClientIPFromXFF(trustedIPPrefixes ...string) func(http.Handler) http.Handler {
+-	if len(trustedIPPrefixes) == 0 {
+-		panic("middleware.ClientIPFromXFF: at least one trusted IP prefix is required; use ClientIPFromXFFTrustedProxies(1) to trust any peer")
+-	}
+-	prefixes := mustParsePrefixes(trustedIPPrefixes)
+-	return func(h http.Handler) http.Handler {
+-		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+-			var found netip.Addr
+-			if peer, untrusted := untrustedPeer(r, prefixes); untrusted {
+-				found = peer
+-			} else {
+-				walkXFF(r.Header[xForwardedForHeader], func(v string) bool {
+-					ip, ok := parseHeaderAddr(v)
+-					if !ok {
+-						return true // fail-closed; leave found unset
+-					}
+-					if inAnyPrefix(ip, prefixes) {
+-						return false // trusted hop; keep walking left
+-					}
+-					found = ip
+-					return true
+-				})
+-			}
+-			if found.IsValid() {
+-				r = r.WithContext(context.WithValue(r.Context(), clientIPCtxKey, found))
+-			}
+-			h.ServeHTTP(w, r)
+-		})
+-	}
+-}
+-
+ // ClientIPFromXFFTrustedProxies stores the client IP read from
+ // X-Forwarded-For, given the exact number of trusted reverse proxies
+ // between this server and the public internet. Read it with [GetClientIP].

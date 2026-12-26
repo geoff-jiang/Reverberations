@@ -1,0 +1,13 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..4e38b05 100644
+--- a/tree.go
++++ b/tree.go
+@@ -85,7 +85,7 @@ func RegisterMethod(method string) {
+ 	mALL |= mt
+ }
+ 
+-type nodeTyp uint8
++type nodeTyp uint16
+ 
+ const (
+ 	ntStatic   nodeTyp = iota // /home

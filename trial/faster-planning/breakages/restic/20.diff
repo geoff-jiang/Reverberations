@@ -1,0 +1,12 @@
+diff --git a/internal/repository/crypto/kdf.go b/internal/repository/crypto/kdf.go
+index a63f306..eb8cef7 100644
+--- a/internal/repository/crypto/kdf.go
++++ b/internal/repository/crypto/kdf.go
+@@ -33,7 +33,6 @@ func Calibrate(timeout time.Duration, memory int) (Params, error) {
+ 		R:       DefaultKDFParams.R,
+ 		P:       DefaultKDFParams.P,
+ 		DKLen:   sscrypt.DefaultParams.DKLen,
+-		SaltLen: sscrypt.DefaultParams.SaltLen,
+ 	}
+ 
+ 	params, err := sscrypt.Calibrate(timeout, memory, defaultParams)

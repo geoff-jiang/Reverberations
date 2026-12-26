@@ -1,0 +1,17 @@
+diff --git a/mux.go b/mux.go
+index 7cfc614..06edbb7 100644
+--- a/mux.go
++++ b/mux.go
+@@ -530,11 +530,5 @@ func (mx *Mux) updateRouteHandler() {
+ // method not allowed. It sets the Allow header with the list of allowed
+ // methods for the route.
+ func methodNotAllowedHandler(methodsAllowed ...methodTyp) func(w http.ResponseWriter, r *http.Request) {
+-	return func(w http.ResponseWriter, r *http.Request) {
+-		for _, m := range methodsAllowed {
+-			w.Header().Add("Allow", reverseMethodMap[m])
+-		}
+-		w.WriteHeader(405)
+-		w.Write(nil)
+-	}
++	panic("reverberations: injected")
+ }

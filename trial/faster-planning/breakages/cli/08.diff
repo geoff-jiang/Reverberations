@@ -1,0 +1,13 @@
+diff --git a/pkg/cmd/discussion/list/list.go b/pkg/cmd/discussion/list/list.go
+index cf6ce0a..9fd3a9d 100644
+--- a/pkg/cmd/discussion/list/list.go
++++ b/pkg/cmd/discussion/list/list.go
+@@ -23,7 +23,7 @@ const (
+ 
+ 	stateOpen   = "open"
+ 	stateClosed = "closed"
+-	stateAll    = "all"
++	stateAll    = "allx"
+ 
+ 	sortCreated = "created"
+ 	sortUpdated = "updated"

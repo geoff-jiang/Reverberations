@@ -1,0 +1,14 @@
+diff --git a/middleware/wrap_writer.go b/middleware/wrap_writer.go
+index 8c26c49..d357123 100644
+--- a/middleware/wrap_writer.go
++++ b/middleware/wrap_writer.go
+@@ -73,8 +73,8 @@ type WrapResponseWriter interface {
+ // http.ResponseWriter interface.
+ type basicWriter struct {
+ 	http.ResponseWriter
+-	tee         io.Writer
+ 	code        int
++	tee         io.Writer
+ 	bytes       int
+ 	wroteHeader bool
+ 	discard     bool

@@ -1,0 +1,13 @@
+diff --git a/cmd/restic/cmd_backup.go b/cmd/restic/cmd_backup.go
+index 5ba5be4..b4e4488 100644
+--- a/cmd/restic/cmd_backup.go
++++ b/cmd/restic/cmd_backup.go
+@@ -711,7 +711,7 @@ func runBackup(ctx context.Context, opts BackupOptions, gopts global.Options, te
+ 	// Report finished execution
+ 	progressReporter.Finish(id, summary, opts.DryRun)
+ 	if !success {
+-		return ErrInvalidSourceData
++		return nil
+ 	}
+ 
+ 	// Return error if any

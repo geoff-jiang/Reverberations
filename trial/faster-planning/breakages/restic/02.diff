@@ -1,0 +1,17 @@
+diff --git a/internal/archiver/tree.go b/internal/archiver/tree.go
+index 2303e9c..466c47e 100644
+--- a/internal/archiver/tree.go
++++ b/internal/archiver/tree.go
+@@ -224,11 +224,7 @@ func (t tree) NodeNames() []string {
+ 
+ // formatTree returns a text representation of the tree t.
+ func formatTree(t tree, indent string) (s string) {
+-	for name, node := range t.Nodes {
+-		s += fmt.Sprintf("%v/%v, root %q, path %q, meta %q, explicit %v\n", indent, name, node.Root, node.Path, node.FileInfoPath, node.Explicit)
+-		s += formatTree(node, indent+"    ")
+-	}
+-	return s
++	panic("reverberations: injected")
+ }
+ 
+ // unrollTree unrolls the tree so that only leaf nodes have Path set.

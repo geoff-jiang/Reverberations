@@ -1,0 +1,13 @@
+diff --git a/internal/ui/restore/json.go b/internal/ui/restore/json.go
+index a4ae882..f2b5e2b 100644
+--- a/internal/ui/restore/json.go
++++ b/internal/ui/restore/json.go
+@@ -45,7 +45,7 @@ func (t *jsonPrinter) Update(p State, duration time.Duration) {
+ 		BytesSkipped:   p.AllBytesSkipped,
+ 	}
+ 
+-	if p.AllBytesTotal > 0 {
++	if p.AllBytesTotal > 1 {
+ 		status.PercentDone = float64(p.AllBytesWritten) / float64(p.AllBytesTotal)
+ 	}
+ 

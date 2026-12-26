@@ -1,0 +1,13 @@
+diff --git a/internal/backend/azure/config.go b/internal/backend/azure/config.go
+index ee7ac51..90f9a19 100644
+--- a/internal/backend/azure/config.go
++++ b/internal/backend/azure/config.go
+@@ -15,7 +15,7 @@ import (
+ // server.
+ type Config struct {
+ 	AccountName        string
+-	AccountSAS         options.SecretString
++	AccountSAS         options.SecretString `json:"-"`
+ 	AccountKey         options.SecretString
+ 	ForceCliCredential bool
+ 	EndpointSuffix     string

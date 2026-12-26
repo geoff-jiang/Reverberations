@@ -1,0 +1,13 @@
+diff --git a/internal/ui/backup/json.go b/internal/ui/backup/json.go
+index 98de622..33cc8b3 100644
+--- a/internal/ui/backup/json.go
++++ b/internal/ui/backup/json.go
+@@ -198,7 +198,7 @@ func (b *jsonProgress) Reset() {
+ type statusUpdate struct {
+ 	MessageType      string   `json:"message_type"` // "status"
+ 	SecondsElapsed   uint64   `json:"seconds_elapsed,omitempty"`
+-	SecondsRemaining uint64   `json:"seconds_remaining,omitempty"`
++	SecondsRemaining uint64   `json:"seconds_remaining"`
+ 	PercentDone      float64  `json:"percent_done"`
+ 	TotalFiles       uint64   `json:"total_files,omitempty"`
+ 	FilesDone        uint64   `json:"files_done,omitempty"`

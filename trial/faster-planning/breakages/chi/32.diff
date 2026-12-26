@@ -1,0 +1,16 @@
+diff --git a/middleware/throttle.go b/middleware/throttle.go
+index 22c5595..fb6ed10 100644
+--- a/middleware/throttle.go
++++ b/middleware/throttle.go
+@@ -108,11 +108,6 @@ func ThrottleWithOpts(opts ThrottleOpts) func(http.Handler) http.Handler {
+ 					t.setRetryAfterHeaderIfNeeded(w, false)
+ 					http.Error(w, errTimedOut, t.statusCode)
+ 					return
+-				case <-ctx.Done():
+-					timer.Stop()
+-					t.setRetryAfterHeaderIfNeeded(w, true)
+-					http.Error(w, errContextCanceled, t.statusCode)
+-					return
+ 				case tok := <-t.tokens:
+ 					defer func() {
+ 						timer.Stop()

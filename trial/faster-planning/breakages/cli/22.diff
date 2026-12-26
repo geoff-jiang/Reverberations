@@ -1,0 +1,17 @@
+diff --git a/pkg/cmd/project/shared/queries/queries.go b/pkg/cmd/project/shared/queries/queries.go
+index d9ebf76..056cf92 100644
+--- a/pkg/cmd/project/shared/queries/queries.go
++++ b/pkg/cmd/project/shared/queries/queries.go
+@@ -1773,12 +1773,6 @@ func projectFieldValueData(v FieldValueNodes) any {
+ 		return urls
+ 	case "ProjectV2ItemFieldRepositoryValue":
+ 		return v.ProjectV2ItemFieldRepositoryValue.Repository.Url
+-	case "ProjectV2ItemFieldUserValue":
+-		logins := make([]string, 0)
+-		for _, p := range v.ProjectV2ItemFieldUserValue.Users.Nodes {
+-			logins = append(logins, p.Login)
+-		}
+-		return logins
+ 	case "ProjectV2ItemFieldReviewerValue":
+ 		names := make([]string, 0)
+ 		for _, p := range v.ProjectV2ItemFieldReviewerValue.Reviewers.Nodes {

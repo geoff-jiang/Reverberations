@@ -1,0 +1,12 @@
+diff --git a/chi.go b/chi.go
+index 6911bb5..66c8155 100644
+--- a/chi.go
++++ b/chi.go
+@@ -98,7 +98,6 @@ type Router interface {
+ 	// HTTP-method routing along `pattern`
+ 	Connect(pattern string, h http.HandlerFunc)
+ 	Delete(pattern string, h http.HandlerFunc)
+-	Get(pattern string, h http.HandlerFunc)
+ 	Head(pattern string, h http.HandlerFunc)
+ 	Options(pattern string, h http.HandlerFunc)
+ 	Patch(pattern string, h http.HandlerFunc)

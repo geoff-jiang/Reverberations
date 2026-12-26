@@ -1,0 +1,13 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..d88bfde 100644
+--- a/tree.go
++++ b/tree.go
+@@ -340,7 +340,7 @@ func (n *node) replaceChild(label, tail byte, child *node) {
+ func (n *node) getEdge(ntyp nodeTyp, label, tail byte, prefix string) *node {
+ 	nds := n.children[ntyp]
+ 	for i := range nds {
+-		if nds[i].label == label && nds[i].tail == tail {
++		if nds[i].label == label || nds[i].tail == tail {
+ 			if ntyp == ntRegexp && nds[i].prefix != prefix {
+ 				continue
+ 			}

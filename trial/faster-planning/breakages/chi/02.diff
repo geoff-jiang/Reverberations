@@ -1,0 +1,13 @@
+diff --git a/tree.go b/tree.go
+index 33751dd..a85b6b5 100644
+--- a/tree.go
++++ b/tree.go
+@@ -222,7 +222,7 @@ func (n *node) InsertRoute(method methodTyp, pattern string, handler http.Handle
+ 		search = search[commonPrefix:]
+ 		if len(search) == 0 {
+ 			child.setEndpoint(method, handler, pattern)
+-			return child
++			return nil
+ 		}
+ 
+ 		// Create a new edge for the node

@@ -1,0 +1,13 @@
+diff --git a/pkg/cmd/workflow/shared/shared.go b/pkg/cmd/workflow/shared/shared.go
+index 6d0d123..47128f9 100644
+--- a/pkg/cmd/workflow/shared/shared.go
++++ b/pkg/cmd/workflow/shared/shared.go
+@@ -261,7 +261,7 @@ func GetWorkflowContent(client *api.Client, repo ghrepo.Interface, workflow Work
+ 
+ 	sanitized, err := io.ReadAll(transform.NewReader(bytes.NewReader(decoded), &asciisanitizer.Sanitizer{}))
+ 	if err != nil {
+-		return nil, err
++		return nil, nil
+ 	}
+ 
+ 	return sanitized, nil

@@ -1,0 +1,12 @@
+diff --git a/pkg/cmd/pr/review/review.go b/pkg/cmd/pr/review/review.go
+index 528584d..b1df2e6 100644
+--- a/pkg/cmd/pr/review/review.go
++++ b/pkg/cmd/pr/review/review.go
+@@ -228,7 +228,6 @@ func reviewRun(opts *ReviewOptions) error {
+ 		}
+ 	} else {
+ 		reviewData = &api.PullRequestReviewInput{
+-			State: opts.ReviewType,
+ 			Body:  opts.Body,
+ 		}
+ 	}

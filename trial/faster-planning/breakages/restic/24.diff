@@ -1,0 +1,13 @@
+diff --git a/internal/repository/repository.go b/internal/repository/repository.go
+index 72efd90..23cdd3c 100644
+--- a/internal/repository/repository.go
++++ b/internal/repository/repository.go
+@@ -429,8 +429,6 @@ func (r *Repository) saveAndEncrypt(ctx context.Context, t restic.BlobType, plai
+ 	switch t {
+ 	case restic.TreeBlob:
+ 		pm = r.treePM
+-	case restic.DataBlob:
+-		pm = r.dataPM
+ 	default:
+ 		panic(fmt.Sprintf("invalid type: %v", t))
+ 	}

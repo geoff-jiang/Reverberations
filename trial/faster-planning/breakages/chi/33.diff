@@ -1,0 +1,14 @@
+diff --git a/middleware/content_encoding.go b/middleware/content_encoding.go
+index e0b9ccc..1f487f1 100644
+--- a/middleware/content_encoding.go
++++ b/middleware/content_encoding.go
+@@ -9,9 +9,6 @@ import (
+ // with a 415 Unsupported Media Type status.
+ func AllowContentEncoding(contentEncoding ...string) func(next http.Handler) http.Handler {
+ 	allowedEncodings := make(map[string]struct{}, len(contentEncoding))
+-	for _, encoding := range contentEncoding {
+-		allowedEncodings[strings.TrimSpace(strings.ToLower(encoding))] = struct{}{}
+-	}
+ 	return func(next http.Handler) http.Handler {
+ 		fn := func(w http.ResponseWriter, r *http.Request) {
+ 			requestEncodings := r.Header["Content-Encoding"]
