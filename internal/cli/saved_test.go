@@ -98,13 +98,11 @@ func TestAnyDifferenceLeadsToANewPlan(t *testing.T) {
 	}
 }
 
-// The same for modules that are put together in less common ways. Each one
-// starts with a saved plan that is right, and then changes something that only
-// the analysis can see.
+// The same for code that Git does not show and that is not simply a file of the
+// module. TestFingerprintSeesEveryChange in internal/analyze has more cases.
 func TestAnyDifferenceInUnusualModulesLeadsToANewPlan(t *testing.T) {
 	t.Parallel()
 	const (
-		callsA  = "package x\n\nimport (\n\t\"testing\"\n\n\t\"example.com/shop/a\"\n)\n\nfunc TestNew(t *testing.T) { a.A() }\n"
 		picks   = "package v\n\ntype I interface{ M() }\n\ntype own struct{}\n\nfunc (own) M() {}\n\nfunc Pick(x I) I { return own{} }\n"
 		usesV   = "package a\n\nimport \"example.com/v\"\n\ntype T struct{}\n\nfunc (T) M() { A() }\n\nfunc Use() { v.Pick(T{}).M() }\n"
 		testUse = "package a\n\nimport \"testing\"\n\nfunc TestNew(t *testing.T) { Use() }\n"
@@ -112,9 +110,6 @@ func TestAnyDifferenceInUnusualModulesLeadsToANewPlan(t *testing.T) {
 	for name, c := range map[string]struct {
 		before func(r *testrepo.Repo, outside string) // before the first plan
 		change func(r *testrepo.Repo, outside string)
-		env    []string
-		says   string // in the new plan only
-		not    string // in the first plan only
 	}{
 		"the target of a link": {
 			before: func(r *testrepo.Repo, outside string) {
@@ -127,7 +122,6 @@ func TestAnyDifferenceInUnusualModulesLeadsToANewPlan(t *testing.T) {
 			change: func(r *testrepo.Repo, outside string) {
 				write(t, filepath.Join(outside, "h.go"), "package a\n\nfunc H() int { return A() }\n")
 			},
-			says: "TestNew",
 		},
 		"an ignored vendor directory": {
 			before: func(r *testrepo.Repo, _ string) {
@@ -141,39 +135,6 @@ func TestAnyDifferenceInUnusualModulesLeadsToANewPlan(t *testing.T) {
 			change: func(r *testrepo.Repo, _ string) {
 				r.Write("vendor/example.com/v/v.go", strings.Replace(picks, "return own{}", "return x", 1))
 			},
-			says: "TestNew",
-		},
-		"a module file of the workspace": {
-			before: func(r *testrepo.Repo, outside string) {
-				write(t, filepath.Join(outside, "other", "go.mod"), "module example.com/other\n\ngo 1.25\n")
-				write(t, filepath.Join(outside, "go.work"), "go 1.25\n\nuse (\n\t"+r.Dir+"\n\t./other\n)\n")
-			},
-			change: func(r *testrepo.Repo, outside string) {
-				write(t, filepath.Join(outside, "other", "go.mod"), "module example.com/other\n\ngo 1.25\n\nrequire example.com/v v1.0.0\n")
-			},
-			env: []string{"GOWORK=OUTSIDE/go.work"},
-		},
-		"a module file of a replacement": {
-			before: func(r *testrepo.Repo, outside string) {
-				write(t, filepath.Join(outside, "go.mod"), "module example.com/v\n\ngo 1.25\n")
-				r.Write("go.mod", goMod+"\nrequire example.com/v v1.0.0\n\nreplace example.com/v => "+outside+"\n")
-			},
-			change: func(r *testrepo.Repo, outside string) {
-				write(t, filepath.Join(outside, "go.mod"), "module example.com/v\n\ngo 1.25\n\nrequire example.com/w v1.0.0\n")
-			},
-		},
-		"an ignored module file": {
-			before: func(r *testrepo.Repo, _ string) {
-				r.Write(".git/info/exclude", "go.mod\n")
-				r.Write("sub/x_test.go", callsA)
-			},
-			change: func(r *testrepo.Repo, _ string) { r.Write("sub/go.mod", "module example.com/sub\n\ngo 1.25\n") },
-			not:    "TestNew",
-		},
-		"an ignored directory without a file for this build": {
-			before: func(r *testrepo.Repo, _ string) { r.Write("new/sub/x_test.go", "//go:build other\n\n"+callsA) },
-			change: func(r *testrepo.Repo, _ string) { r.Write("new/sub/x_test.go", callsA) },
-			says:   "TestNew",
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -183,27 +144,48 @@ func TestAnyDifferenceInUnusualModulesLeadsToANewPlan(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for i := range c.env {
-				c.env[i] = strings.Replace(c.env[i], "OUTSIDE", outside, 1)
-			}
 			c.before(r, outside)
 			r.Git("add", "-A", ":!a/a.go")
 			r.Git("commit", "-q", "--allow-empty", "-m", "setup")
-			first := cli(c.env, "plan")
-			if c.says != "" && strings.Contains(first.Stdout, c.says) || !strings.Contains(first.Stdout, c.not) {
+			if first := cli(nil, "plan"); strings.Contains(first.Stdout, "TestNew") {
 				t.Fatalf("the first plan:\n%s%s", first.Stdout, first.Stderr)
 			}
-			if res := cli(c.env, "plan"); !strings.Contains(res.Stderr, again) {
+			if res := cli(nil, "plan"); !strings.Contains(res.Stderr, again) {
 				t.Fatalf("the plan was not saved: %s%s", res.Stdout, res.Stderr)
 			}
 			c.change(r, outside)
-			res := cli(c.env, "plan")
-			fresh := cli(append([]string{"REVERBERATIONS_CACHE=off"}, c.env...), "plan")
-			if strings.Contains(res.Stderr, again) || res.Stdout != fresh.Stdout {
-				t.Errorf("got\n%s%s\nwant\n%s", res.Stdout, res.Stderr, fresh.Stdout)
+			if res := cli(nil, "plan"); strings.Contains(res.Stderr, again) || !strings.Contains(res.Stdout, "TestNew") {
+				t.Errorf("want a new plan with TestNew:\n%s%s", res.Stdout, res.Stderr)
 			}
-			if !strings.Contains(fresh.Stdout, c.says) || c.not != "" && strings.Contains(fresh.Stdout, c.not) {
-				t.Errorf("the change makes no difference:\n%s", fresh.Stdout)
+		})
+	}
+}
+
+// A package that embeds something Git ignores does not compile until that is
+// there. The plan cannot know then what else the package embeds.
+func TestAnEmbeddedDirectoryThatAppearsLater(t *testing.T) {
+	t.Parallel()
+	for name, there := range map[string]string{"nothing": "", "an empty directory": "web/dist/.gitkeep"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r, cli := saving(t)
+			r.Write(".git/info/exclude", "dist/\n")
+			r.Write("web/web.go", "package web\n\nimport \"embed\"\n\n//go:embed dist t.txt\nvar Files embed.FS\n")
+			r.Write("web/web_test.go", "package web\n\nimport \"testing\"\n\nfunc TestWeb(t *testing.T) {}\n")
+			r.Write("web/t.txt", "1\n")
+			r.Git("add", "web")
+			r.Git("commit", "-q", "-m", "web")
+			r.Write("web/t.txt", "2\n")
+			if there != "" {
+				r.Write(there, "")
+			}
+			cli(nil, "plan")
+			r.Write("web/dist/index.html", "x")
+			if res := cli(nil, "plan"); !strings.Contains(res.Stdout, "go test ./web") {
+				t.Errorf("the plan leaves out the package that embeds the changed file:\n%s%s", res.Stdout, res.Stderr)
+			}
+			if res := cli(nil, "plan"); !strings.Contains(res.Stderr, again) {
+				t.Errorf("a package that embeds files keeps the plan from being saved: %s", res.Stderr)
 			}
 		})
 	}

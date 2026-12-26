@@ -126,6 +126,9 @@ func makePlan(dir, base string, head *string) (p *plan.Plan, read []string, err 
 	}
 	p.Finalize(len(files))
 	p.AnalysisMS = time.Since(start).Milliseconds()
+	if m.embedsErr != "" || m.embedsOpen {
+		return p, nil, nil // what is missing can be a file that Git ignores
+	}
 	return p, m.read, nil
 }
 
@@ -201,6 +204,7 @@ type mapper struct {
 	embeds     map[string]string // absolute path of an embedded file -> importing package
 	embedsDone bool
 	embedsErr  string // why go list could not tell which files are embedded; "" when it could
+	embedsOpen bool   // a package embeds something that is not there
 	fullSuite  *plan.Recommendation
 	marks      []trace.Mark      // packages whose tests the broader tier must consider
 	read       []string          // see trace.Result.Files
@@ -264,7 +268,7 @@ func (m *mapper) embedded(abs string) (string, bool) {
 	if !m.embedsDone {
 		m.embedsDone = true
 		m.embeds = map[string]string{}
-		cmd := exec.Command("go", "list", "-e", "-json=ImportPath,Dir,EmbedFiles,TestEmbedFiles,XTestEmbedFiles", "./...")
+		cmd := exec.Command("go", "list", "-e", "-json=ImportPath,Dir,EmbedPatterns,EmbedFiles,TestEmbedFiles,XTestEmbedFiles", "./...")
 		cmd.Dir = filepath.Join(m.root, filepath.FromSlash(m.modRel))
 		cmd.Env = append(os.Environ(), m.goEnv...)
 		out, err := cmd.Output()
@@ -278,11 +282,14 @@ func (m *mapper) embedded(abs string) (string, bool) {
 			dec := json.NewDecoder(bytes.NewReader(out))
 			for {
 				var p struct {
-					ImportPath, Dir                             string
-					EmbedFiles, TestEmbedFiles, XTestEmbedFiles []string
+					ImportPath, Dir                                            string
+					EmbedPatterns, EmbedFiles, TestEmbedFiles, XTestEmbedFiles []string
 				}
 				if dec.Decode(&p) != nil {
 					break
+				}
+				if len(p.EmbedPatterns) > 0 && len(p.EmbedFiles) == 0 {
+					m.embedsOpen = true
 				}
 				for _, l := range [][]string{p.EmbedFiles, p.TestEmbedFiles, p.XTestEmbedFiles} {
 					for _, f := range l {

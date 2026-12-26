@@ -311,14 +311,23 @@ error. All of these must be the same as before:
   `replace` directory, and `go.work`;
 - the version and the settings of the go command (`go env`), and this program.
 
-Plans of `--head`, and plans of a module that did not load without problems, are not kept: a missing download, for example,
-is not visible in any file of yours. Nor is a plan during which one of the files was edited.
+Some plans are not kept:
 
-Not compared are the standard library and the module cache, which nobody should edit. An edit during the analysis is noticed
-by the time of the file, so not when it gives the file an old time, as `cp -p` does.
+- those with `--head`, and those of a change that touches no Go package;
+- those of a module that did not load without problems, or with an `//go:embed` that finds no file: what is missing, such as
+  a download, need not be visible in a file that is compared;
+- those during which a Go file or a directory of the module was changed;
+- those of a workspace with a `vendor` directory, and those with `-modfile` or `-overlay` in `GOFLAGS`.
+
+A saved plan can be outdated after a change to something that is not compared:
+
+- the standard library and the module cache, which nobody should edit;
+- files that are not Go files and that Git ignores, such as a C header that cgo uses;
+- a file that was edited during the analysis and got an old time, as with `cp -p`;
+- an ignored `go.mod` in a `testdata` directory, or a new package in a workspace module that the plan did not use.
 
 `REVERBERATIONS_CACHE=off` always makes a new plan; any other value is the directory to keep plans in. Choose one outside the
-repository, or one that Git ignores: otherwise the saved plan is itself a change. Plans older than 30 days are removed.
+repository, or one that Git ignores: otherwise the saved plan is itself a change. Saving a plan removes those older than 30 days.
 
 ## Repeatable output
 

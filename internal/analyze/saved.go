@@ -190,13 +190,17 @@ func fingerprint(read []string, before time.Time) string {
 	for _, f := range read {
 		files[f], dirs[filepath.Dir(f)] = true, true
 		if filepath.Base(f) == "go.mod" {
-			modules(filepath.Dir(f), files, dirs)
+			root := filepath.Dir(f)
+			if to, err := filepath.EvalSymlinks(root); err == nil {
+				root = to // the walk does not follow a link
+			}
+			modules(root, files, dirs)
 		}
 	}
 	for d := range dirs {
 		entries, _ := os.ReadDir(d) // if that fails, so does reading the files in it
 		for _, e := range entries {
-			if n := e.Name(); strings.HasSuffix(n, ".go") && n[0] != '.' && n[0] != '_' {
+			if n := e.Name(); strings.HasSuffix(n, ".go") && n[0] != '.' && n[0] != '_' || n == "go.mod" {
 				files[filepath.Join(d, n)] = true
 			}
 		}
@@ -235,7 +239,7 @@ func modules(root string, files, dirs map[string]bool) {
 				return fs.SkipDir
 			}
 			mod := filepath.Join(path, "go.mod")
-			if _, err := os.Stat(mod); err == nil {
+			if st, err := os.Stat(mod); err == nil && !st.IsDir() {
 				files[mod] = true
 				return fs.SkipDir
 			}
