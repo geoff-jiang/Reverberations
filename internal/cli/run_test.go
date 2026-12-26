@@ -225,3 +225,51 @@ func TestAnEditDuringTheRunIsNoPass(t *testing.T) {
 		t.Errorf("exit %d\n%s%s", res.Code, res.Stdout, res.Stderr)
 	}
 }
+
+// The same code in another state for Git, and files that cannot be read, are no
+// reason to withhold a verdict.
+func TestWhatIsNoEditDuringTheRun(t *testing.T) {
+	t.Parallel()
+	for name, prepare := range map[string]func(t *testing.T, r *testrepo.Repo){
+		"a file replaces a directory": func(t *testing.T, r *testrepo.Repo) {
+			if err := os.RemoveAll(filepath.Join(r.Dir, "data")); err != nil {
+				t.Fatal(err)
+			}
+			r.Write("data", "now a file\n")
+		},
+		"unreadable file": func(t *testing.T, r *testrepo.Repo) {
+			r.Write("secret.txt", "x\n")
+			if err := os.Chmod(filepath.Join(r.Dir, "secret.txt"), 0); err != nil {
+				t.Fatal(err)
+			}
+		},
+		"a new file is staged": func(t *testing.T, r *testrepo.Repo) {
+			r.Write("a/extra.go", "package a\n")
+			r.Write("a/a_test.go", "package a\n\nimport (\n\t\"os/exec\"\n\t\"testing\"\n)\n\nfunc TestA(t *testing.T) {\n\tA()\n\tif out, err := exec.Command(\"git\", \"add\", \"extra.go\").CombinedOutput(); err != nil {\n\t\tt.Fatalf(\"%s\", out)\n\t}\n}\n")
+		},
+		"its own output": func(*testing.T, *testrepo.Repo) {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := testrepo.New(t)
+			r.Write("go.mod", goMod)
+			r.Write("data/a.txt", "x\n")
+			r.Write("a/a.go", "package a\n\nfunc A() int { return 1 }\n")
+			r.Write("a/a_test.go", "package a\n\nimport \"testing\"\n\nfunc TestA(t *testing.T) { A() }\n")
+			r.Commit("init")
+			r.Write("a/a.go", "package a\n\nfunc A() int { return 2 }\n")
+			prepare(t, r)
+			out, err := os.Create(filepath.Join(r.Dir, "out.txt")) // as `run > out.txt 2>&1` does
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer out.Close()
+			cmd := r.Command(nil, "run")
+			cmd.Stdout, cmd.Stderr = out, out
+			cmd.Run()
+			if text, _ := os.ReadFile(out.Name()); !strings.Contains(string(text), "Result: passed, 1 passed") {
+				t.Errorf("exit %d\n%s", cmd.ProcessState.ExitCode(), text)
+			}
+		})
+	}
+}

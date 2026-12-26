@@ -51,7 +51,8 @@ targeted commands, one package at a time. There is no `--head`: another revision
 - A planned test without a result is counted in `not_run` with the reason, never as passed.
 - The code must stay as it is during the run. When a changed file, or the base commit, is different at the end from when the
   plan was made, a result other than `failed` becomes `incomplete`, and `reason` names the files. A test that writes a new
-  file into the checkout has the same effect, unless Git ignores the file.
+  file into the checkout has the same effect, unless Git ignores the file. So has a log written there through a pipe
+  (`run 2>&1 | tee log.txt`); a direct `run > log.txt` is recognized. Edits inside a submodule are not noticed.
 - `result` is `passed`, `failed`, `incomplete` (none failed, but a planned test has no result, all were skipped, or the code
   changed), `nothing_run` (the plan targets no test; `reason` says why) or `no_changes`.
 - The report repeats the plan's gaps. As JSON it never takes more than 24,000 bytes; the text indents the output of tests and
@@ -235,8 +236,8 @@ The snapshot is written from the raw committed blobs, not by `git archive` or `c
 `export-ignore`, `export-subst`, line-ending conversion and smudge filters (which run configured commands)
 have no effect. Symlinks and executable bits are kept. Submodules cannot be exported:
 inside the analyzed module they are reported as gaps. Git LFS files stay pointers, which does not affect tracing. A submodule outside the module directory that the module reaches through `replace` is not detected.
-Temporary copies, including the private index copy, are removed on success, failure, SIGINT and SIGTERM
-(exit 130 or 143); a `go` or `git` subprocess already running when SIGTERM arrives is not stopped.
+Temporary copies, including the private index copy, are removed on success, on failure and when a signal ends the command
+(see [Exit codes](#exit-codes)); a `go` or `git` subprocess of the analysis that is already running then is not stopped.
 
 ## Your files are never modified
 

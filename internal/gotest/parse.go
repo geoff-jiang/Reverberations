@@ -167,7 +167,7 @@ func (st *pkgState) finish(build map[string]*clip) *PkgRun {
 		run.Output[name] = c.String()
 	}
 	run.PkgOutput = st.pkgOut.String()
-	run.BuildFailed = st.unbuilt || st.failed != ""
+	run.BuildFailed = run.Failed && st.unbuilt || st.failed != "" // a test can print such a line too
 	if c := build[st.failed]; c != nil {
 		run.BuildOutput = c.String()
 	}

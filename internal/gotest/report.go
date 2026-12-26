@@ -15,7 +15,7 @@ import (
 
 // Result values of a run. NoChanges is plan.NoChanges.
 const (
-	Passed     = "passed"      // every planned test ran and none failed; the plan may still have gaps
+	Passed     = "passed"      // every planned test has a result, none failed, at least one passed; the plan may still have gaps
 	Failed     = "failed"      // a test failed, or a package did not build or failed as a whole
 	Incomplete = "incomplete"  // none failed, but a planned test did not run to its end, all were skipped, or the code changed meanwhile
 	NothingRun = "nothing_run" // something changed and the plan names no test to run
@@ -248,6 +248,9 @@ func (r *Report) finish(took time.Duration) {
 	}
 	if len(r.changed) > 0 {
 		names, more := brief.Fit(r.changed, maxText)
+		if len(names) == 0 {
+			names, more = []string{brief.Cut(r.changed[0], maxText)}, more-1
+		}
 		why := "the code changed after the plan was made (" + strings.Join(names, ", ")
 		if more > 0 {
 			why += fmt.Sprintf(", and %d more", more)

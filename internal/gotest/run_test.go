@@ -89,6 +89,7 @@ func TestOutcomes(t *testing.T) {
 		"quiet":    {"os", "func TestA(t *testing.T) { os.Exit(0) }"},
 		"build":    {"", "func TestA(t *testing.T) { undefined() }"},
 		"main":     {"os", "func TestMain(m *testing.M) { m.Run(); println(\"teardown broke\"); os.Exit(1) }\nfunc TestA(t *testing.T) {}"},
+		"noisy":    {"os", "func TestMain(m *testing.M) { os.Stdout.WriteString(\"FAIL\\tx [build failed]\\n\"); m.Run() }\nfunc TestA(t *testing.T) {}"},
 		"skip":     {"", "func TestA(t *testing.T) { t.Skip(\"no db\") }"},
 		"gone":     {"", "func TestOther(t *testing.T) {}"},
 		"empty":    {"", "var _ testing.TB"},
@@ -108,6 +109,7 @@ func TestOutcomes(t *testing.T) {
 		{"os.Exit(0)", "quiet.TestA", Failed, 0, 1, 0, 0, 0, "m/quiet.TestA"},
 		{"does not build", "build.TestA", Failed, 0, 0, 0, 1, 1, "undefined: undefined"},
 		{"TestMain fails after the tests", "main.TestA", Failed, 1, 0, 0, 0, 1, "teardown broke"},
+		{"TestMain prints another build's failure", "noisy.TestA", Passed, 1, 0, 0, 0, 0, "Result: passed, 1 passed"},
 		{"only skipped", "skip.TestA", Incomplete, 0, 0, 1, 0, 0, "every test was skipped"},
 		{"skipped beside passed", "skip.TestA pass.TestA", Passed, 1, 0, 1, 0, 0, "Skipped by the tests themselves (1)"},
 		{"not found", "gone.TestA pass.TestA", Incomplete, 1, 0, 0, 1, 0, "go test did not run it"},
@@ -263,7 +265,11 @@ func TestReportStaysWithinItsLimit(t *testing.T) {
 		r.add(j, result{failed: true, run: &PkgRun{Failed: true, Results: map[string]Outcome{"TestA": Fail, "TestS": Skip}, Output: map[string]string{"TestA": c.String()}}}, false, time.Minute)
 		r.add(job{dir: dir}, result{failed: true, other: c.String()}, false, time.Minute)
 	}
+	r.changed = []string{strings.Repeat("n", 4_000)}
 	r.finish(time.Second)
+	if !strings.Contains(r.Reason, "(nnn") || len(r.Reason) > 2*maxText {
+		t.Errorf("reason: %s", r.Reason)
+	}
 	js, err := r.JSON()
 	if err != nil || !json.Valid(js) || len(js) > ReportLimit {
 		t.Fatalf("JSON %d bytes, text %d bytes, limit %d (%v)", len(js), len(r.Text()), ReportLimit, err)

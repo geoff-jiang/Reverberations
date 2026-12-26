@@ -15,7 +15,7 @@ import (
 // the plan.
 type State struct {
 	base  string
-	files map[string]string // path -> status and hash of the content
+	files map[string]string // path -> hash of the content
 }
 
 // Look returns the current state.
@@ -42,12 +42,16 @@ func Look(dir, base string) (*State, error) {
 	}
 	s := &State{base: g.base, files: map[string]string{}}
 	for _, f := range files {
-		h := sha256.New()
-		if err := hashFile(h, filepath.Join(root, filepath.FromSlash(f.path))); err != nil && !os.IsNotExist(err) {
-			return nil, err
+		name := filepath.Join(root, filepath.FromSlash(f.path))
+		if ownOutput(name) {
+			continue
 		}
-		// A file can be listed twice: removed from the index and untracked.
-		s.files[f.path] += string(f.status) + hex.EncodeToString(h.Sum(nil))
+		h := sha256.New()
+		if err := hashFile(h, name); err != nil {
+			fmt.Fprint(h, err) // deleted or unreadable: a state like any other
+		}
+		// Not the status, which staging a new file changes.
+		s.files[f.path] = hex.EncodeToString(h.Sum(nil))
 	}
 	return s, nil
 }
@@ -79,6 +83,21 @@ func (s *State) Since(dir, base string) func() ([]string, error) {
 		}
 		return s.changedTo(now), nil
 	}
+}
+
+// ownOutput reports whether name is the file that this program writes its output
+// to, as with `run > out.txt`: that grows while the tests run.
+func ownOutput(name string) bool {
+	st, err := os.Lstat(name)
+	if err != nil {
+		return false
+	}
+	for _, f := range []*os.File{os.Stdout, os.Stderr} {
+		if out, err := f.Stat(); err == nil && os.SameFile(st, out) {
+			return true
+		}
+	}
+	return false
 }
 
 func hashFile(h io.Writer, name string) error {
