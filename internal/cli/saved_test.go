@@ -13,6 +13,11 @@ import (
 
 const again = "nothing has changed since the last plan"
 
+// settle waits until an edit is old enough for a plan made from it to be saved.
+// A plan is not kept when a file was written less than 20 ms before it, because
+// file times are too coarse to tell which came first.
+func settle() { time.Sleep(50 * time.Millisecond) }
+
 // saving is a repository with a change, and a command that keeps plans in a
 // directory of the test.
 func saving(t *testing.T) (*testrepo.Repo, func(env []string, args ...string) testrepo.Result) {
@@ -28,6 +33,7 @@ func saving(t *testing.T) (*testrepo.Repo, func(env []string, args ...string) te
 	plans := "REVERBERATIONS_CACHE=" + filepath.Join(t.TempDir(), "plans")
 	return r, func(env []string, args ...string) testrepo.Result {
 		t.Helper()
+		settle()
 		res, _ := runWith(t, r, ".", append([]string{plans}, env...), args...)
 		return res
 	}
@@ -328,6 +334,7 @@ func TestMCPRunsThePlanItShowed(t *testing.T) {
 	r, _ := saving(t)
 	dir := filepath.Join(t.TempDir(), "plans")
 	c := clientOf(t, r.Command([]string{"REVERBERATIONS_CACHE=" + dir}, "mcp"))
+	settle()
 	if text, failed := ask(t, c, "plan_tests", nil); failed {
 		t.Fatal(text)
 	}
@@ -350,6 +357,7 @@ func TestMCPRunsThePlanItShowed(t *testing.T) {
 		t.Error("run_tests made a new plan")
 	}
 	r.Write("a/a.go", "package a\n\nfunc A() int { return gen() + 2 }\n")
+	settle()
 	if text, failed := ask(t, c, "run_tests", nil); failed || !strings.Contains(text, `"result": "passed"`) {
 		t.Errorf("%v %s", failed, text)
 	}
