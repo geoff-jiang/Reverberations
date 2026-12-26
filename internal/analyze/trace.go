@@ -28,6 +28,9 @@ func (m *mapper) trace() {
 	removed, cleanup := m.baseVersion()
 	defer cleanup()
 	res := trace.Run(filepath.Join(m.root, filepath.FromSlash(m.modRel)), m.root, m.modPath, m.goEnv, seeds, decls, m.marks, removed)
+	if m.baseOK {
+		m.read = res.Files
+	}
 	m.plan.Affected = res.Affected
 	m.plan.Gaps = append(m.plan.Gaps, res.Gaps...)
 	m.plan.Notes = append(m.plan.Notes, res.Notes...)
@@ -43,6 +46,7 @@ func (m *mapper) trace() {
 func (m *mapper) baseVersion() (removed *trace.Removed, cleanup func()) {
 	cleanup = func() {}
 	if len(m.rSeeds) == 0 && len(m.rDecls) == 0 {
+		m.baseOK = true
 		return nil, cleanup
 	}
 	gap := func(reason string) {
@@ -77,5 +81,6 @@ func (m *mapper) baseVersion() (removed *trace.Removed, cleanup func()) {
 		gap("cannot read the Go environment (" + err.Error() + ")")
 		return nil, func() {}
 	}
+	m.baseOK = true
 	return &trace.Removed{Dir: dir, Root: snap.dir, Env: env, Seeds: m.rSeeds, Decls: m.rDecls}, func() { cleanEnv(); snap.cleanup() }
 }

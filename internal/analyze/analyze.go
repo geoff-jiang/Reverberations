@@ -44,29 +44,35 @@ func repository(dir string) (root, prefix string, err error) {
 // It compares base (a revision) with the working tree, or with
 // head when that is not nil.
 func Plan(dir, base string, head *string) (*plan.Plan, error) {
+	p, _, err := makePlan(dir, base, head)
+	return p, err
+}
+
+// makePlan also returns the files it read, see trace.Result.Files.
+func makePlan(dir, base string, head *string) (p *plan.Plan, read []string, err error) {
 	start := time.Now()
 	root, prefix, err := repository(dir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	g := git{dir: root}
 	if g.base, err = g.commit(base); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	p := &plan.Plan{
+	p = &plan.Plan{
 		SchemaVersion: plan.SchemaVersion,
 		Limits:        plan.StandingLimits,
 		Compared:      plan.Compared{Base: base, BaseCommit: g.base, Head: "working tree"},
 	}
 	if head != nil {
 		if g.head, err = g.commit(*head); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		p.Compared.Head, p.Compared.HeadCommit = *head, g.head
 	}
 	g, cleanup, err := g.withPrivateIndex()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer cleanup()
 	// hroot is where the head side is read: the checkout, or a snapshot of the head commit.
@@ -74,29 +80,29 @@ func Plan(dir, base string, head *string) (*plan.Plan, error) {
 	var snap *snapshot
 	if head != nil {
 		if snap, err = g.snapshot(g.head); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		defer snap.cleanup()
 		hroot = snap.dir
 	}
 	modRel, modPath, err := findModule(diskModules(hroot), strings.TrimSuffix(prefix, "/"))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	p.Module = modPath
 	files, err := g.changedFiles()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	modDir := filepath.Join(hroot, filepath.FromSlash(modRel))
 	genv, cleanEnv, err := goEnv(modDir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer cleanEnv()
 	ctx, err := goBuildContext(modDir)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	m := &mapper{g: g, root: hroot, modRel: modRel, modPath: modPath, plan: p, ctx: ctx, goEnv: genv}
 	if snap != nil {
@@ -120,7 +126,10 @@ func Plan(dir, base string, head *string) (*plan.Plan, error) {
 	}
 	p.Finalize(len(files))
 	p.AnalysisMS = time.Since(start).Milliseconds()
-	return p, nil
+	if m.embedsErr != "" || m.embedsOpen {
+		return p, nil, nil // what is missing can be a file that Git ignores
+	}
+	return p, m.read, nil
 }
 
 // commit resolves rev to a commit id. The revision cannot be taken for an option.
@@ -195,8 +204,11 @@ type mapper struct {
 	embeds     map[string]string // absolute path of an embedded file -> importing package
 	embedsDone bool
 	embedsErr  string // why go list could not tell which files are embedded; "" when it could
+	embedsOpen bool   // a package embeds something that is not there
 	fullSuite  *plan.Recommendation
 	marks      []trace.Mark      // packages whose tests the broader tier must consider
+	read       []string          // see trace.Result.Files
+	baseOK     bool              // the base version could be read, or was not needed
 	scrub      []string          // temporary directories whose names must not reach the output
 	goEnv      []string          // environment every go command of the head version gets, see goEnv
 	pkgNames   map[string]string // import path -> package name, see packageNames
@@ -256,7 +268,7 @@ func (m *mapper) embedded(abs string) (string, bool) {
 	if !m.embedsDone {
 		m.embedsDone = true
 		m.embeds = map[string]string{}
-		cmd := exec.Command("go", "list", "-e", "-json=ImportPath,Dir,EmbedFiles,TestEmbedFiles,XTestEmbedFiles", "./...")
+		cmd := exec.Command("go", "list", "-e", "-json=ImportPath,Dir,EmbedPatterns,EmbedFiles,TestEmbedFiles,XTestEmbedFiles", "./...")
 		cmd.Dir = filepath.Join(m.root, filepath.FromSlash(m.modRel))
 		cmd.Env = append(os.Environ(), m.goEnv...)
 		out, err := cmd.Output()
@@ -270,11 +282,14 @@ func (m *mapper) embedded(abs string) (string, bool) {
 			dec := json.NewDecoder(bytes.NewReader(out))
 			for {
 				var p struct {
-					ImportPath, Dir                             string
-					EmbedFiles, TestEmbedFiles, XTestEmbedFiles []string
+					ImportPath, Dir                                            string
+					EmbedPatterns, EmbedFiles, TestEmbedFiles, XTestEmbedFiles []string
 				}
 				if dec.Decode(&p) != nil {
 					break
+				}
+				if len(p.EmbedPatterns) > 0 && len(p.EmbedFiles) == 0 {
+					m.embedsOpen = true
 				}
 				for _, l := range [][]string{p.EmbedFiles, p.TestEmbedFiles, p.XTestEmbedFiles} {
 					for _, f := range l {

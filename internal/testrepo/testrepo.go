@@ -31,6 +31,7 @@ func Main(m *testing.M) {
 		panic("building CLI: " + err.Error() + "\n" + string(out))
 	}
 	binPath = bin
+	os.Setenv("REVERBERATIONS_CACHE", "off") // tests of saved plans name a directory of their own
 	code := m.Run()
 	os.RemoveAll(dir)
 	os.Exit(code)

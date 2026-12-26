@@ -132,7 +132,7 @@ To have them always run in a container, add the server as `reverberations mcp --
    the shortest path. Changed constants, types and fields start from the code that refers to them.
 4. **Say what is missing.** Anything that could not be mapped or loaded becomes a gap.
 
-It is thorough rather than fast: it type-checks the module and everything it depends on in every run, which
+It is thorough rather than fast: it type-checks the module and everything it depends on for every new plan, which
 takes seconds on a small module and minutes on a large one.
 
 ## Development
@@ -174,7 +174,8 @@ Read this with care:
 - The samples are small. 55 of the 90 breakages failed no test at all, and a single breakage can move a percentage
   by several points. The counts leave out one restic test shown to fail by chance.
 - Deliberate breakages may not resemble real bugs, and the results apply only to these repositories.
-- The analysis is not fast: 40 seconds on chi, about 2 to 3 minutes and 4 GB of memory on restic and GitHub CLI.
+- The analysis is not fast: 40 seconds on chi, about 2 to 3 minutes and 4 GB of memory on restic and GitHub CLI. The last plan
+  is kept and used again, in about a second, while nothing it was made from has changed.
 
 To run the evaluation yourself (needs Docker and network; several hours for all three):
 

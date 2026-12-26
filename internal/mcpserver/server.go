@@ -62,7 +62,7 @@ func newServer(dir string, box sandbox.Choice) *mcp.Server {
 	mcp.AddTool(m, &mcp.Tool{
 		Name: "plan_tests",
 		Description: "List the Go tests to run after a change, with the exact commands. Compares the working tree (uncommitted and untracked files included) with a Git revision. " +
-			"Runs no test and changes no file. Takes seconds on a small module and minutes on a large one.",
+			"Runs no test and changes none of your files. Takes seconds on a small module and minutes on a large one.",
 		Annotations: &mcp.ToolAnnotations{Title: "Plan tests", ReadOnlyHint: true, OpenWorldHint: &local},
 	}, s.planTests)
 	mcp.AddTool(m, &mcp.Tool{
@@ -76,7 +76,7 @@ func newServer(dir string, box sandbox.Choice) *mcp.Server {
 	}
 	mcp.AddTool(m, &mcp.Tool{
 		Name: "run_tests",
-		Description: "Make a new plan and run its tests " + where +
+		Description: "Run the tests of the plan " + where + "Makes a new plan first if there is none or the code has changed since. " +
 			"Reports what passed and, for each failure, its output and the call path from the test to the change. Runs only tests the plan names, never another command. " +
 			"Can take minutes; other requests for a plan or a run wait until it is done. Cancelling the request stops the tests.",
 		Annotations: &mcp.ToolAnnotations{Title: "Run the planned tests"}, // the defaults: not read-only, may be destructive
@@ -142,7 +142,7 @@ func turn[T any](ctx context.Context, s *server, work func() (T, error)) (T, err
 	}
 }
 
-var makePlan = analyze.Plan // replaced in a test
+var makePlan = analyze.Current // replaced in a test
 
 // analyze makes a plan and remembers it. Only one may run at a time, see turn.
 func (s *server) analyze(ctx context.Context, in planInput) (*made, error) {
@@ -150,15 +150,11 @@ func (s *server) analyze(ctx context.Context, in planInput) (*made, error) {
 	if m.base == "" {
 		m.base = "HEAD"
 	}
-	// Before the plan, so that an edit made meanwhile shows as a difference.
-	before, err := analyze.Look(m.dir, m.base)
+	p, before, _, err := makePlan(m.dir, m.base)
 	if err != nil {
 		return nil, err
 	}
-	m.changed = before.Since(m.dir, m.base)
-	if m.plan, err = makePlan(m.dir, m.base, nil); err != nil {
-		return nil, err
-	}
+	m.plan, m.changed = p, before.Since(m.dir, m.base)
 	if err := ctx.Err(); err != nil { // nobody saw this plan
 		return nil, err
 	}

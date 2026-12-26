@@ -24,6 +24,7 @@ const (
 
 // PkgRun is what one `go test -json` run reported for one package directory.
 type PkgRun struct {
+	Ended    bool               // go test said how the package as a whole went
 	Failed   bool               // the package line said fail (any reason)
 	Results  map[string]Outcome // top-level test -> outcome; a failed subtest fails its parent
 	InFlight []string           // top-level tests that had started and were neither paused nor finished at the end
@@ -56,6 +57,11 @@ type pkgState struct {
 // there is one segment. Lines that are not JSON are ignored. module is the
 // module path; package paths become directories relative to it.
 func Parse(r io.Reader, module string) ([]map[string]*PkgRun, error) {
+	return parse(r, module, func(string) {})
+}
+
+// parse calls ended with the directory of each package whose result it reads.
+func parse(r io.Reader, module string, ended func(dir string)) ([]map[string]*PkgRun, error) {
 	var segs []map[string]*PkgRun
 	var cur map[string]*pkgState
 	build := map[string]*clip{} // import path -> compiler output
@@ -95,6 +101,9 @@ func Parse(r io.Reader, module string) ([]map[string]*PkgRun, error) {
 					cur[dir] = st
 				}
 				st.apply(e)
+				if st.run.Ended {
+					ended(dir)
+				}
 			}
 		}
 		if err != nil {
@@ -124,10 +133,10 @@ func (st *pkgState) apply(e event) {
 	}
 	if e.Test == "" {
 		switch e.Action {
-		case "pass":
-			st.run.Failed = false
+		case "pass", "skip": // skip: it has no test files
+			st.run.Failed, st.run.Ended = false, true
 		case "fail":
-			st.run.Failed = true
+			st.run.Failed, st.run.Ended = true, true
 			st.failed = e.FailedBuild
 		}
 		return

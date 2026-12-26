@@ -11,10 +11,16 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/geoff-jiang/Reverberations/internal/analyze"
 	"github.com/geoff-jiang/Reverberations/internal/plan"
 	"github.com/geoff-jiang/Reverberations/internal/sandbox"
 	"github.com/geoff-jiang/Reverberations/internal/testrepo"
 )
+
+func TestMain(m *testing.M) {
+	os.Setenv("REVERBERATIONS_CACHE", "off") // not the plans of whoever runs the tests
+	os.Exit(m.Run())
+}
 
 // connect starts a server for dir in this process and returns a client of it.
 func connect(t *testing.T, dir string) *mcp.ClientSession {
@@ -150,9 +156,8 @@ func TestExplain(t *testing.T) {
 
 func TestACrashedAnalysisIsAnError(t *testing.T) {
 	s := &server{slot: make(chan struct{}, 1)}
-	crash := func(string, string, *string) (*plan.Plan, error) { panic("boom") }
-	defer func(f func(string, string, *string) (*plan.Plan, error)) { makePlan = f }(makePlan)
-	makePlan = crash
+	defer func(f func(string, string) (*plan.Plan, *analyze.State, bool, error)) { makePlan = f }(makePlan)
+	makePlan = func(string, string) (*plan.Plan, *analyze.State, bool, error) { panic("boom") }
 	r := module(t, "Crash", "1.25")
 	for range 2 { // the second one shows that the slot was given back
 		if _, _, err := s.planTests(t.Context(), nil, planInput{Dir: r.Dir}); err == nil || !strings.Contains(err.Error(), "boom") {

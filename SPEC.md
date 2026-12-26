@@ -120,7 +120,7 @@ These are defaults chosen for this spec. They can change during implementation.
 - Command: `reverberations plan [--base REV] [--head REV] [--json]`. `--head` requires `--base`.
 - Exit codes: `0` for a plan with no gaps, including an empty diff; `3` for a plan with gaps; any other nonzero code when no plan was produced.
 - JSON includes a schema version, the compared inputs, changed declarations, targeted tests, broader packages, gaps, limits, and analysis time.
-- No cache. Each run analyzes from scratch.
+- No cache. Each run analyzes from scratch. (Changed in phase 2: the last plan is used again while nothing it was made from has changed.)
 
 ## Technology Decisions
 

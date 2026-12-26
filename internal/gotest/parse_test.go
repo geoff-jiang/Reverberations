@@ -56,6 +56,27 @@ func TestBuildFailureBeforeGo124(t *testing.T) {
 	}
 }
 
+// Before Go 1.24 what the compiler and go vet say about all packages comes in
+// one stream. Each package gets its own part, or all when none is its own.
+func TestOutputOfEachPackage(t *testing.T) {
+	var o output
+	for _, s := range []string{"# m/a [m/a.test]\na/a_test.go:3:1: un", "defined: x\n{\"Action\":\"start\"}\n# m/b\n# [m/b]\nvet: b/b.go:1:1: no\n", "# m/c_test [m/c.test]\nc says\n"} {
+		o.stderr.Write([]byte(s))
+	}
+	for pkg, want := range map[string]string{
+		"m/a": "# m/a [m/a.test]\na/a_test.go:3:1: undefined: x",
+		"m/b": "# m/b\n# [m/b]\nvet: b/b.go:1:1: no",
+		"m/c": "# m/c_test [m/c.test]\nc says",
+	} {
+		if got := o.about(pkg); got != want {
+			t.Errorf("%s: %q, want %q", pkg, got, want)
+		}
+	}
+	if got := o.about("m/d"); !strings.Contains(got, "undefined: x") || !strings.Contains(got, "c says") {
+		t.Errorf("m/d: %q", got)
+	}
+}
+
 func TestClipKeepsBothEndsAndCounts(t *testing.T) {
 	var c clip
 	total := 0

@@ -34,15 +34,19 @@ recommendations. The exit code is the same.
 ## Running the plan
 
 `reverberations run [--base REV] [--broader] [--timeout 10m] [--json] [--sandbox docker [--image IMAGE]]` makes the plan for the working tree and runs its
-targeted commands, one package at a time. There is no `--head`: another revision is not what is on disk.
+targeted tests. There is no `--head`: another revision is not what is on disk.
 
 - **It executes the module's code on this machine**, like `go test`. `plan` never does. See
   [The Docker sandbox](#the-docker-sandbox) for the alternative.
-- Only the plan's own commands are run, from the directory the plan names, with two flags added: `-json` to read the results
+- Only tests that the plan names are run, from the directory it names, with two flags added: `-json` to read the results
   and `-timeout`, so that `--timeout` is the only limit. The limit covers all tests together and not the planning. When it is
   reached, the test processes are killed, and so they are when the command is interrupted, its terminal closes, or nobody
   reads its output any more. The work directory of `go test` is removed then too; files that a killed test made in the
   system's temporary directory stay, as after `go test`.
+- Packages are tested together in one `go test` command, which runs several at the same time, as `go test ./...` does. A command
+  has one `-run` filter for all its packages, so a package gets another command when the filter would also pick a test there
+  that the plan does not name. If your packages cannot run at the same time, because they share a database or a port, set
+  `GOFLAGS=-p=1`.
 - `--broader` adds the packages of the broader tier and runs each one whole. A package that is in both tiers runs once.
 - A failing test is listed with its output, its call path to the change and a command that runs it alone. One that only the
   broader tier found has no call path; `evidence` says why its package was run. The path shows that the test reaches the
@@ -82,6 +86,8 @@ optional: without the flag Docker is never started or needed. Planning always ha
 - When Docker, the image, something the packages import, or the C compiler for cgo is missing, when the tests need more memory
   than the limit, or when the container stops early, that is an error (exit code 1) and not a failing test. The report names
   the image in `sandbox`.
+- Packages that are tested at the same time share the 6 GB. If that is too little for yours, set `GOFLAGS=-p=1`, also for the
+  MCP server: it applies in the container and tests one package at a time.
 
 **It protects against** tests that change or delete your files, read your home directory or your secrets in the environment,
 send anything over the network, leave processes behind, or take all memory and processors.
@@ -113,11 +119,12 @@ messages. It exits with 0 when the client disconnects, and removes its temporary
 | `run_tests` | `dir`, `base`, `broader` (default false), `timeout_seconds` (default 600) | the JSON of `run --json`, see [Running the plan](#running-the-plan) |
 
 - `plan_tests` and `explain_test` are marked read-only for the client; `run_tests` is not, because it executes the module's code.
-  It makes its own new plan and runs only that plan's tests; it takes no command and no test name. Cancelling the request,
-  or disconnecting, stops the tests. A client that asks for progress is told which package is running.
+  It runs only the plan's tests, and makes a new plan first when the code has changed; it takes no command and no test name.
+  Cancelling the request, or disconnecting, stops the tests. A client that asks for progress is told when each package is done.
 - With `mcp --sandbox docker [--image IMAGE]`, `run_tests` always uses [the Docker sandbox](#the-docker-sandbox) and says so in
   its description. An agent cannot turn it off or choose the image.
-- `plan_tests` always compares with the working tree, like `run`. Every call is a new analysis; nothing is cached.
+- `plan_tests` always compares with the working tree, like `run`. When nothing has changed since the last plan, that plan is
+  the answer, and `run_tests` runs it without a new analysis; see [The saved plan](#the-saved-plan).
 - **One analysis or test run at a time.** Loading a module selects its Go version for the whole process, so requests that arrive
   together wait for each other, and a plan waits for a test run to end. `explain_test` does not wait. One module can need
   another Go version than the next; the tool must be built with the newest of them.
@@ -290,10 +297,42 @@ afterwards. A module that only loads when go may edit its `go.mod` (a `replace` 
 therefore shows up as a gap with go's own message: fix the file yourself (`go mod tidy`) and run again.
 A bare `-modfile` in `GOFLAGS`, without any `-mod` flag, is rejected by `go/packages` and becomes a gap too.
 
+## The saved plan
+
+The last plan of each directory for the working tree is kept in your user cache directory (`~/.cache/reverberations` on Linux),
+readable only by you, and is used again when nothing it was made from has changed. `plan` and `run` then say so on standard
+error. All of these must be the same as before:
+
+- the base revision, its commit, and the content of every file that differs from it;
+- which Go files there are in the module, and their content: for a link that of its target, and also for files that Git
+  ignores. The same for modules in a `replace` directory or a workspace that the module uses, and for the packages it uses
+  from a `vendor` directory;
+- `go.mod`, `go.sum` and `vendor/modules.txt` of the module and of every module in the workspace, the `go.mod` of every
+  `replace` directory, and `go.work`;
+- the version and the settings of the go command (`go env`), and this program.
+
+Some plans are not kept:
+
+- those with `--head`, and those of a change that touches no Go package;
+- those of a module that did not load without problems, or with an `//go:embed` that finds no file: what is missing, such as
+  a download, need not be visible in a file that is compared;
+- those during which a Go file or a directory of the module was changed;
+- those of a workspace with a `vendor` directory, and those with `-modfile` or `-overlay` in `GOFLAGS`.
+
+A saved plan can be outdated after a change to something that is not compared:
+
+- the standard library and the module cache, which nobody should edit;
+- files that are not Go files and that Git ignores, such as a C header that cgo uses;
+- a file that was edited during the analysis and got an old time, as with `cp -p`;
+- an ignored `go.mod` in a `testdata` directory, or a new package in a workspace module that the plan did not use.
+
+`REVERBERATIONS_CACHE=off` always makes a new plan; any other value is the directory to keep plans in. Choose one outside the
+repository, or one that Git ignores: otherwise the saved plan is itself a change. Saving a plan removes those older than 30 days.
+
 ## Repeatable output
 
 `analysis_ms` (an integer, the milliseconds the analysis took) is the only field that
-differs between two runs on the same input. The text carries no time. Compare two JSON plans byte for byte
+differs between two analyses of the same input. A saved plan keeps the time of its own analysis. The text carries no time. Compare two JSON plans byte for byte
 only after removing that field.
 
 ## What Git cannot show

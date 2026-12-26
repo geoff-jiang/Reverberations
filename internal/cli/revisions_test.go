@@ -292,13 +292,13 @@ func TestTemporaryCopiesAreRemovedOnInterruption(t *testing.T) {
 		t.Run(sig.String(), func(t *testing.T) {
 			r, c1, _ := rvRepo(t)
 			bin, tmp := t.TempDir(), t.TempDir()
-			mark, stop := filepath.Join(bin, "mark"), filepath.Join(bin, "stop")
-			script := "#!/bin/sh\npwd > \"$RV_MARK.tmp\" && mv \"$RV_MARK.tmp\" \"$RV_MARK\"\nwhile [ ! -e \"$RV_STOP\" ]; do sleep 0.05; done\n"
+			mark := filepath.Join(bin, "mark")
+			// The fake go outlives the tool and ends when the test's directory is removed.
+			script := "#!/bin/sh\npwd > \"$RV_MARK.tmp\" && mv \"$RV_MARK.tmp\" \"$RV_MARK\"\nwhile [ -e \"$RV_MARK\" ]; do sleep 0.05; done\n"
 			if err := os.WriteFile(filepath.Join(bin, "go"), []byte(script), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			defer os.WriteFile(stop, nil, 0o644) // lets the orphaned fake go finish
-			cmd := r.Command([]string{"TMPDIR=" + tmp, "RV_MARK=" + mark, "RV_STOP=" + stop, "PATH=" + bin + string(os.PathListSeparator) + os.Getenv("PATH")}, "plan", "--base", c1, "--head", "main")
+			cmd := r.Command([]string{"TMPDIR=" + tmp, "RV_MARK=" + mark, "PATH=" + bin + string(os.PathListSeparator) + os.Getenv("PATH")}, "plan", "--base", c1, "--head", "main")
 			if err := cmd.Start(); err != nil {
 				t.Fatal(err)
 			}
