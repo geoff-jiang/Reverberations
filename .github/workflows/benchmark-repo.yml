@@ -89,8 +89,9 @@ jobs:
       - run: mkdir -p "$WORK" && cp /tmp/in/*.json "$WORK"/
       # Its own memory limit, below the machine's: an analysis that needs more swaps, and the runner itself stays alive.
       - run: >
-          sudo systemd-run --scope --quiet -p MemoryMax=12500M -p MemorySwapMax=infinity --uid=$(id -u) --gid=$(id -g)
-          env PATH="$PATH" HOME="$HOME" GOTOOLCHAIN=local /tmp/rv-eval $ARGS -shard ${{ matrix.shard }}/${{ inputs.of }}
+          sudo systemd-run --scope --quiet -p MemoryMax=12500M -p MemorySwapMax=infinity
+          setpriv --reuid=$(id -u) --regid=$(id -g) --init-groups env PATH="$PATH" HOME="$HOME" GOTOOLCHAIN=local
+          /tmp/rv-eval $ARGS -shard ${{ matrix.shard }}/${{ inputs.of }}
       - if: always()
         run: mkdir /tmp/out && cp -r "$WORK"/{suites,ripple,analyses} /tmp/out/
       - if: always()
