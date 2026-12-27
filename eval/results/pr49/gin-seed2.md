@@ -43,7 +43,7 @@ These were hidden by a panic, failed when run alone, and also fail alone on the 
 
 Counting all of these too, the misses would be: targeted 4 of 140; targeted+broader 0 of 140; changed-packages 13 of 140; ripple-cha 2 of 140; ripple-rta 12 of 140; the rest of this file leaves them out.
 
-Analysis cost of the CLI over all 56 runs: wall median 2.5 s, max 2.8 s; user median 6.0 s, system median 0.8 s; peak memory median 894 MB, max 952 MB.
+Analysis cost of the CLI over all 56 runs: wall median 1.9 s, max 2.1 s; user median 4.5 s, system median 0.6 s; peak memory median 912 MB, max 964 MB.
 
 Cost of ripple-cha: wall median 4.2 s, max 5.6 s; user median 10.7 s, system median 1.2 s; peak memory median 1646 MB, max 1716 MB.
 

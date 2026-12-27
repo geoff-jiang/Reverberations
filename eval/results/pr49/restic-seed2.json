@@ -3093,12 +3093,12 @@
     ]
   },
   "analysis_cost": {
-    "WallMedianS": 4.172499999999999,
-    "WallMaxS": 4.437,
-    "UserMedianS": 11.529,
-    "SysMedianS": 1.5910000000000002,
-    "RSSMedianMB": 1794,
-    "RSSMaxMB": 1977
+    "WallMedianS": 4.047,
+    "WallMaxS": 4.277,
+    "UserMedianS": 11.8635,
+    "SysMedianS": 1.272,
+    "RSSMedianMB": 1768,
+    "RSSMaxMB": 1913
   },
   "ripple_cost": {
     "ripple-cha": {
@@ -3132,10 +3132,10 @@
       "diff": "diff --git a/cmd/restic/cmd_rewrite.go b/cmd/restic/cmd_rewrite.go\nindex e502be320..941026e08 100644\n--- a/cmd/restic/cmd_rewrite.go\n+++ b/cmd/restic/cmd_rewrite.go\n@@ -373,7 +373,7 @@ func gatherIncludeFilters(includeByNameFuncs []filter.IncludeByNameFunc, printer\n \t\t\t\tif matched || childMayMatch {\n \t\t\t\t\treturn true\n \t\t\t\t}\n-\t\t\t} else if matched {\n+\t\t\t} else if !(matched) {\n \t\t\t\treturn true\n \t\t\t}\n \t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4040,
-        "user_ms": 11579,
-        "sys_ms": 1495,
-        "max_rss_mb": 1702
+        "wall_ms": 4058,
+        "user_ms": 11779,
+        "sys_ms": 1294,
+        "max_rss_mb": 1747
       },
       "plan_sha256": "3ac4bb9eb6c53427d5ec67c67791fbc3e87eab67ba73c70e3cba244d26a03728",
       "plan": {
@@ -3274,10 +3274,10 @@
       "diff": "diff --git a/internal/archiver/tree.go b/internal/archiver/tree.go\nindex 2303e9c53..466c47efd 100644\n--- a/internal/archiver/tree.go\n+++ b/internal/archiver/tree.go\n@@ -224,11 +224,7 @@ func (t tree) NodeNames() []string {\n \n // formatTree returns a text representation of the tree t.\n func formatTree(t tree, indent string) (s string) {\n-\tfor name, node := range t.Nodes {\n-\t\ts += fmt.Sprintf(\"%v/%v, root %q, path %q, meta %q, explicit %v\\n\", indent, name, node.Root, node.Path, node.FileInfoPath, node.Explicit)\n-\t\ts += formatTree(node, indent+\"    \")\n-\t}\n-\treturn s\n+\tpanic(\"reverberations: injected\")\n }\n \n // unrollTree unrolls the tree so that only leaf nodes have Path set.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4229,
-        "user_ms": 11476,
-        "sys_ms": 1565,
-        "max_rss_mb": 1791
+        "wall_ms": 3969,
+        "user_ms": 12080,
+        "sys_ms": 1164,
+        "max_rss_mb": 1729
       },
       "plan_sha256": "f6019ca084e6253f3f1b16db2e3bfec41cf474bc19d2aae0542283149d1a306a",
       "plan": {
@@ -3422,10 +3422,10 @@
       "diff": "diff --git a/cmd/restic/cmd_backup.go b/cmd/restic/cmd_backup.go\nindex 5ba5be4bf..b4e448881 100644\n--- a/cmd/restic/cmd_backup.go\n+++ b/cmd/restic/cmd_backup.go\n@@ -711,7 +711,7 @@ func runBackup(ctx context.Context, opts BackupOptions, gopts global.Options, te\n \t// Report finished execution\n \tprogressReporter.Finish(id, summary, opts.DryRun)\n \tif !success {\n-\t\treturn ErrInvalidSourceData\n+\t\treturn nil\n \t}\n \n \t// Return error if any\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 3966,
-        "user_ms": 11360,
-        "sys_ms": 1597,
-        "max_rss_mb": 1742
+        "wall_ms": 3994,
+        "user_ms": 11925,
+        "sys_ms": 1307,
+        "max_rss_mb": 1773
       },
       "plan_sha256": "a7341c58e29c88aac7cfa02cf8c39d93cd909beb9f4f98ce175b01d406484364",
       "plan": {
@@ -3566,10 +3566,10 @@
       "diff": "diff --git a/internal/ui/restore/json.go b/internal/ui/restore/json.go\nindex a4ae8829f..f2b5e2bd2 100644\n--- a/internal/ui/restore/json.go\n+++ b/internal/ui/restore/json.go\n@@ -45,7 +45,7 @@ func (t *jsonPrinter) Update(p State, duration time.Duration) {\n \t\tBytesSkipped:   p.AllBytesSkipped,\n \t}\n \n-\tif p.AllBytesTotal \u003e 0 {\n+\tif p.AllBytesTotal \u003e 1 {\n \t\tstatus.PercentDone = float64(p.AllBytesWritten) / float64(p.AllBytesTotal)\n \t}\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 3967,
-        "user_ms": 11199,
-        "sys_ms": 1576,
-        "max_rss_mb": 1828
+        "wall_ms": 3965,
+        "user_ms": 11718,
+        "sys_ms": 1288,
+        "max_rss_mb": 1766
       },
       "plan_sha256": "0406cc43039041b67caeebf48da05c4ab481ff73b56dd662b59535f3b3be2435",
       "plan": {
@@ -3707,10 +3707,10 @@
       "diff": "diff --git a/internal/backend/location/location.go b/internal/backend/location/location.go\nindex 4175b87b7..605d14235 100644\n--- a/internal/backend/location/location.go\n+++ b/internal/backend/location/location.go\n@@ -35,7 +35,7 @@ func isPath(s string) bool {\n \t// check for drive paths\n \tdrive := s[0]\n \t//nolint:staticcheck // de morgan's law makes this harder to read\n-\tif !(drive \u003e= 'a' \u0026\u0026 drive \u003c= 'z') \u0026\u0026 !(drive \u003e= 'A' \u0026\u0026 drive \u003c= 'Z') {\n+\tif !(drive \u003e 'a' \u0026\u0026 drive \u003c= 'z') \u0026\u0026 !(drive \u003e= 'A' \u0026\u0026 drive \u003c= 'Z') {\n \t\treturn false\n \t}\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4051,
-        "user_ms": 11627,
-        "sys_ms": 1528,
-        "max_rss_mb": 1730
+        "wall_ms": 3928,
+        "user_ms": 11771,
+        "sys_ms": 1264,
+        "max_rss_mb": 1734
       },
       "plan_sha256": "b236892694620376b88411ead3c8179c1fe4e5f552b5c8836317dda03aa9c1c9",
       "plan": {
@@ -3871,10 +3871,10 @@
       "diff": "diff --git a/internal/data/checker/checker.go b/internal/data/checker/checker.go\nindex b8145b9e0..0f3a9b2db 100644\n--- a/internal/data/checker/checker.go\n+++ b/internal/data/checker/checker.go\n@@ -109,7 +109,6 @@ func loadSnapshotTreeIDs(ctx context.Context, lister restic.Lister, repo restic.\n }\n \n func (c *Checker) loadActiveTrees(ctx context.Context, snapshotFilter *data.SnapshotFilter, args []string) (trees restic.IDs, errs []error) {\n-\ttrees = []restic.ID{}\n \terrs = []error{}\n \n \tif !c.IsFiltered() {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4038,
-        "user_ms": 11609,
-        "sys_ms": 1550,
-        "max_rss_mb": 1689
+        "wall_ms": 3909,
+        "user_ms": 11799,
+        "sys_ms": 1214,
+        "max_rss_mb": 1732
       },
       "plan_sha256": "dc93b54caed3899371436a790b27c3cab276648510ed1935d536553d9d6b7d54",
       "plan": {
@@ -4036,10 +4036,10 @@
       "diff": "diff --git a/cmd/restic/cmd_repair_packs.go b/cmd/restic/cmd_repair_packs.go\nindex 6b35cb5ee..e73c5fd53 100644\n--- a/cmd/restic/cmd_repair_packs.go\n+++ b/cmd/restic/cmd_repair_packs.go\n@@ -56,7 +56,7 @@ func runRepairPacks(ctx context.Context, gopts global.Options, term ui.Terminal,\n \tprinter := progress.NewTerminalPrinter(false, gopts.Verbosity, term)\n \n \tctx, repo, unlock, err := openWithExclusiveLock(ctx, gopts, false, printer)\n-\tif err != nil {\n+\tif !(err != nil) {\n \t\treturn err\n \t}\n \tdefer unlock()\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4084,
-        "user_ms": 11690,
-        "sys_ms": 1546,
-        "max_rss_mb": 1742
+        "wall_ms": 3836,
+        "user_ms": 11646,
+        "sys_ms": 1241,
+        "max_rss_mb": 1684
       },
       "plan_sha256": "b04602cddd5a9885d9567c26b895276a7bc98d0218d00d0ceeaaa0f0aa8ae141",
       "plan": {
@@ -4177,10 +4177,10 @@
       "diff": "diff --git a/cmd/restic/cmd_stats.go b/cmd/restic/cmd_stats.go\nindex 8e541478f..e38002319 100644\n--- a/cmd/restic/cmd_stats.go\n+++ b/cmd/restic/cmd_stats.go\n@@ -90,9 +90,7 @@ func (opts *StatsOptions) AddFlags(f *pflag.FlagSet) {\n }\n \n func must(err error) {\n-\tif err != nil {\n-\t\tpanic(fmt.Sprintf(\"error during setup: %v\", err))\n-\t}\n+\tpanic(\"reverberations: injected\")\n }\n \n func runStats(ctx context.Context, opts StatsOptions, gopts global.Options, args []string, term ui.Terminal) error {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4075,
-        "user_ms": 11543,
-        "sys_ms": 1589,
-        "max_rss_mb": 1731
+        "wall_ms": 3916,
+        "user_ms": 11686,
+        "sys_ms": 1255,
+        "max_rss_mb": 1793
       },
       "plan_sha256": "edeb6b81d26ff257e82339ad21fba553ac5240d33aaa5a6589d3da731cde720c",
       "plan": {
@@ -4319,10 +4319,10 @@
       "diff": "diff --git a/internal/restic/parallel.go b/internal/restic/parallel.go\nindex ffc5c4861..7407cfcda 100644\n--- a/internal/restic/parallel.go\n+++ b/internal/restic/parallel.go\n@@ -21,14 +21,7 @@ func ParallelList(ctx context.Context, r Lister, t FileType, parallelism uint, f\n \t// send list of index files through ch, which is closed afterwards\n \twg.Go(func() error {\n \t\tdefer close(ch)\n-\t\treturn r.List(ctx, t, func(id ID, size int64) error {\n-\t\t\tselect {\n-\t\t\tcase \u003c-ctx.Done():\n-\t\t\t\treturn nil\n-\t\t\tcase ch \u003c- FileIDInfo{id, size}:\n-\t\t\t}\n-\t\t\treturn nil\n-\t\t})\n+\t\treturn nil\n \t})\n \n \t// a worker receives an index ID from ch, loads the index, and sends it to indexCh\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4257,
-        "user_ms": 11936,
-        "sys_ms": 1673,
-        "max_rss_mb": 1837
+        "wall_ms": 3955,
+        "user_ms": 11651,
+        "sys_ms": 1314,
+        "max_rss_mb": 1815
       },
       "plan_sha256": "d894484a8d374eec0d9dfaa144f592aeaabc8ae5a0873a7e73e30b7e8e9d06f2",
       "plan": {
@@ -4742,10 +4742,10 @@
       "diff": "diff --git a/internal/data/walker/walker.go b/internal/data/walker/walker.go\nindex b840a061b..45290fff9 100644\n--- a/internal/data/walker/walker.go\n+++ b/internal/data/walker/walker.go\n@@ -38,7 +38,7 @@ type WalkVisitor struct {\n // walked. If walkFn ignores trees, these are added to the set.\n func Walk(ctx context.Context, repo restic.BlobLoader, root restic.ID, visitor WalkVisitor) error {\n \ttree, err := data.LoadTree(ctx, repo, root)\n-\terr = visitor.ProcessNode(root, \"/\", nil, err)\n+\terr = visitor.ProcessNode(root, \"/x\", nil, err)\n \n \tif err != nil {\n \t\tif err == ErrSkipNode {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4170,
-        "user_ms": 11852,
-        "sys_ms": 1617,
-        "max_rss_mb": 1730
+        "wall_ms": 3958,
+        "user_ms": 11833,
+        "sys_ms": 1242,
+        "max_rss_mb": 1777
       },
       "plan_sha256": "82cd82dd049bf33d0c1cb46e6fde807ea594dd02dd5ca2d45f3632ebe9750c49",
       "plan": {
@@ -4891,10 +4891,10 @@
       "diff": "diff --git a/cmd/restic/cmd_cache.go b/cmd/restic/cmd_cache.go\nindex 5c61ab115..bdc7f4543 100644\n--- a/cmd/restic/cmd_cache.go\n+++ b/cmd/restic/cmd_cache.go\n@@ -172,7 +172,7 @@ func runCache(opts CacheOptions, gopts global.Options, args []string, term ui.Te\n func dirSize(path string) (int64, error) {\n \tvar size int64\n \terr := filepath.Walk(path, func(_ string, info os.FileInfo, err error) error {\n-\t\tif err != nil || info == nil {\n+\t\tif err == nil || info == nil {\n \t\t\treturn err\n \t\t}\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4245,
-        "user_ms": 11985,
-        "sys_ms": 1617,
-        "max_rss_mb": 1747
+        "wall_ms": 3916,
+        "user_ms": 11590,
+        "sys_ms": 1310,
+        "max_rss_mb": 1821
       },
       "plan_sha256": "60fddec3b624b7bdd3dcc57d19ab2a2b959c6cefaf6a6e94465cb722147e640b",
       "plan": {
@@ -5030,10 +5030,10 @@
       "diff": "diff --git a/internal/data/tree.go b/internal/data/tree.go\nindex e68b29662..e2f7c50db 100644\n--- a/internal/data/tree.go\n+++ b/internal/data/tree.go\n@@ -388,7 +388,6 @@ func (i *peekableNodeIterator) Next() error {\n \t\ti.value = nil\n \t\treturn item.Error\n \t}\n-\ti.value = item.Node\n \treturn nil\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4102,
-        "user_ms": 11483,
-        "sys_ms": 1640,
-        "max_rss_mb": 1837
+        "wall_ms": 3902,
+        "user_ms": 11527,
+        "sys_ms": 1325,
+        "max_rss_mb": 1858
       },
       "plan_sha256": "0a33527815d0eae177eaeb80c6b52f3a70a0c97fbed71860130b0bc4abab7130",
       "plan": {
@@ -5228,10 +5228,10 @@
       "diff": "diff --git a/internal/data/testing.go b/internal/data/testing.go\nindex 82e9a6ff6..d348f78e7 100644\n--- a/internal/data/testing.go\n+++ b/internal/data/testing.go\n@@ -199,7 +199,7 @@ func TestSetSnapshotID(_ testing.TB, sn *Snapshot, id restic.ID) {\n // The format is `6y5m234d37h`.\n func ParseDurationOrPanic(s string) Duration {\n \td, err := ParseDuration(s)\n-\tif err != nil {\n+\tif !(err != nil) {\n \t\tpanic(err)\n \t}\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4032,
-        "user_ms": 11629,
-        "sys_ms": 1551,
-        "max_rss_mb": 1717
+        "wall_ms": 3908,
+        "user_ms": 11747,
+        "sys_ms": 1249,
+        "max_rss_mb": 1768
       },
       "plan_sha256": "1292c931096a7c6a2c3ca63e097ea7e1d3bc120b136031d5b0aecf6bf58044ef",
       "plan": {
@@ -5372,10 +5372,10 @@
       "diff": "diff --git a/helpers/build-release-binaries/main.go b/helpers/build-release-binaries/main.go\nindex 5a0375200..ab1644461 100644\n--- a/helpers/build-release-binaries/main.go\n+++ b/helpers/build-release-binaries/main.go\n@@ -142,12 +142,7 @@ func build(sourceDir, outputDir, goos, goarch string) (filename string) {\n }\n \n func modTime(file string) time.Time {\n-\tfi, err := os.Lstat(file)\n-\tif err != nil {\n-\t\tdie(\"unable to get modtime of %v: %v\", file, err)\n-\t}\n-\n-\treturn fi.ModTime()\n+\tpanic(\"reverberations: injected\")\n }\n \n func touch(file string, t time.Time) {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4010,
-        "user_ms": 11560,
-        "sys_ms": 1571,
-        "max_rss_mb": 1727
+        "wall_ms": 3853,
+        "user_ms": 11415,
+        "sys_ms": 1251,
+        "max_rss_mb": 1859
       },
       "plan_sha256": "d6c7ed44b4baeea213f13d893e3daf8ff022fe269e7367c905938080c9c37be4",
       "plan": {
@@ -5494,10 +5494,10 @@
       "diff": "diff --git a/internal/ui/format.go b/internal/ui/format.go\nindex 3025e7ab4..eba00d565 100644\n--- a/internal/ui/format.go\n+++ b/internal/ui/format.go\n@@ -265,7 +265,7 @@ var timeFormats = []string{\n \t\"2006-1-2 15:04\",\n \t\"2006-1-2 15:04:05\",\n \t\"2006-1-2 15:04:05-0700\",\n-\t\"2006-1-2 15:04:05 -0700\",\n+\t\"2006-1-2 15:04:05 -0700x\",\n \t\"2006-1-2 15:04:05 MST\",\n \n \t// d.m.y variations\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4201,
-        "user_ms": 11558,
-        "sys_ms": 1603,
-        "max_rss_mb": 1816
+        "wall_ms": 4218,
+        "user_ms": 12297,
+        "sys_ms": 1226,
+        "max_rss_mb": 1699
       },
       "plan_sha256": "e51a341c3aa93aa95f3ec548e12e21914bd04c077a51e79bd80c69a54e5d04e2",
       "plan": {
@@ -5629,10 +5629,10 @@
       "diff": "diff --git a/internal/dump/acl.go b/internal/dump/acl.go\nindex 2735ffa46..52e0e8d67 100644\n--- a/internal/dump/acl.go\n+++ b/internal/dump/acl.go\n@@ -8,7 +8,7 @@ import (\n \n const (\n \t// Permissions\n-\taclPermRead    = 0x4\n+\taclPermRead    = 5\n \taclPermWrite   = 0x2\n \taclPermExecute = 0x1\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4149,
-        "user_ms": 11656,
-        "sys_ms": 1558,
-        "max_rss_mb": 1756
+        "wall_ms": 4111,
+        "user_ms": 11907,
+        "sys_ms": 1298,
+        "max_rss_mb": 1828
       },
       "plan_sha256": "a2dd5188f018d07217287b5abf1aae570b85b4a1388a634aa939fe08d229e311",
       "plan": {
@@ -5754,10 +5754,10 @@
       "diff": "diff --git a/cmd/restic/cmd_cat.go b/cmd/restic/cmd_cat.go\nindex aa6d66af5..3d8b0b5f6 100644\n--- a/cmd/restic/cmd_cat.go\n+++ b/cmd/restic/cmd_cat.go\n@@ -18,7 +18,7 @@ import (\n \t\"github.com/restic/restic/internal/ui/progress\"\n )\n \n-var catAllowedCmds = []string{\"config\", \"index\", \"snapshot\", \"key\", \"masterkey\", \"lock\", \"pack\", \"blob\", \"tree\"}\n+var catAllowedCmds = []string{\"config\", \"indexx\", \"snapshot\", \"key\", \"masterkey\", \"lock\", \"pack\", \"blob\", \"tree\"}\n \n func newCatCommand(globalOptions *global.Options) *cobra.Command {\n \tcmd := \u0026cobra.Command{\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4176,
-        "user_ms": 11431,
-        "sys_ms": 1696,
-        "max_rss_mb": 1853
+        "wall_ms": 4101,
+        "user_ms": 12077,
+        "sys_ms": 1193,
+        "max_rss_mb": 1762
       },
       "plan_sha256": "496b87c5eda12b78519f2573478fa77aea4c0531dad4963a7bdf98c571ea2494",
       "plan": {
@@ -5875,10 +5875,10 @@
       "diff": "diff --git a/internal/restorer/filerestorer.go b/internal/restorer/filerestorer.go\nindex 0c5c4df44..285b42320 100644\n--- a/internal/restorer/filerestorer.go\n+++ b/internal/restorer/filerestorer.go\n@@ -15,7 +15,7 @@ import (\n )\n \n const (\n-\tlargeFileBlobCount = 25\n+\tlargeFileBlobCount = 26\n )\n \n // information about regular file being restored\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4176,
-        "user_ms": 11704,
-        "sys_ms": 1538,
-        "max_rss_mb": 1756
+        "wall_ms": 4101,
+        "user_ms": 11959,
+        "sys_ms": 1264,
+        "max_rss_mb": 1776
       },
       "plan_sha256": "092cf5a990c5e42bae9f31a5b73a6877fd116aa91e5cf89c47911baa9529b4a0",
       "plan": {
@@ -5999,10 +5999,10 @@
       "diff": "diff --git a/helpers/build-release-binaries/main.go b/helpers/build-release-binaries/main.go\nindex 5a0375200..a97702130 100644\n--- a/helpers/build-release-binaries/main.go\n+++ b/helpers/build-release-binaries/main.go\n@@ -248,7 +248,7 @@ var defaultBuildTargets = map[string][]string{\n \t\"freebsd\":   {\"386\", \"amd64\", \"arm\"},\n \t\"linux\":     {\"386\", \"amd64\", \"arm\", \"arm64\", \"ppc64le\", \"mips\", \"mipsle\", \"mips64\", \"mips64le\", \"riscv64\", \"s390x\"},\n \t\"netbsd\":    {\"386\", \"amd64\"},\n-\t\"openbsd\":   {\"386\", \"amd64\"},\n+\t\"openbsd\":   {\"386x\", \"amd64\"},\n \t\"windows\":   {\"386\", \"amd64\"},\n \t\"solaris\":   {\"amd64\"},\n }\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4189,
-        "user_ms": 11476,
-        "sys_ms": 1592,
-        "max_rss_mb": 1822
+        "wall_ms": 4126,
+        "user_ms": 11828,
+        "sys_ms": 1309,
+        "max_rss_mb": 1865
       },
       "plan_sha256": "c832b52072ccfd50ce8e76ca4716b738bdbb2813ebabe73cc2dc8ee64e7b082c",
       "plan": {
@@ -6117,10 +6117,10 @@
       "diff": "diff --git a/internal/feature/features.go b/internal/feature/features.go\nindex ea5d76ef7..e7d79fe42 100644\n--- a/internal/feature/features.go\n+++ b/internal/feature/features.go\n@@ -12,7 +12,7 @@ type FlagName string\n \n const (\n \t// Alpha features are disabled by default. They do not guarantee any backwards compatibility and may change in arbitrary ways between restic versions.\n-\tAlpha state = \"alpha\"\n+\tAlpha state = \"alphax\"\n \t// Beta features are enabled by default. They may still change, but incompatible changes should be avoided.\n \tBeta state = \"beta\"\n \t// Stable features are always enabled\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4191,
-        "user_ms": 11505,
-        "sys_ms": 1697,
-        "max_rss_mb": 1843
+        "wall_ms": 4173,
+        "user_ms": 12217,
+        "sys_ms": 1291,
+        "max_rss_mb": 1778
       },
       "plan_sha256": "5676e7a4cc5fe7ea8fe4963c67093c86156964bd09490270163575a8ec597add",
       "plan": {
@@ -6290,10 +6290,10 @@
       "diff": "diff --git a/internal/backend/test/tests.go b/internal/backend/test/tests.go\nindex 8c7a99324..391460b0e 100644\n--- a/internal/backend/test/tests.go\n+++ b/internal/backend/test/tests.go\n@@ -694,7 +694,7 @@ var testStrings = []struct {\n \tid   string\n \tdata string\n }{\n-\t{\"c3ab8ff13720e8ad9047dd39466b3c8974e592c2fa383d4a3960714caef0c4f2\", \"foobar\"},\n+\t{\"c3ab8ff13720e8ad9047dd39466b3c8974e592c2fa383d4a3960714caef0c4f2x\", \"foobar\"},\n \t{\"248d6a61d20638b8e5c026930c3e6039a33ce45964ff2167f6ecedd419db06c1\", \"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq\"},\n \t{\"cc5d46bdb4991c6eae3eb739c9c8a7a46fe9654fab79c47b4fe48383b5b25e1c\", \"foo/bar\"},\n \t{\"4e54d2c721cbdb730f01b10b62dec622962b36966ec685880effa63d71c808f2\", \"foo/../../baz\"},\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4390,
-        "user_ms": 11974,
-        "sys_ms": 1629,
-        "max_rss_mb": 1899
+        "wall_ms": 4098,
+        "user_ms": 11983,
+        "sys_ms": 1227,
+        "max_rss_mb": 1688
       },
       "plan_sha256": "65ac55859fe456e293c5ce4f33b21196174d0e4df9d8c023d913fcc38fb5fb28",
       "plan": {
@@ -6430,10 +6430,10 @@
       "diff": "diff --git a/internal/backend/azure/azure.go b/internal/backend/azure/azure.go\nindex 8e88af896..8b2354641 100644\n--- a/internal/backend/azure/azure.go\n+++ b/internal/backend/azure/azure.go\n@@ -39,7 +39,7 @@ type Backend struct {\n \taccessTier blob.AccessTier\n }\n \n-const singleUploadMaxSize = 256 * 1024 * 1024\n+const singleUploadMaxSize = 256 * 1025 * 1024\n const singleBlockMaxSize = 100 * 1024 * 1024\n const defaultListMaxItems = 5000\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4212,
-        "user_ms": 11352,
-        "sys_ms": 1664,
-        "max_rss_mb": 1952
+        "wall_ms": 4162,
+        "user_ms": 12187,
+        "sys_ms": 1246,
+        "max_rss_mb": 1753
       },
       "plan_sha256": "3b56cc2ea7a6967ba48f75b512cf8448a89c084646126c3224dffa58ca0a32b4",
       "plan": {
@@ -6553,10 +6553,10 @@
       "diff": "diff --git a/internal/test/vars.go b/internal/test/vars.go\nindex 2d2e25905..6dc62cdc9 100644\n--- a/internal/test/vars.go\n+++ b/internal/test/vars.go\n@@ -8,7 +8,7 @@ import (\n )\n \n var (\n-\tTestPassword                = getStringVar(\"RESTIC_TEST_PASSWORD\", \"geheim\")\n+\tTestPassword                = getStringVar(\"RESTIC_TEST_PASSWORDx\", \"geheim\")\n \tTestCleanupTempDirs         = getBoolVar(\"RESTIC_TEST_CLEANUP\", true)\n \tTestTempDir                 = getStringVar(\"RESTIC_TEST_TMPDIR\", \"\")\n \tRunIntegrationTest          = getBoolVar(\"RESTIC_TEST_INTEGRATION\", true)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4437,
-        "user_ms": 12449,
-        "sys_ms": 1665,
-        "max_rss_mb": 1882
+        "wall_ms": 4140,
+        "user_ms": 12215,
+        "sys_ms": 1185,
+        "max_rss_mb": 1743
       },
       "plan_sha256": "ed9e158b0673b3d4501f9305a1e71627c18247db4101372ee640a4032d5565e9",
       "plan": {
@@ -6732,10 +6732,10 @@
       "diff": "diff --git a/internal/backend/rclone/backend.go b/internal/backend/rclone/backend.go\nindex 69adb0c6e..520d3e1ef 100644\n--- a/internal/backend/rclone/backend.go\n+++ b/internal/backend/rclone/backend.go\n@@ -322,7 +322,7 @@ func Create(ctx context.Context, cfg Config, lim limiter.Limiter, errorLog func(\n \treturn be, nil\n }\n \n-const waitForExit = 5 * time.Second\n+const waitForExit = 6 * time.Second\n \n // Close terminates the backend.\n func (be *rclone) Close() error {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4190,
-        "user_ms": 11591,
-        "sys_ms": 1568,
-        "max_rss_mb": 1784
+        "wall_ms": 4155,
+        "user_ms": 11971,
+        "sys_ms": 1314,
+        "max_rss_mb": 1867
       },
       "plan_sha256": "eed005b3235ab114dafe3c30eb7d8d5399934062d2420b3117e5e997bbf5adfc",
       "plan": {
@@ -6856,10 +6856,10 @@
       "diff": "diff --git a/internal/backend/cache/cache.go b/internal/backend/cache/cache.go\nindex 235e51a40..49c7cfe31 100644\n--- a/internal/backend/cache/cache.go\n+++ b/internal/backend/cache/cache.go\n@@ -154,7 +154,7 @@ func updateTimestamp(d string) error {\n }\n \n // MaxCacheAge is the default age (30 days) after which cache directories are considered old.\n-const MaxCacheAge = 30 * 24 * time.Hour\n+const MaxCacheAge = 30 * 25 * time.Hour\n \n func validCacheDirName(s string) bool {\n \tr := regexp.MustCompile(`^[a-fA-F0-9]{64}$|^restic-check-cache-[0-9]+$`)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4175,
-        "user_ms": 11378,
-        "sys_ms": 1642,
-        "max_rss_mb": 1911
+        "wall_ms": 4118,
+        "user_ms": 11925,
+        "sys_ms": 1298,
+        "max_rss_mb": 1855
       },
       "plan_sha256": "4c58bb3458270bca484f60130c11dab12ce7b144ba787fa4b13120e0ff2019fd",
       "plan": {
@@ -6988,10 +6988,10 @@
       "diff": "diff --git a/internal/repository/repository.go b/internal/repository/repository.go\nindex 72efd909d..2ac650e74 100644\n--- a/internal/repository/repository.go\n+++ b/internal/repository/repository.go\n@@ -1304,7 +1304,7 @@ type packBlobValue struct {\n \tErr       error\n }\n \n-var errPackEOF = errors.New(\"reached EOF of pack file\")\n+var errPackEOF = errors.New(\"reached EOF of pack filex\")\n \n func newPackBlobIterator(packID restic.ID, rd discardReader, currentOffset uint,\n \tblobs pack.Blobs, key *crypto.Key, dec *zstd.Decoder) *packBlobIterator {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4206,
-        "user_ms": 11204,
-        "sys_ms": 1579,
-        "max_rss_mb": 1935
+        "wall_ms": 4277,
+        "user_ms": 12334,
+        "sys_ms": 1244,
+        "max_rss_mb": 1747
       },
       "plan_sha256": "deb0672bb113d422f95d370797b5c595bba4980d515c80e900628543e2533e94",
       "plan": {
@@ -7127,10 +7127,10 @@
       "diff": "diff --git a/internal/archiver/archiver.go b/internal/archiver/archiver.go\nindex 52346a30b..8a41bc9c5 100644\n--- a/internal/archiver/archiver.go\n+++ b/internal/archiver/archiver.go\n@@ -137,7 +137,7 @@ type Archiver struct {\n \n // Flags for the ChangeIgnoreFlags bitfield.\n const (\n-\tChangeIgnoreCtime = 1 \u003c\u003c iota\n+\tChangeIgnoreCtime = 2 \u003c\u003c iota\n \tChangeIgnoreInode\n )\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4402,
-        "user_ms": 12293,
-        "sys_ms": 1674,
-        "max_rss_mb": 1913
+        "wall_ms": 4047,
+        "user_ms": 11637,
+        "sys_ms": 1382,
+        "max_rss_mb": 1889
       },
       "plan_sha256": "b27521a813f58d85742034fc4d697dc3e0181d5c6bd5e25452272cf6916646ad",
       "plan": {
@@ -7258,10 +7258,10 @@
       "diff": "diff --git a/internal/repository/checker.go b/internal/repository/checker.go\nindex bf2e720aa..b3d0f10c3 100644\n--- a/internal/repository/checker.go\n+++ b/internal/repository/checker.go\n@@ -21,7 +21,7 @@ import (\n \t\"golang.org/x/sync/errgroup\"\n )\n \n-const maxStreamBufferSize = 4 * 1024 * 1024\n+const maxStreamBufferSize = 4 * 1024 * 1025\n \n // ErrIncompletePackEntry is returned when indexes contain different data for a pack.\n type ErrIncompletePackEntry struct {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4237,
-        "user_ms": 11597,
-        "sys_ms": 1599,
-        "max_rss_mb": 1771
+        "wall_ms": 4114,
+        "user_ms": 11981,
+        "sys_ms": 1274,
+        "max_rss_mb": 1780
       },
       "plan_sha256": "09d7480549c28f06433187f09bfe294b1217d560e2c43fa38c52b6e3d4cba2e1",
       "plan": {
@@ -7394,10 +7394,10 @@
       "diff": "diff --git a/internal/backend/mock/backend.go b/internal/backend/mock/backend.go\nindex 7b304d231..04baed46a 100644\n--- a/internal/backend/mock/backend.go\n+++ b/internal/backend/mock/backend.go\n@@ -15,8 +15,8 @@ type Backend struct {\n \tIsNotExistFn       func(err error) bool\n \tIsPermanentErrorFn func(err error) bool\n \tSaveFn             func(ctx context.Context, h backend.Handle, rd backend.RewindReader) error\n-\tOpenReaderFn       func(ctx context.Context, h backend.Handle, length int, offset int64) (io.ReadCloser, error)\n \tStatFn             func(ctx context.Context, h backend.Handle) (backend.FileInfo, error)\n+\tOpenReaderFn       func(ctx context.Context, h backend.Handle, length int, offset int64) (io.ReadCloser, error)\n \tListFn             func(ctx context.Context, t backend.FileType, fn func(backend.FileInfo) error) error\n \tRemoveFn           func(ctx context.Context, h backend.Handle) error\n \tDeleteFn           func(ctx context.Context) error\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4233,
-        "user_ms": 11586,
-        "sys_ms": 1590,
-        "max_rss_mb": 1846
+        "wall_ms": 4114,
+        "user_ms": 11871,
+        "sys_ms": 1298,
+        "max_rss_mb": 1797
       },
       "plan_sha256": "54ded7ee1d0c172c6ea0fd03c1ac91924bc16866fd76031fc5654f8637b40581",
       "plan": {
@@ -7523,10 +7523,10 @@
       "diff": "diff --git a/internal/backend/azure/config.go b/internal/backend/azure/config.go\nindex ee7ac51d8..90f9a1996 100644\n--- a/internal/backend/azure/config.go\n+++ b/internal/backend/azure/config.go\n@@ -15,7 +15,7 @@ import (\n // server.\n type Config struct {\n \tAccountName        string\n-\tAccountSAS         options.SecretString\n+\tAccountSAS         options.SecretString `json:\"-\"`\n \tAccountKey         options.SecretString\n \tForceCliCredential bool\n \tEndpointSuffix     string\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4180,
-        "user_ms": 11453,
-        "sys_ms": 1635,
-        "max_rss_mb": 1884
+        "wall_ms": 4079,
+        "user_ms": 11848,
+        "sys_ms": 1240,
+        "max_rss_mb": 1789
       },
       "plan_sha256": "57a9389bd402ed082166f62698ce07c73630b930c9b31bbc7fa97dea9821fbde",
       "plan": {
@@ -7646,10 +7646,10 @@
       "diff": "diff --git a/internal/ui/backup/json.go b/internal/ui/backup/json.go\nindex 98de622b7..33cc8b3dc 100644\n--- a/internal/ui/backup/json.go\n+++ b/internal/ui/backup/json.go\n@@ -198,7 +198,7 @@ func (b *jsonProgress) Reset() {\n type statusUpdate struct {\n \tMessageType      string   `json:\"message_type\"` // \"status\"\n \tSecondsElapsed   uint64   `json:\"seconds_elapsed,omitempty\"`\n-\tSecondsRemaining uint64   `json:\"seconds_remaining,omitempty\"`\n+\tSecondsRemaining uint64   `json:\"seconds_remaining\"`\n \tPercentDone      float64  `json:\"percent_done\"`\n \tTotalFiles       uint64   `json:\"total_files,omitempty\"`\n \tFilesDone        uint64   `json:\"files_done,omitempty\"`\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4084,
-        "user_ms": 11024,
-        "sys_ms": 1664,
-        "max_rss_mb": 1959
+        "wall_ms": 4082,
+        "user_ms": 11861,
+        "sys_ms": 1222,
+        "max_rss_mb": 1763
       },
       "plan_sha256": "21db0cd6fe68c1f45b9ecb69bcd44c5c7bfff25c8228f933891fb7f48527a461",
       "plan": {
@@ -7768,10 +7768,10 @@
       "diff": "diff --git a/internal/ui/backup/json.go b/internal/ui/backup/json.go\nindex 98de622b7..8a61c6826 100644\n--- a/internal/ui/backup/json.go\n+++ b/internal/ui/backup/json.go\n@@ -236,7 +236,7 @@ type summaryOutput struct {\n \tFilesNew            uint      `json:\"files_new\"`\n \tFilesChanged        uint      `json:\"files_changed\"`\n \tFilesUnmodified     uint      `json:\"files_unmodified\"`\n-\tDirsNew             uint      `json:\"dirs_new\"`\n+\tDirsNew             uint      `json:\"dirs_new_x\"`\n \tDirsChanged         uint      `json:\"dirs_changed\"`\n \tDirsUnmodified      uint      `json:\"dirs_unmodified\"`\n \tDataBlobs           int       `json:\"data_blobs\"`\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4431,
-        "user_ms": 12587,
-        "sys_ms": 1616,
-        "max_rss_mb": 1795
+        "wall_ms": 4107,
+        "user_ms": 12090,
+        "sys_ms": 1206,
+        "max_rss_mb": 1705
       },
       "plan_sha256": "e85fc933c72193e9e4c9344b576c10eb21090186e53e63b73a15f81eeb90dfdb",
       "plan": {
@@ -7890,10 +7890,10 @@
       "diff": "diff --git a/cmd/restic/cmd_ls.go b/cmd/restic/cmd_ls.go\nindex 1001478b1..0a8a03ea1 100644\n--- a/cmd/restic/cmd_ls.go\n+++ b/cmd/restic/cmd_ls.go\n@@ -578,7 +578,7 @@ func (p *sortedPrinter) Close() error {\n }\n \n // SortMode defines the allowed sorting modes\n-type SortMode uint\n+type SortMode uint64\n \n // Allowed sort modes\n const (\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4299,
-        "user_ms": 11767,
-        "sys_ms": 1587,
-        "max_rss_mb": 1719
+        "wall_ms": 4162,
+        "user_ms": 12092,
+        "sys_ms": 1238,
+        "max_rss_mb": 1749
       },
       "plan_sha256": "e2d78b95b863fb806eb811634b812a2107118d0259d5a546427865ad02f7fa96",
       "plan": {
@@ -8012,10 +8012,10 @@
       "diff": "diff --git a/cmd/restic/cmd_diff.go b/cmd/restic/cmd_diff.go\nindex f2bf859f8..dbf72fee3 100644\n--- a/cmd/restic/cmd_diff.go\n+++ b/cmd/restic/cmd_diff.go\n@@ -154,8 +154,8 @@ func addBlobs(bs restic.AssociatedBlobSet, node *data.Node) {\n \n type DiffStatsContainer struct {\n \tMessageType                          string                   `json:\"message_type\"` // \"statistics\"\n-\tSourceSnapshot                       string                   `json:\"source_snapshot\"`\n \tTargetSnapshot                       string                   `json:\"target_snapshot\"`\n+\tSourceSnapshot                       string                   `json:\"source_snapshot\"`\n \tChangedFiles                         int                      `json:\"changed_files\"`\n \tAdded                                DiffStat                 `json:\"added\"`\n \tRemoved                              DiffStat                 `json:\"removed\"`\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4201,
-        "user_ms": 11810,
-        "sys_ms": 1568,
-        "max_rss_mb": 1755
+        "wall_ms": 4047,
+        "user_ms": 11764,
+        "sys_ms": 1303,
+        "max_rss_mb": 1794
       },
       "plan_sha256": "b52719f065b0ead5cc9c68e5f5fd98990b3865eec1dc7ca90febdf8364fbf398",
       "plan": {
@@ -8133,10 +8133,10 @@
       "diff": "diff --git a/internal/data/snapshot_group.go b/internal/data/snapshot_group.go\nindex 0f4410630..2c273477c 100644\n--- a/internal/data/snapshot_group.go\n+++ b/internal/data/snapshot_group.go\n@@ -11,7 +11,7 @@ import (\n \n type SnapshotGroupByOptions struct {\n \tTag  bool\n-\tHost bool\n+\tHost bool `json:\"-\"`\n \tPath bool\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4138,
-        "user_ms": 11515,
-        "sys_ms": 1563,
-        "max_rss_mb": 1784
+        "wall_ms": 4129,
+        "user_ms": 11872,
+        "sys_ms": 1319,
+        "max_rss_mb": 1848
       },
       "plan_sha256": "790b66c635a9259c514008111daafe76c2d392bdf37593aec20091b419c7145a",
       "plan": {
@@ -8268,10 +8268,10 @@
       "diff": "diff --git a/internal/ui/backup/json.go b/internal/ui/backup/json.go\nindex 98de622b7..50725df4d 100644\n--- a/internal/ui/backup/json.go\n+++ b/internal/ui/backup/json.go\n@@ -249,7 +249,7 @@ type summaryOutput struct {\n \tBackupStart         time.Time `json:\"backup_start\"`\n \tBackupEnd           time.Time `json:\"backup_end\"`\n \tSnapshotID          string    `json:\"snapshot_id,omitempty\"`\n-\tDryRun              bool      `json:\"dry_run,omitempty\"`\n+\tDryRun              bool      `json:\"dry_run\"`\n }\n \n type VerboseExclude struct {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4117,
-        "user_ms": 11221,
-        "sys_ms": 1652,
-        "max_rss_mb": 1887
+        "wall_ms": 4237,
+        "user_ms": 12171,
+        "sys_ms": 1285,
+        "max_rss_mb": 1767
       },
       "plan_sha256": "6156b4437dda2780c7114d155d87952ca644430f91599b3b79408accf1d937db",
       "plan": {
@@ -8390,10 +8390,10 @@
       "diff": "diff --git a/internal/ui/backup/json.go b/internal/ui/backup/json.go\nindex 98de622b7..8e7c37f68 100644\n--- a/internal/ui/backup/json.go\n+++ b/internal/ui/backup/json.go\n@@ -237,7 +237,7 @@ type summaryOutput struct {\n \tFilesChanged        uint      `json:\"files_changed\"`\n \tFilesUnmodified     uint      `json:\"files_unmodified\"`\n \tDirsNew             uint      `json:\"dirs_new\"`\n-\tDirsChanged         uint      `json:\"dirs_changed\"`\n+\tDirsChanged         uint      `json:\"dirs_changed_x\"`\n \tDirsUnmodified      uint      `json:\"dirs_unmodified\"`\n \tDataBlobs           int       `json:\"data_blobs\"`\n \tTreeBlobs           int       `json:\"tree_blobs\"`\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4193,
-        "user_ms": 11673,
-        "sys_ms": 1592,
-        "max_rss_mb": 1767
+        "wall_ms": 4201,
+        "user_ms": 12496,
+        "sys_ms": 1191,
+        "max_rss_mb": 1704
       },
       "plan_sha256": "da9f032fa2c958d723260b582b0998a469c684fc53f28689929ef75e26c4496b",
       "plan": {
@@ -8512,10 +8512,10 @@
       "diff": "diff --git a/cmd/restic/cmd_forget.go b/cmd/restic/cmd_forget.go\nindex 8368c1b96..42c3590e9 100644\n--- a/cmd/restic/cmd_forget.go\n+++ b/cmd/restic/cmd_forget.go\n@@ -64,7 +64,7 @@ Exit status is 12 if the password is incorrect.\n \treturn cmd\n }\n \n-type ForgetPolicyCount int\n+type ForgetPolicyCount int64\n \n var ErrNegativePolicyCount = errors.New(\"negative values not allowed, use 'unlimited' instead\")\n var ErrFailedToRemoveOneOrMoreSnapshots = errors.New(\"failed to remove one or more snapshots\")\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4209,
-        "user_ms": 11675,
-        "sys_ms": 1509,
-        "max_rss_mb": 1790
+        "wall_ms": 4080,
+        "user_ms": 11672,
+        "sys_ms": 1274,
+        "max_rss_mb": 1913
       },
       "plan_sha256": "cf4ee11d984e10cf6d49c66f37dccbbdd9d5c20cf0bf001c2cbd9c66207cae64",
       "plan": {
@@ -8633,10 +8633,10 @@
       "diff": "diff --git a/cmd/restic/cmd_backup.go b/cmd/restic/cmd_backup.go\nindex 5ba5be4bf..bc99b7259 100644\n--- a/cmd/restic/cmd_backup.go\n+++ b/cmd/restic/cmd_backup.go\n@@ -86,8 +86,8 @@ type BackupOptions struct {\n \tTags              data.TagLists\n \tHost              string\n \tFilesFrom         []string\n-\tFilesFromVerbatim []string\n \tFilesFromRaw      []string\n+\tFilesFromVerbatim []string\n \tTimeStamp         string\n \tWithAtime         bool\n \tIgnoreInode       bool\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4216,
-        "user_ms": 11428,
-        "sys_ms": 1681,
-        "max_rss_mb": 1917
+        "wall_ms": 4148,
+        "user_ms": 12225,
+        "sys_ms": 1242,
+        "max_rss_mb": 1745
       },
       "plan_sha256": "6ed88aa912d9311d8ee3b0e260ee1999b9967ec7d30f56c7de459dbed83f16d5",
       "plan": {
@@ -8754,10 +8754,10 @@
       "diff": "diff --git a/internal/repository/pack/pack.go b/internal/repository/pack/pack.go\nindex 4d96835b6..701333b3e 100644\n--- a/internal/repository/pack/pack.go\n+++ b/internal/repository/pack/pack.go\n@@ -83,7 +83,7 @@ type headerEntry struct {\n // compressedHeaderEntry describes the format of header entries for compressed blobs.\n // It serves only as documentation.\n type compressedHeaderEntry struct {\n-\tType               uint8\n+\tType               uint8 `json:\"-\"`\n \tLength             uint32\n \tUncompressedLength uint32\n \tID                 restic.ID\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4360,
-        "user_ms": 11769,
-        "sys_ms": 1638,
-        "max_rss_mb": 1827
+        "wall_ms": 4059,
+        "user_ms": 12009,
+        "sys_ms": 1257,
+        "max_rss_mb": 1717
       },
       "plan_sha256": "73c8de723ac5fec0cdc59c2511a5eddc86892a64adf9881ad649a344b9810e7d",
       "plan": {
@@ -8886,10 +8886,10 @@
       "diff": "diff --git a/internal/data/snapshot.go b/internal/data/snapshot.go\nindex c40948b72..0e6851fbd 100644\n--- a/internal/data/snapshot.go\n+++ b/internal/data/snapshot.go\n@@ -28,7 +28,7 @@ type Snapshot struct {\n \tTags     []string   `json:\"tags,omitempty\"`\n \tOriginal *restic.ID `json:\"original,omitempty\"`\n \n-\tProgramVersion string           `json:\"program_version,omitempty\"`\n+\tProgramVersion string           `json:\"program_version\"`\n \tSummary        *SnapshotSummary `json:\"summary,omitempty\"`\n \n \tid *restic.ID // plaintext ID, used during restore\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4221,
-        "user_ms": 11555,
-        "sys_ms": 1629,
-        "max_rss_mb": 1845
+        "wall_ms": 4227,
+        "user_ms": 12467,
+        "sys_ms": 1270,
+        "max_rss_mb": 1737
       },
       "plan_sha256": "15efba661fe929025a55e86b75b25d299bcdd7e5ae93c052b2ee8699cfb27021",
       "plan": {
@@ -9032,10 +9032,10 @@
       "diff": "diff --git a/internal/data/node.go b/internal/data/node.go\nindex 386306919..a136cda81 100644\n--- a/internal/data/node.go\n+++ b/internal/data/node.go\n@@ -97,7 +97,7 @@ type Node struct {\n \tInode      uint64      `json:\"inode,omitempty\"`\n \tDeviceID   uint64      `json:\"device_id,omitempty\"` // device id of the file, stat.st_dev, only stored for hardlinks\n \tSize       uint64      `json:\"size,omitempty\"`\n-\tLinks      uint64      `json:\"links,omitempty\"`\n+\tLinks      uint64      `json:\"links_x,omitempty\"`\n \tLinkTarget string      `json:\"linktarget,omitempty\"`\n \t// implicitly base64-encoded field. Only used while encoding, `linktarget_raw` will overwrite LinkTarget if present.\n \t// This allows storing arbitrary byte-sequences, which are possible as symlink targets on unix systems,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4206,
-        "user_ms": 11708,
-        "sys_ms": 1562,
-        "max_rss_mb": 1763
+        "wall_ms": 4164,
+        "user_ms": 12199,
+        "sys_ms": 1227,
+        "max_rss_mb": 1768
       },
       "plan_sha256": "fda6fe625c5fe5431f4a28842b0883dc95bc5368834555f5b957341ba3c41db5",
       "plan": {
@@ -9176,10 +9176,10 @@
       "diff": "diff --git a/internal/ui/backup/progress.go b/internal/ui/backup/progress.go\nindex a50f48602..a01e0bf7d 100644\n--- a/internal/ui/backup/progress.go\n+++ b/internal/ui/backup/progress.go\n@@ -128,11 +128,6 @@ func (p *Progress) CompleteItem(item string, action archiver.ItemAction, s archi\n \t}\n \n \tswitch action {\n-\tcase archiver.ActionDirNew, archiver.ActionDirUnchanged, archiver.ActionDirModified:\n-\t\tp.mu.Lock()\n-\t\tp.addProcessed(Counter{Dirs: 1})\n-\t\tp.mu.Unlock()\n-\t\tp.printer.CompleteItem(string(action), item, s, d)\n \n \tcase archiver.ActionFileNew, archiver.ActionFileUnchanged, archiver.ActionFileModified:\n \t\tp.mu.Lock()\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4018,
-        "user_ms": 11476,
-        "sys_ms": 1575,
-        "max_rss_mb": 1745
+        "wall_ms": 3908,
+        "user_ms": 11473,
+        "sys_ms": 1336,
+        "max_rss_mb": 1838
       },
       "plan_sha256": "87d25af677ae7a0309358e7fe763c57f808d715090d030323945fb769611e5ed",
       "plan": {
@@ -9337,10 +9337,10 @@
       "diff": "diff --git a/internal/repository/crypto/kdf.go b/internal/repository/crypto/kdf.go\nindex a63f3064a..eb8cef71d 100644\n--- a/internal/repository/crypto/kdf.go\n+++ b/internal/repository/crypto/kdf.go\n@@ -33,7 +33,6 @@ func Calibrate(timeout time.Duration, memory int) (Params, error) {\n \t\tR:       DefaultKDFParams.R,\n \t\tP:       DefaultKDFParams.P,\n \t\tDKLen:   sscrypt.DefaultParams.DKLen,\n-\t\tSaltLen: sscrypt.DefaultParams.SaltLen,\n \t}\n \n \tparams, err := sscrypt.Calibrate(timeout, memory, defaultParams)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4049,
-        "user_ms": 11141,
-        "sys_ms": 1695,
-        "max_rss_mb": 1911
+        "wall_ms": 3927,
+        "user_ms": 11701,
+        "sys_ms": 1300,
+        "max_rss_mb": 1748
       },
       "plan_sha256": "b43f729325ec32a9144a77281d753958208de8357648edb6e9cc7ef4e9800963",
       "plan": {
@@ -9502,10 +9502,10 @@
       "diff": "diff --git a/internal/dump/tar.go b/internal/dump/tar.go\nindex fe61c361b..f7f7467a1 100644\n--- a/internal/dump/tar.go\n+++ b/internal/dump/tar.go\n@@ -69,9 +69,6 @@ func (d *Dumper) dumpNodeTar(ctx context.Context, node *data.Node, w *tar.Writer\n \t}\n \n \t// adapted from archive/tar.FileInfoHeader\n-\tif node.Mode\u0026os.ModeSetuid != 0 {\n-\t\theader.Mode |= cISUID\n-\t}\n \tif node.Mode\u0026os.ModeSetgid != 0 {\n \t\theader.Mode |= cISGID\n \t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 3970,
-        "user_ms": 11331,
-        "sys_ms": 1552,
-        "max_rss_mb": 1810
+        "wall_ms": 3981,
+        "user_ms": 11849,
+        "sys_ms": 1274,
+        "max_rss_mb": 1765
       },
       "plan_sha256": "39937e1a33c813012c89be011f9a1c283e6594b74fe7bbd5c28b7b1df958c6a7",
       "plan": {
@@ -9649,10 +9649,10 @@
       "diff": "diff --git a/internal/repository/repository.go b/internal/repository/repository.go\nindex 72efd909d..b339e4444 100644\n--- a/internal/repository/repository.go\n+++ b/internal/repository/repository.go\n@@ -110,8 +110,6 @@ func (c *CompressionMode) String() string {\n \t\treturn \"auto\"\n \tcase CompressionOff:\n \t\treturn \"off\"\n-\tcase CompressionMax:\n-\t\treturn \"max\"\n \tcase CompressionFastest:\n \t\treturn \"fastest\"\n \tcase CompressionBetter:\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4038,
-        "user_ms": 11487,
-        "sys_ms": 1513,
-        "max_rss_mb": 1736
+        "wall_ms": 4024,
+        "user_ms": 11796,
+        "sys_ms": 1362,
+        "max_rss_mb": 1873
       },
       "plan_sha256": "a8e9f6d183aacba37f3eef8a3ba3ff542c608d54f68e4529b60a471e64555917",
       "plan": {
@@ -9943,10 +9943,10 @@
       "diff": "diff --git a/cmd/restic/cmd_rewrite.go b/cmd/restic/cmd_rewrite.go\nindex e502be320..b4692cc12 100644\n--- a/cmd/restic/cmd_rewrite.go\n+++ b/cmd/restic/cmd_rewrite.go\n@@ -26,40 +26,6 @@ func newRewriteCommand(globalOptions *global.Options) *cobra.Command {\n \tcmd := \u0026cobra.Command{\n \t\tUse:   \"rewrite [flags] [snapshotID ...]\",\n \t\tShort: \"Rewrite snapshots to exclude files or change metadata\",\n-\t\tLong: `\n-The \"rewrite\" command creates new snapshots from existing ones. You can use\n-exclude or include filters to control which files are included in the new\n-snapshots. Unless --new-host or --new-time is specified, metadata (time, host,\n-tags) is preserved.\n-\n-The snapshots to rewrite are specified using the --host, --tag and --path options,\n-or by providing a list of snapshot IDs. Please note that specifying neither any of\n-these options nor a snapshot ID will cause the command to rewrite all snapshots.\n-\n-The special tag 'rewrite' will be added to the new snapshots to distinguish\n-them from the original ones, unless --forget is used. If the --forget option is\n-used, the original snapshots will instead be directly removed from the repository.\n-\n-Please note that the --forget option only removes the snapshots and not the actual\n-data stored in the repository. In order to delete the no longer referenced data,\n-use the \"prune\" command.\n-\n-When rewrite is used with the --snapshot-summary option, a new snapshot is\n-created containing statistics summary data. Only two fields in the summary will\n-be non-zero: TotalFilesProcessed and TotalBytesProcessed.\n-\n-When rewrite is called with one of the --exclude or --include options,\n-TotalFilesProcessed and TotalBytesProcessed will be updated in the snapshot summary.\n-\n-EXIT STATUS\n-===========\n-\n-Exit status is 0 if the command was successful.\n-Exit status is 1 if there was any error.\n-Exit status is 10 if the repository does not exist.\n-Exit status is 11 if the repository is already locked.\n-Exit status is 12 if the password is incorrect.\n-`,\n \t\tGroupID:           cmdGroupDefault,\n \t\tDisableAutoGenTag: true,\n \t\tRunE: func(cmd *cobra.Command, args []string) error {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4021,
-        "user_ms": 11392,
-        "sys_ms": 1581,
-        "max_rss_mb": 1732
+        "wall_ms": 3949,
+        "user_ms": 11967,
+        "sys_ms": 1243,
+        "max_rss_mb": 1694
       },
       "plan_sha256": "851217d5a447be19eae3502307b1a71af41e64b45d04fae02f53ecdec7a6496c",
       "plan": {
@@ -10098,10 +10098,10 @@
       "diff": "diff --git a/internal/repository/repository.go b/internal/repository/repository.go\nindex 72efd909d..23cdd3c63 100644\n--- a/internal/repository/repository.go\n+++ b/internal/repository/repository.go\n@@ -429,8 +429,6 @@ func (r *Repository) saveAndEncrypt(ctx context.Context, t restic.BlobType, plai\n \tswitch t {\n \tcase restic.TreeBlob:\n \t\tpm = r.treePM\n-\tcase restic.DataBlob:\n-\t\tpm = r.dataPM\n \tdefault:\n \t\tpanic(fmt.Sprintf(\"invalid type: %v\", t))\n \t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4243,
-        "user_ms": 12171,
-        "sys_ms": 1701,
-        "max_rss_mb": 1977
+        "wall_ms": 4009,
+        "user_ms": 11739,
+        "sys_ms": 1310,
+        "max_rss_mb": 1838
       },
       "plan_sha256": "03a30f277031e9d260307da4cb3cb3a28496ddbe79dad4cf44fedd59ff64ccb6",
       "plan": {
@@ -10707,10 +10707,10 @@
       "diff": "diff --git a/internal/repository/crypto/kdf.go b/internal/repository/crypto/kdf.go\nindex a63f3064a..9b7c83492 100644\n--- a/internal/repository/crypto/kdf.go\n+++ b/internal/repository/crypto/kdf.go\n@@ -29,7 +29,6 @@ var DefaultKDFParams = Params{\n // Calibrate determines new KDF parameters for the current hardware.\n func Calibrate(timeout time.Duration, memory int) (Params, error) {\n \tdefaultParams := sscrypt.Params{\n-\t\tN:       DefaultKDFParams.N,\n \t\tR:       DefaultKDFParams.R,\n \t\tP:       DefaultKDFParams.P,\n \t\tDKLen:   sscrypt.DefaultParams.DKLen,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 3956,
-        "user_ms": 10865,
-        "sys_ms": 1655,
-        "max_rss_mb": 1903
+        "wall_ms": 3901,
+        "user_ms": 11706,
+        "sys_ms": 1300,
+        "max_rss_mb": 1753
       },
       "plan_sha256": "b43f729325ec32a9144a77281d753958208de8357648edb6e9cc7ef4e9800963",
       "plan": {
@@ -10872,10 +10872,10 @@
       "diff": "diff --git a/internal/object/writer.go b/internal/object/writer.go\nindex c43821887..8134f355f 100644\n--- a/internal/object/writer.go\n+++ b/internal/object/writer.go\n@@ -64,9 +64,6 @@ func (w *Writer) Write(data []byte) (int, error) {\n \t\t}\n \n \t\tsplit := w.chnker.NextSplitPoint(data)\n-\t\tif w.buf == nil {\n-\t\t\tw.acquireBuffer()\n-\t\t}\n \n \t\tif split == -1 {\n \t\t\tw.buf.Data = append(w.buf.Data, data...)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4022,
-        "user_ms": 11129,
-        "sys_ms": 1645,
-        "max_rss_mb": 1859
+        "wall_ms": 3984,
+        "user_ms": 11575,
+        "sys_ms": 1268,
+        "max_rss_mb": 1848
       },
       "plan_sha256": "f64584e81f30fbfd9c24d5173de646a83ed3ea4cc321be3b89557414466abb22",
       "plan": {
@@ -11296,10 +11296,10 @@
       "diff": "diff --git a/internal/restorer/sparsewrite.go b/internal/restorer/sparsewrite.go\nindex ae354f64f..dfcfed20c 100644\n--- a/internal/restorer/sparsewrite.go\n+++ b/internal/restorer/sparsewrite.go\n@@ -24,10 +24,6 @@ func (f *partialFile) WriteAt(p []byte, offset int64) (n int, err error) {\n \t\t// All zeros, file already big enough. A previous WriteAt or\n \t\t// Truncate will have produced the zeros in f.File.\n \n-\tdefault:\n-\t\tvar n2 int\n-\t\tn2, err = f.File.WriteAt(p, offset)\n-\t\tn = skipped + n2\n \t}\n \n \treturn n, err\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4030,
-        "user_ms": 11149,
-        "sys_ms": 1588,
-        "max_rss_mb": 1910
+        "wall_ms": 3981,
+        "user_ms": 11918,
+        "sys_ms": 1275,
+        "max_rss_mb": 1756
       },
       "plan_sha256": "4335991ce347ff35c1cf5ef99285efd2494c9c2a2ac9d6fe68b9e285d2919d06",
       "plan": {
@@ -11438,10 +11438,10 @@
       "diff": "diff --git a/internal/repository/repository.go b/internal/repository/repository.go\nindex 72efd909d..239bb94eb 100644\n--- a/internal/repository/repository.go\n+++ b/internal/repository/repository.go\n@@ -534,7 +534,7 @@ func (r *Repository) saveUnpacked(ctx context.Context, t restic.FileType, buf []\n \t} else {\n \t\tid = restic.Hash(ciphertext)\n \t}\n-\th := backend.Handle{Type: backend.FileType(t), Name: id.String()}\n+\th := backend.Handle{Name: id.String()}\n \n \terr = r.be.Save(ctx, h, backend.NewByteReader(ciphertext, r.be.Hasher()))\n \tif err != nil {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4058,
-        "user_ms": 11375,
-        "sys_ms": 1574,
-        "max_rss_mb": 1771
+        "wall_ms": 3963,
+        "user_ms": 11934,
+        "sys_ms": 1232,
+        "max_rss_mb": 1745
       },
       "plan_sha256": "d328b7142873c4cc9c5d2d2cd776d102463bd3ac1486f37d4deced13439477d7",
       "plan": {
@@ -11884,10 +11884,10 @@
       "diff": "diff --git a/internal/repository/prune.go b/internal/repository/prune.go\nindex 4e7607de7..61235d01c 100644\n--- a/internal/repository/prune.go\n+++ b/internal/repository/prune.go\n@@ -322,15 +322,6 @@ func packInfoFromIndex(ctx context.Context, idx func() iter.Seq[restic.PackBlob]\n \t\t\t\tstats.Blobs.Duplicate--\n \t\t\t\t// let other occurrences remain marked as unused\n \t\t\t\tusedBlobs.Set(bh, 1)\n-\t\t\tdefault:\n-\t\t\t\t// remain unused and decrease counter\n-\t\t\t\tcount--\n-\t\t\t\tif count == 1 {\n-\t\t\t\t\t// setting count to 1 would lead to forgetting that this blob had duplicates\n-\t\t\t\t\t// thus use the special value zero. This will select the last instance of the blob for keeping.\n-\t\t\t\t\tcount = 0\n-\t\t\t\t}\n-\t\t\t\tusedBlobs.Set(bh, count)\n \t\t\t}\n \t\t\t// update indexPack\n \t\t\tindexPack[packID] = ip\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 3868,
-        "user_ms": 10804,
-        "sys_ms": 1588,
-        "max_rss_mb": 1884
+        "wall_ms": 3974,
+        "user_ms": 11866,
+        "sys_ms": 1224,
+        "max_rss_mb": 1722
       },
       "plan_sha256": "e2b1978bda747c7c26cbfe1f1159b48f84300df5d836041dd1a706bce86919f3",
       "plan": {
@@ -12046,10 +12046,10 @@
       "diff": "diff --git a/cmd/restic/cmd_stats.go b/cmd/restic/cmd_stats.go\nindex 8e541478f..a8ac21b3b 100644\n--- a/cmd/restic/cmd_stats.go\n+++ b/cmd/restic/cmd_stats.go\n@@ -130,7 +130,6 @@ func runStats(ctx context.Context, opts StatsOptions, gopts global.Options, args\n \t\tuniqueFiles:    make(map[fileID]struct{}),\n \t\tfileBlobs:      make(map[string]restic.IDSet),\n \t\tblobs:          repo.NewAssociatedBlobSet(),\n-\t\tSnapshotsCount: 0,\n \t}\n \n \tvar snapshots data.Snapshots\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 3982,
-        "user_ms": 11266,
-        "sys_ms": 1542,
-        "max_rss_mb": 1784
+        "wall_ms": 3935,
+        "user_ms": 11666,
+        "sys_ms": 1314,
+        "max_rss_mb": 1819
       },
       "plan_sha256": "9a406ef008efbcfb21363f3285d20fac1ccc1f5c1a74a32cc0e0baf5cb4b50a3",
       "plan": {
@@ -12211,10 +12211,10 @@
       "diff": "diff --git a/internal/repository/repair_index.go b/internal/repository/repair_index.go\nindex 544248e70..7f93777af 100644\n--- a/internal/repository/repair_index.go\n+++ b/internal/repository/repair_index.go\n@@ -74,7 +74,6 @@ func RepairIndex(ctx context.Context, repo *Repository, opts RepairIndexOptions,\n \t\t// forget pack files that are referenced in the index but do not exist\n \t\t// when rebuilding the index\n \t\tremovePacks.Insert(id)\n-\t\tprinter.E(\"removing not found pack file %v\\n\", id)\n \t}\n \n \tif len(packSizeFromList) \u003e 0 {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 3963,
-        "user_ms": 11338,
-        "sys_ms": 1551,
-        "max_rss_mb": 1793
+        "wall_ms": 3998,
+        "user_ms": 11615,
+        "sys_ms": 1374,
+        "max_rss_mb": 1830
       },
       "plan_sha256": "bb146fdf1fc7ada2a30932ca3641d8b4ac2436b55345b97d20bb8ec7e44b949e",
       "plan": {
@@ -12363,10 +12363,10 @@
       "diff": "diff --git a/internal/repository/prune.go b/internal/repository/prune.go\nindex 4e7607de7..ac0c03166 100644\n--- a/internal/repository/prune.go\n+++ b/internal/repository/prune.go\n@@ -522,8 +522,6 @@ func decidePackAction(ctx context.Context, opts PruneOptions, repo *Repository,\n \t\tswitch {\n \t\tcase pi.tpe != restic.DataBlob \u0026\u0026 pj.tpe == restic.DataBlob:\n \t\t\treturn true\n-\t\tcase pj.tpe != restic.DataBlob \u0026\u0026 pi.tpe == restic.DataBlob:\n-\t\t\treturn false\n \t\tcase pi.unusedSize+pi.usedSize \u003c uint64(targetPackSize) \u0026\u0026 pj.unusedSize+pj.usedSize \u003e= uint64(targetPackSize):\n \t\t\treturn true\n \t\tcase pj.unusedSize+pj.usedSize \u003c uint64(targetPackSize) \u0026\u0026 pi.unusedSize+pi.usedSize \u003e= uint64(targetPackSize):\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 3961,
-        "user_ms": 11217,
-        "sys_ms": 1622,
-        "max_rss_mb": 1775
+        "wall_ms": 3976,
+        "user_ms": 11755,
+        "sys_ms": 1335,
+        "max_rss_mb": 1801
       },
       "plan_sha256": "320dfb631034ce010a6fa38f477b78a5c5fda696e1aae88cf50f558c0792b51f",
       "plan": {

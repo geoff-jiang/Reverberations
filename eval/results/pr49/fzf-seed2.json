@@ -1051,12 +1051,12 @@
     ]
   },
   "analysis_cost": {
-    "WallMedianS": 1.1400000000000001,
-    "WallMaxS": 1.322,
-    "UserMedianS": 2.6645000000000003,
-    "SysMedianS": 0.3805,
-    "RSSMedianMB": 461.5,
-    "RSSMaxMB": 493
+    "WallMedianS": 1.1844999999999999,
+    "WallMaxS": 1.356,
+    "UserMedianS": 2.7874999999999996,
+    "SysMedianS": 0.442,
+    "RSSMedianMB": 463,
+    "RSSMaxMB": 487
   },
   "ripple_cost": {
     "ripple-cha": {
@@ -1090,10 +1090,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..2936f235 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -7886,7 +7886,6 @@ func (t *Terminal) Loop() error {\n \t\t\t\t\treq(reqQuit)\n \t\t\t\t}\n \t\t\tcase actEndOfLine:\n-\t\t\t\tt.cx = len(t.input)\n \t\t\tcase actCancel:\n \t\t\t\tif len(t.input) == 0 {\n \t\t\t\t\treq(reqQuit)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1107,
-        "user_ms": 2595,
-        "sys_ms": 359,
-        "max_rss_mb": 461
+        "wall_ms": 1179,
+        "user_ms": 2819,
+        "sys_ms": 458,
+        "max_rss_mb": 470
       },
       "plan_sha256": "8d31cec33cc22d62f731914b23cd79676a4ed41499180711a425474d5905354f",
       "plan": {
@@ -1628,10 +1628,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..1bfe180b 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -2780,7 +2780,7 @@ func (t *Terminal) resizeWindows(changing *previewPane, redrawBorder bool) {\n \tscreenWidth, screenHeight := t.tui.MaxX(), t.tui.MaxY()\n \topts, layout := t.windowLayout(screenWidth, screenHeight, needPreview || t.primary.forced)\n \t// Only preview(...) can override hidden. Check the newly selected layout.\n-\tif changing == \u0026t.primary \u0026\u0026 t.primary.forced \u0026\u0026 opts.hidden {\n+\tif !(changing == \u0026t.primary \u0026\u0026 t.primary.forced \u0026\u0026 opts.hidden) {\n \t\tt.primary.forced = false\n \t\tif !needPreview {\n \t\t\topts, layout = t.windowLayout(screenWidth, screenHeight, false)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1089,
-        "user_ms": 2615,
-        "sys_ms": 373,
-        "max_rss_mb": 465
+        "wall_ms": 1135,
+        "user_ms": 2673,
+        "sys_ms": 442,
+        "max_rss_mb": 450
       },
       "plan_sha256": "f4e6b87b510e301c23a4ca5bdd67c81f9c246efd383405a887d693ec2759279a",
       "plan": {
@@ -1766,10 +1766,10 @@
       "diff": "diff --git a/src/chunklist.go b/src/chunklist.go\nindex 96f60e35..fa518a78 100644\n--- a/src/chunklist.go\n+++ b/src/chunklist.go\n@@ -189,8 +189,7 @@ func (s chunkSnapshot) header(n int) []Item {\n }\n \n func (s chunkSnapshot) body(n int) []*Chunk {\n-\tbody, _ := skipItems(s.chunks, n-len(s.pinned))\n-\treturn body\n+\tpanic(\"reverberations: injected\")\n }\n \n // Skip by position, preserving the original indices even when the first\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1104,
-        "user_ms": 2581,
-        "sys_ms": 405,
-        "max_rss_mb": 460
+        "wall_ms": 1150,
+        "user_ms": 2772,
+        "sys_ms": 421,
+        "max_rss_mb": 455
       },
       "plan_sha256": "e801b03da2f6422106b669027013fb1aa59e78856d232c932081e7ee6c892a66",
       "plan": {
@@ -1907,10 +1907,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..d1448226 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -3912,7 +3912,7 @@ func (t *Terminal) printHeaderImpl(window tui.Window, borderShape tui.BorderShap\n }\n \n func (t *Terminal) canSpanMultiLines() bool {\n-\treturn (t.multiLine || t.wrap || t.gap \u003e 0) \u0026\u0026 t.inListWindow()\n+\treturn false\n }\n \n func (t *Terminal) renderBar(line int, barRange [2]int) {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1122,
-        "user_ms": 2661,
-        "sys_ms": 376,
-        "max_rss_mb": 457
+        "wall_ms": 1237,
+        "user_ms": 2852,
+        "sys_ms": 469,
+        "max_rss_mb": 471
       },
       "plan_sha256": "8fb45c2857d08e222c0cb84515b65f94589013546f84993124e0b0965c163d2a",
       "plan": {
@@ -2045,10 +2045,10 @@
       "diff": "diff --git a/src/tui/light.go b/src/tui/light.go\nindex 8312fdec..216d725d 100644\n--- a/src/tui/light.go\n+++ b/src/tui/light.go\n@@ -1812,7 +1812,7 @@ func (w *LightWindow) EncloseX(x int) bool {\n }\n \n func (w *LightWindow) EncloseY(y int) bool {\n-\treturn y \u003e= w.top \u0026\u0026 y \u003c (w.top+w.height)\n+\treturn y \u003e w.top \u0026\u0026 y \u003c (w.top+w.height)\n }\n \n func (w *LightWindow) Enclose(y int, x int) bool {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1088,
-        "user_ms": 2595,
-        "sys_ms": 382,
-        "max_rss_mb": 471
+        "wall_ms": 1262,
+        "user_ms": 2957,
+        "sys_ms": 460,
+        "max_rss_mb": 477
       },
       "plan_sha256": "65d0a1a7d9e3dfc16e7b7304e4666354281fcbc168874ed3c6c42d4e14c2d510",
       "plan": {
@@ -2184,10 +2184,10 @@
       "diff": "diff --git a/src/actiontype_string.go b/src/actiontype_string.go\nindex f1785ef8..f08d60cf 100644\n--- a/src/actiontype_string.go\n+++ b/src/actiontype_string.go\n@@ -186,7 +186,6 @@ func _() {\n \t_ = x[actShowHeader-175]\n \t_ = x[actHideHeader-176]\n \t_ = x[actBell-177]\n-\t_ = x[actExclude-178]\n \t_ = x[actExcludeMulti-179]\n \t_ = x[actRestoreExcluded-180]\n \t_ = x[actAsync-181]\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1049,
-        "user_ms": 2514,
-        "sys_ms": 371,
-        "max_rss_mb": 467
+        "wall_ms": 1160,
+        "user_ms": 2774,
+        "sys_ms": 414,
+        "max_rss_mb": 463
       },
       "plan_sha256": "27dd8135c93057f74ee307488bea1ef73d37a54cb96317ea99e446e1e490ca7b",
       "plan": {
@@ -2324,10 +2324,10 @@
       "diff": "diff --git a/src/reader.go b/src/reader.go\nindex c5c68e84..920c8257 100644\n--- a/src/reader.go\n+++ b/src/reader.go\n@@ -388,7 +388,7 @@ func (r *Reader) readFromCommand(command string, environ []string, signalReady f\n \tr.termFunc = nil\n \tr.command = \u0026command\n \texec := r.executor.ExecCommand(command, true)\n-\tif environ != nil {\n+\tif !(environ != nil) {\n \t\texec.Env = environ\n \t}\n \texecOut, err := exec.StdoutPipe()\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1097,
-        "user_ms": 2638,
-        "sys_ms": 371,
-        "max_rss_mb": 474
+        "wall_ms": 1150,
+        "user_ms": 2737,
+        "sys_ms": 435,
+        "max_rss_mb": 468
       },
       "plan_sha256": "b4fe5ba3e0d5b7a2ea23ce722d32c2f7c4a6667ea735bb508134a1c92fe80006",
       "plan": {
@@ -2463,10 +2463,10 @@
       "diff": "diff --git a/src/tui/light.go b/src/tui/light.go\nindex 8312fdec..ccad1ef6 100644\n--- a/src/tui/light.go\n+++ b/src/tui/light.go\n@@ -372,8 +372,7 @@ func (r *LightRenderer) Zoom(zoom bool) {\n }\n \n func (r *LightRenderer) makeSpace() {\n-\tr.stderr(\"\\n\")\n-\tr.csi(\"G\")\n+\tpanic(\"reverberations: injected\")\n }\n \n // Starting at the origin, make room for the entire --height area. Unlike\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1096,
-        "user_ms": 2615,
-        "sys_ms": 374,
-        "max_rss_mb": 464
+        "wall_ms": 1125,
+        "user_ms": 2595,
+        "sys_ms": 472,
+        "max_rss_mb": 477
       },
       "plan_sha256": "944e42947a04851e19c128ade9b8360b17bf931d1bbb0c2a5d9654aef6a9c314",
       "plan": {
@@ -2602,10 +2602,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..9bb20cc9 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -2369,7 +2369,7 @@ func (t *Terminal) output() bool {\n \t\tt.printer(s)\n \t}\n \ttransform := func(item *Item) string {\n-\t\treturn item.AsString(t.ansi)\n+\t\treturn \"\"\n \t}\n \tif t.acceptNth != nil {\n \t\ttransform = func(item *Item) string {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1164,
-        "user_ms": 2583,
-        "sys_ms": 416,
-        "max_rss_mb": 460
+        "wall_ms": 1128,
+        "user_ms": 2649,
+        "sys_ms": 495,
+        "max_rss_mb": 487
       },
       "plan_sha256": "87fcc13702fd81f5d85b54cc47294c7d56284e0006165354ea573581ed0fdf14",
       "plan": {
@@ -2740,10 +2740,10 @@
       "diff": "diff --git a/src/util/chars.go b/src/util/chars.go\nindex 79251500..e97673b0 100644\n--- a/src/util/chars.go\n+++ b/src/util/chars.go\n@@ -456,7 +456,7 @@ func (chars *Chars) Lines(multiLine bool, maxLines int, wrapCols int, wrapSignWi\n \t\t\t\t\t// Find last space/tab at or before overflowIdx\n \t\t\t\t\tbreakIdx := -1\n \t\t\t\t\tfor k := overflowIdx; k \u003e 0; k-- {\n-\t\t\t\t\t\tif line[k-1] == ' ' || line[k-1] == '\\t' {\n+\t\t\t\t\t\tif line[k-2] == ' ' || line[k-1] == '\\t' {\n \t\t\t\t\t\t\tbreakIdx = k\n \t\t\t\t\t\t\tbreak\n \t\t\t\t\t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1104,
-        "user_ms": 2656,
-        "sys_ms": 372,
-        "max_rss_mb": 484
+        "wall_ms": 1147,
+        "user_ms": 2752,
+        "sys_ms": 456,
+        "max_rss_mb": 461
       },
       "plan_sha256": "c1b576672b15fefd3ccb4c552a975776ee6aa7c92f23d17d4e85ac83136163b7",
       "plan": {
@@ -2884,10 +2884,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..ff95cbe9 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -5626,7 +5626,7 @@ func (pane *previewPane) renderPreviewScrollbar(yoff int, barLength int, barStar\n \t\ty := i + yshift\n \n \t\t// Avoid unnecessary redraws\n-\t\tbar := i \u003e= yoff+barStart \u0026\u0026 i \u003c yoff+barStart+barLength\n+\t\tbar := i \u003e= yoff+barStart \u0026\u0026 i \u003c yoff-barStart+barLength\n \t\tif !redraw \u0026\u0026 bar == pane.rendered.bar[i] \u0026\u0026 !pane.term.tui.NeedScrollbarRedraw() {\n \t\t\tcontinue\n \t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1128,
-        "user_ms": 2641,
-        "sys_ms": 377,
-        "max_rss_mb": 476
+        "wall_ms": 1189,
+        "user_ms": 2852,
+        "sys_ms": 456,
+        "max_rss_mb": 486
       },
       "plan_sha256": "0de9e3230fcde1c5b47ad8afb28b1d36a72534b17cdfbed17c716dabe7ca2215",
       "plan": {
@@ -3022,10 +3022,10 @@
       "diff": "diff --git a/src/tui/light.go b/src/tui/light.go\nindex 8312fdec..44efad11 100644\n--- a/src/tui/light.go\n+++ b/src/tui/light.go\n@@ -1982,7 +1982,7 @@ func (w *LightWindow) fill(str string, resetCode string) FillReturn {\n \t\t\t}\n \t\t}\n \t}\n-\tif w.posx \u003e= w.Width() {\n+\tif !(w.posx \u003e= w.Width()) {\n \t\tif w.posy+1 \u003e= w.height {\n \t\t\treturn FillSuspend\n \t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1084,
-        "user_ms": 2488,
-        "sys_ms": 390,
-        "max_rss_mb": 430
+        "wall_ms": 1143,
+        "user_ms": 2748,
+        "sys_ms": 432,
+        "max_rss_mb": 462
       },
       "plan_sha256": "c570adbda026af8baba4f3417becbadd206bf6932570380ed279f66670ceb103",
       "plan": {
@@ -3161,10 +3161,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..cce6fa90 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -6707,37 +6707,7 @@ func (t *Terminal) startTimers(ctx context.Context) {\n // in a '|'-separated list, and the list rotated to end with it.\n // isValid can be nil.\n func nextValue(expr string, isCurrent func(string) bool, isValid func(string) bool) (string, string) {\n-\tvalid := func(value string) bool {\n-\t\treturn isValid == nil || isValid(value)\n-\t}\n-\t// An invalid value is never current, even if it resolves to the current one\n-\tcurrent := func(value string) bool {\n-\t\treturn valid(value) \u0026\u0026 isCurrent(value)\n-\t}\n-\tvalues := strings.Split(expr, \"|\")\n-\tstart := 0\n-\t// Last value is the one applied by the previous call\n-\tif !current(values[len(values)-1]) {\n-\t\tfor i, value := range values {\n-\t\t\tif current(value) {\n-\t\t\t\tstart = i + 1\n-\t\t\t\tbreak\n-\t\t\t}\n-\t\t}\n-\t}\n-\tfor i := range values {\n-\t\tpick := (start + i) % len(values)\n-\t\tif value := values[pick]; valid(value) \u0026\u0026 !current(value) {\n-\t\t\treturn value, strings.Join(slices.Concat(values[pick+1:], values[:pick+1]), \"|\")\n-\t\t}\n-\t}\n-\t// Nothing to pick\n-\tfor _, value := range values {\n-\t\tif valid(value) {\n-\t\t\treturn value, expr\n-\t\t}\n-\t}\n-\treturn values[0], expr\n+\tpanic(\"reverberations: injected\")\n }\n \n // Loop is called to start Terminal I/O\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1069,
-        "user_ms": 2496,
-        "sys_ms": 360,
-        "max_rss_mb": 433
+        "wall_ms": 1181,
+        "user_ms": 2816,
+        "sys_ms": 422,
+        "max_rss_mb": 480
       },
       "plan_sha256": "dec27f8083bb9430d51565f0daacb95872ea2f0acc18545c0777589fda769459",
       "plan": {
@@ -3303,10 +3303,10 @@
       "diff": "diff --git a/src/options.go b/src/options.go\nindex 4aae0443..3216bc04 100644\n--- a/src/options.go\n+++ b/src/options.go\n@@ -3706,7 +3706,7 @@ func validateOptions(opts *Options) error {\n \n \tif opts.Gutter != nil \u0026\u0026 uniseg.StringWidth(*opts.Gutter) != 1 ||\n \t\topts.GutterRaw != nil \u0026\u0026 uniseg.StringWidth(*opts.GutterRaw) != 1 {\n-\t\treturn errors.New(\"gutter display width should be 1\")\n+\t\treturn nil\n \t}\n \n \tif opts.Scrollbar != nil {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1097,
-        "user_ms": 2549,
-        "sys_ms": 390,
-        "max_rss_mb": 478
+        "wall_ms": 1161,
+        "user_ms": 2774,
+        "sys_ms": 459,
+        "max_rss_mb": 467
       },
       "plan_sha256": "92ead66f024e6951b5823f4df6877fb3577a996d8d6454d257b926402405febc",
       "plan": {
@@ -3435,10 +3435,10 @@
       "diff": "diff --git a/src/tui/tui.go b/src/tui/tui.go\nindex ebc78cd7..a17745a1 100644\n--- a/src/tui/tui.go\n+++ b/src/tui/tui.go\n@@ -18,7 +18,7 @@ const (\n \tAttrClear     = Attr(1 \u003c\u003c 9)\n \tBoldForce     = Attr(1 \u003c\u003c 10)\n \tFullBg        = Attr(1 \u003c\u003c 11)\n-\tStrip         = Attr(1 \u003c\u003c 12)\n+\tStrip         = Attr(2 \u003c\u003c 12)\n \n \t// Underline style stored in bits 13-15 (3 bits, values 0-4)\n \t// Only meaningful when the Underline attribute bit is also set.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1176,
-        "user_ms": 2674,
-        "sys_ms": 385,
-        "max_rss_mb": 459
+        "wall_ms": 1140,
+        "user_ms": 2640,
+        "sys_ms": 430,
+        "max_rss_mb": 422
       },
       "plan_sha256": "4e0f5987158d898f04dca5f4db3a9f303d26f5167b141e0c51ee411d937ab071",
       "plan": {
@@ -3557,10 +3557,10 @@
       "diff": "diff --git a/src/algo/normalize.go b/src/algo/normalize.go\nindex f020a160..9f67093d 100644\n--- a/src/algo/normalize.go\n+++ b/src/algo/normalize.go\n@@ -207,7 +207,7 @@ var normalized = map[rune]rune{\n \t0x209A: 'p', // , LATIN SUBSCRIPT SMALL LETTER\n \t0x024B: 'q', //  WITH HOOK TAIL, LATIN SMALL LETTER\n \t0x02A0: 'q', //  WITH HOOK, LATIN SMALL LETTER\n-\t0x0155: 'r', //  WITH ACUTE, LATIN SMALL LETTER\n+\t342: 'r', //  WITH ACUTE, LATIN SMALL LETTER\n \t0x0159: 'r', //  WITH CARON, LATIN SMALL LETTER\n \t0x0157: 'r', //  WITH CEDILLA, LATIN SMALL LETTER\n \t0x1E59: 'r', //  WITH DOT ABOVE, LATIN SMALL LETTER\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1200,
-        "user_ms": 2738,
-        "sys_ms": 393,
-        "max_rss_mb": 469
+        "wall_ms": 1194,
+        "user_ms": 2791,
+        "sys_ms": 441,
+        "max_rss_mb": 466
       },
       "plan_sha256": "f8f01d389257c634fadef623070ddf33333fbe34f4c428f76518f405f06dc983",
       "plan": {
@@ -3680,10 +3680,10 @@
       "diff": "diff --git a/src/algo/normalize.go b/src/algo/normalize.go\nindex f020a160..9b75f973 100644\n--- a/src/algo/normalize.go\n+++ b/src/algo/normalize.go\n@@ -335,7 +335,7 @@ var normalized = map[rune]rune{\n \t0x00C7: 'C', //  WITH CEDILLA, LATIN CAPITAL LETTER\n \t0x023B: 'C', //  WITH STROKE, LATIN CAPITAL LETTER\n \t0x1D04: 'C', // , LATIN LETTER SMALL CAPITAL\n-\t0x018A: 'D', //  WITH HOOK, LATIN CAPITAL LETTER\n+\t395: 'D', //  WITH HOOK, LATIN CAPITAL LETTER\n \t0x0189: 'D', // , LATIN CAPITAL LETTER AFRICAN\n \t0x1D05: 'D', // , LATIN LETTER SMALL CAPITAL\n \t0x00C9: 'E', //  WITH ACUTE, LATIN CAPITAL LETTER\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1179,
-        "user_ms": 2717,
-        "sys_ms": 368,
-        "max_rss_mb": 459
+        "wall_ms": 1228,
+        "user_ms": 2881,
+        "sys_ms": 442,
+        "max_rss_mb": 464
       },
       "plan_sha256": "f8f01d389257c634fadef623070ddf33333fbe34f4c428f76518f405f06dc983",
       "plan": {
@@ -3803,10 +3803,10 @@
       "diff": "diff --git a/src/tui/tui.go b/src/tui/tui.go\nindex ebc78cd7..2f365857 100644\n--- a/src/tui/tui.go\n+++ b/src/tui/tui.go\n@@ -24,7 +24,7 @@ const (\n \t// Only meaningful when the Underline attribute bit is also set.\n \t// 0 = solid (default)\n \tUnderlineStyleShift = 13\n-\tUnderlineStyleMask  = Attr(0b111 \u003c\u003c UnderlineStyleShift)\n+\tUnderlineStyleMask  = Attr(8 \u003c\u003c UnderlineStyleShift)\n \tUlStyleDouble       = Attr(0b001 \u003c\u003c UnderlineStyleShift)\n \tUlStyleCurly        = Attr(0b010 \u003c\u003c UnderlineStyleShift)\n \tUlStyleDotted       = Attr(0b011 \u003c\u003c UnderlineStyleShift)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1198,
-        "user_ms": 2756,
-        "sys_ms": 361,
-        "max_rss_mb": 453
+        "wall_ms": 1200,
+        "user_ms": 2774,
+        "sys_ms": 468,
+        "max_rss_mb": 471
       },
       "plan_sha256": "29b3f51725633689836a7a05dc7454db323217f0be050096adf2a353be8b218b",
       "plan": {
@@ -3932,10 +3932,10 @@
       "diff": "diff --git a/src/tui/eventtype_string.go b/src/tui/eventtype_string.go\nindex 0b0f762c..3fcc5b1d 100644\n--- a/src/tui/eventtype_string.go\n+++ b/src/tui/eventtype_string.go\n@@ -171,7 +171,7 @@ func _() {\n \n const _EventType_name = \"RuneCtrlACtrlBCtrlCCtrlDCtrlECtrlFCtrlGCtrlHTabCtrlJCtrlKCtrlLEnterCtrlNCtrlOCtrlPCtrlQCtrlRCtrlSCtrlTCtrlUCtrlVCtrlWCtrlXCtrlYCtrlZEscCtrlSpaceCtrlBackSlashCtrlRightBracketCtrlCaretCtrlSlashShiftTabBackspaceDeletePageUpPageDownUpDownLeftRightHomeEndInsertShiftUpShiftDownShiftLeftShiftRightShiftDeleteShiftHomeShiftEndShiftPageUpShiftPageDownF1F2F3F4F5F6F7F8F9F10F11F12AltBackspaceAltUpAltDownAltLeftAltRightAltDeleteAltHomeAltEndAltPageUpAltPageDownAltShiftUpAltShiftDownAltShiftLeftAltShiftRightAltShiftDeleteAltShiftHomeAltShiftEndAltShiftPageUpAltShiftPageDownCtrlUpCtrlDownCtrlLeftCtrlRightCtrlHomeCtrlEndCtrlBackspaceCtrlDeleteCtrlPageUpCtrlPageDownAltCtrlAltCtrlAltUpCtrlAltDownCtrlAltLeftCtrlAltRightCtrlAltHomeCtrlAltEndCtrlAltBackspaceCtrlAltDeleteCtrlAltPageUpCtrlAltPageDownCtrlShiftUpCtrlShiftDownCtrlShiftLeftCtrlShiftRightCtrlShiftHomeCtrlShiftEndCtrlShiftDeleteCtrlShiftPageUpCtrlShiftPageDownCtrlAltShiftUpCtrlAltShiftDownCtrlAltShiftLeftCtrlAltShiftRightCtrlAltShiftHomeCtrlAltShiftEndCtrlAltShiftDeleteCtrlAltShiftPageUpCtrlAltShiftPageDownMouseDoubleClickLeftClickRightClickSLeftClickSRightClickScrollUpScrollDownSScrollUpSScrollDownPreviewScrollUpPreviewScrollDownPreview2ScrollUpPreview2ScrollDownInvalidFatalBracketedPasteBeginBracketedPasteEndResizeChangeBackwardEOFStartLoadFocusOneZeroResultJumpJumpCancelClickHeaderClickFooterMultiEveryResultFinal\"\n \n-var _EventType_index = [...]uint16{0, 4, 9, 14, 19, 24, 29, 34, 39, 44, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127, 132, 135, 144, 157, 173, 182, 191, 199, 208, 214, 220, 228, 230, 234, 238, 243, 247, 250, 256, 263, 272, 281, 291, 302, 311, 319, 330, 343, 345, 347, 349, 351, 353, 355, 357, 359, 361, 364, 367, 370, 382, 387, 394, 401, 409, 418, 425, 431, 440, 451, 461, 473, 485, 498, 512, 524, 535, 549, 565, 571, 579, 587, 596, 604, 611, 624, 634, 644, 656, 659, 666, 675, 686, 697, 709, 720, 730, 746, 759, 772, 787, 798, 811, 824, 838, 851, 863, 878, 893, 910, 924, 940, 956, 973, 989, 1004, 1022, 1040, 1060, 1065, 1076, 1085, 1095, 1105, 1116, 1124, 1134, 1143, 1154, 1169, 1186, 1202, 1220, 1227, 1232, 1251, 1268, 1274, 1280, 1291, 1296, 1300, 1305, 1308, 1312, 1318, 1322, 1332, 1343, 1354, 1359, 1364, 1375}\n+var _EventType_index = [...]uint16{0, 4, 9, 14, 19, 24, 29, 34, 39, 44, 47, 52, 57, 62, 67, 72, 77, 82, 87, 92, 97, 102, 107, 112, 117, 122, 127, 132, 135, 144, 157, 173, 182, 191, 199, 208, 214, 220, 228, 230, 234, 238, 243, 247, 250, 256, 263, 272, 281, 291, 302, 311, 320, 330, 343, 345, 347, 349, 351, 353, 355, 357, 359, 361, 364, 367, 370, 382, 387, 394, 401, 409, 418, 425, 431, 440, 451, 461, 473, 485, 498, 512, 524, 535, 549, 565, 571, 579, 587, 596, 604, 611, 624, 634, 644, 656, 659, 666, 675, 686, 697, 709, 720, 730, 746, 759, 772, 787, 798, 811, 824, 838, 851, 863, 878, 893, 910, 924, 940, 956, 973, 989, 1004, 1022, 1040, 1060, 1065, 1076, 1085, 1095, 1105, 1116, 1124, 1134, 1143, 1154, 1169, 1186, 1202, 1220, 1227, 1232, 1251, 1268, 1274, 1280, 1291, 1296, 1300, 1305, 1308, 1312, 1318, 1322, 1332, 1343, 1354, 1359, 1364, 1375}\n \n func (i EventType) String() string {\n \tif i \u003c 0 || i \u003e= EventType(len(_EventType_index)-1) {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1171,
-        "user_ms": 2739,
-        "sys_ms": 369,
-        "max_rss_mb": 453
+        "wall_ms": 1264,
+        "user_ms": 2816,
+        "sys_ms": 433,
+        "max_rss_mb": 460
       },
       "plan_sha256": "5cf2e490ea191d3fbf4ab3460fb83bd5c9ff83ed6e5d677d7384c4c907759147",
       "plan": {
@@ -4057,10 +4057,10 @@
       "diff": "diff --git a/src/options.go b/src/options.go\nindex 4aae0443..be3bd251 100644\n--- a/src/options.go\n+++ b/src/options.go\n@@ -1683,7 +1683,7 @@ func firstKey(keymap map[tui.Event]string) tui.Event {\n const (\n \tescapedColon = 0\n \tescapedComma = 1\n-\tescapedPlus  = 2\n+\tescapedPlus  = 3\n )\n \n func init() {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1200,
-        "user_ms": 2741,
-        "sys_ms": 371,
-        "max_rss_mb": 458
+        "wall_ms": 1183,
+        "user_ms": 2783,
+        "sys_ms": 434,
+        "max_rss_mb": 456
       },
       "plan_sha256": "ffcec8d197b4410f82e28c9be27da80116760ea1cb6cd87cc3e9b82a75881366",
       "plan": {
@@ -4178,10 +4178,10 @@
       "diff": "diff --git a/src/tui/light.go b/src/tui/light.go\nindex 8312fdec..8bd40487 100644\n--- a/src/tui/light.go\n+++ b/src/tui/light.go\n@@ -27,7 +27,7 @@ const (\n \toffsetPollTries = 10\n \tqueryTimeout    = 500 * time.Millisecond\n \tmaxInputBuffer  = 1024 * 1024\n-\tescapeLookback  = 256\n+\tescapeLookback  = 257\n )\n \n const DefaultTtyDevice string = \"/dev/tty\"\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1169,
-        "user_ms": 2775,
-        "sys_ms": 367,
-        "max_rss_mb": 457
+        "wall_ms": 1183,
+        "user_ms": 2815,
+        "sys_ms": 435,
+        "max_rss_mb": 464
       },
       "plan_sha256": "e0f5e1a08243a55526541ca7eff69d653bb3853db5031e25325e830f155a673f",
       "plan": {
@@ -4300,10 +4300,10 @@
       "diff": "diff --git a/src/actiontype_string.go b/src/actiontype_string.go\nindex f1785ef8..ae4ae796 100644\n--- a/src/actiontype_string.go\n+++ b/src/actiontype_string.go\n@@ -195,7 +195,7 @@ func _() {\n \n const _actionType_name = \"actIgnoreactStartactClickactInvalidactBracketedPasteBeginactBracketedPasteEndactCharactMouseactBeginningOfLineactAbortactAcceptactAcceptNonEmptyactAcceptOrPrintQueryactBackwardCharactBackwardDeleteCharactBackwardDeleteCharEofactBackwardWordactBackwardSubWordactCancelactChangeBorderLabelactChangeGhostactChangeHeaderactChangeHeaderLinesactChangeFooteractChangeHeaderLabelactChangeFooterLabelactChangeInfoCommandactChangeInputLabelactChangeListLabelactChangeMultiactChangeNthactChangeWithNthactChangePointeractChangePreviewactChangePreviewLabelactChangePreviewWindowactChangePromptactChangeQueryactClearScreenactClearQueryactClearSelectionactCloseactDeleteCharactDeleteCharEofactEndOfLineactForwardCharactForwardWordactForwardSubWordactKillLineactKillWordactKillSubWordactUnixLineDiscardactUnixWordRuboutactYankactBackwardKillWordactBackwardKillSubWordactSelectAllactDeselectAllactToggleactToggleSearchactToggleAllactToggleDownactToggleUpactToggleInactToggleOutactToggleTrackactToggleTrackCurrentactToggleHeaderactToggleWrapactToggleWrapWordactToggleZoomactToggleMultiLineactToggleHscrollactToggleRawactEnableRawactDisableRawactTrackCurrentactToggleInputactHideInputactShowInputactUntrackCurrentactDownactDownMatchactUpactUpMatchactPageUpactPageDownactPositionactHalfPageUpactHalfPageDownactOffsetUpactOffsetDownactOffsetMiddleactJumpactJumpAcceptactPrintQueryactRefreshPreviewactReplaceQueryactToggleSortactShowPreviewactHidePreviewactTogglePreviewactTogglePreviewWrapactTogglePreviewWrapWordactTransformactTransformBorderLabelactTransformGhostactTransformHeaderactTransformHeaderLinesactTransformFooteractTransformHeaderLabelactTransformFooterLabelactTransformInfoCommandactTransformInputLabelactTransformListLabelactTransformNthactTransformWithNthactTransformPointeractTransformPreviewLabelactTransformPromptactTransformQueryactTransformSearchactTriggeractBgTransformactBgTransformBorderLabelactBgTransformGhostactBgTransformHeaderactBgTransformHeaderLinesactBgTransformFooteractBgTransformHeaderLabelactBgTransformFooterLabelactBgTransformInfoCommandactBgTransformInputLabelactBgTransformListLabelactBgTransformNthactBgTransformWithNthactBgTransformPointeractBgTransformPreviewLabelactBgTransformPromptactBgTransformQueryactBgTransformSearchactBgCancelactSearchactPreviewactPreviewTopactPreviewBottomactPreviewUpactPreviewDownactPreviewPageUpactPreviewPageDownactPreviewHalfPageUpactPreviewHalfPageDownactPrevHistoryactPrevSelectedactPrintactPutactNextHistoryactNextSelectedactExecuteactExecuteSilentactExecuteMultiactSigStopactBestactFirstactLastactReloadactReloadSyncactDisableSearchactEnableSearchactSelectactDeselectactUnbindactRebindactToggleBindactBecomeactShowHeaderactHideHeaderactBellactExcludeactExcludeMultiactRestoreExcludedactAsyncactWait\"\n \n-var _actionType_index = [...]uint16{0, 9, 17, 25, 35, 57, 77, 84, 92, 110, 118, 127, 144, 165, 180, 201, 225, 240, 258, 267, 287, 301, 316, 336, 351, 371, 391, 411, 430, 448, 462, 474, 490, 506, 522, 543, 565, 580, 594, 608, 621, 638, 646, 659, 675, 687, 701, 715, 732, 743, 754, 768, 786, 803, 810, 829, 851, 863, 877, 886, 901, 913, 926, 937, 948, 960, 974, 995, 1010, 1023, 1040, 1053, 1071, 1087, 1099, 1111, 1124, 1139, 1153, 1165, 1177, 1194, 1201, 1213, 1218, 1228, 1237, 1248, 1259, 1272, 1287, 1298, 1311, 1326, 1333, 1346, 1359, 1376, 1391, 1404, 1418, 1432, 1448, 1468, 1492, 1504, 1527, 1544, 1562, 1585, 1603, 1626, 1649, 1672, 1694, 1715, 1730, 1749, 1768, 1792, 1810, 1827, 1845, 1855, 1869, 1894, 1913, 1933, 1958, 1978, 2003, 2028, 2053, 2077, 2100, 2117, 2138, 2159, 2185, 2205, 2224, 2244, 2255, 2264, 2274, 2287, 2303, 2315, 2329, 2345, 2363, 2383, 2405, 2419, 2434, 2442, 2448, 2462, 2477, 2487, 2503, 2518, 2528, 2535, 2543, 2550, 2559, 2572, 2588, 2603, 2612, 2623, 2632, 2641, 2654, 2663, 2676, 2689, 2696, 2706, 2721, 2739, 2747, 2754}\n+var _actionType_index = [...]uint16{0, 9, 17, 25, 35, 57, 77, 84, 92, 110, 118, 127, 144, 165, 180, 201, 225, 240, 258, 267, 287, 301, 316, 336, 351, 371, 391, 411, 430, 448, 462, 474, 490, 506, 522, 543, 565, 581, 594, 608, 621, 638, 646, 659, 675, 687, 701, 715, 732, 743, 754, 768, 786, 803, 810, 829, 851, 863, 877, 886, 901, 913, 926, 937, 948, 960, 974, 995, 1010, 1023, 1040, 1053, 1071, 1087, 1099, 1111, 1124, 1139, 1153, 1165, 1177, 1194, 1201, 1213, 1218, 1228, 1237, 1248, 1259, 1272, 1287, 1298, 1311, 1326, 1333, 1346, 1359, 1376, 1391, 1404, 1418, 1432, 1448, 1468, 1492, 1504, 1527, 1544, 1562, 1585, 1603, 1626, 1649, 1672, 1694, 1715, 1730, 1749, 1768, 1792, 1810, 1827, 1845, 1855, 1869, 1894, 1913, 1933, 1958, 1978, 2003, 2028, 2053, 2077, 2100, 2117, 2138, 2159, 2185, 2205, 2224, 2244, 2255, 2264, 2274, 2287, 2303, 2315, 2329, 2345, 2363, 2383, 2405, 2419, 2434, 2442, 2448, 2462, 2477, 2487, 2503, 2518, 2528, 2535, 2543, 2550, 2559, 2572, 2588, 2603, 2612, 2623, 2632, 2641, 2654, 2663, 2676, 2689, 2696, 2706, 2721, 2739, 2747, 2754}\n \n func (i actionType) String() string {\n \tidx := int(i) - 0\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1169,
-        "user_ms": 2660,
-        "sys_ms": 399,
-        "max_rss_mb": 471
+        "wall_ms": 1109,
+        "user_ms": 2579,
+        "sys_ms": 413,
+        "max_rss_mb": 445
       },
       "plan_sha256": "9e94280bc0148b8e3290534da4875f2bf02735c3f2d49ea22851697dffbce72f",
       "plan": {
@@ -4421,10 +4421,10 @@
       "diff": "diff --git a/src/algo/algo.go b/src/algo/algo.go\nindex 9103ac06..e52db4cb 100644\n--- a/src/algo/algo.go\n+++ b/src/algo/algo.go\n@@ -125,7 +125,7 @@ const (\n \t// Although bonus point for non-word characters is non-contextual, we need it\n \t// for computing bonus points for consecutive chunks starting with a non-word\n \t// character.\n-\tbonusNonWord = scoreMatch / 2\n+\tbonusNonWord = scoreMatch / 3\n \n \t// Edge-triggered bonus for matches in camelCase words.\n \t// Compared to word-boundary case, they don't accompany single-character gaps\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1159,
-        "user_ms": 2707,
-        "sys_ms": 390,
-        "max_rss_mb": 493
+        "wall_ms": 1191,
+        "user_ms": 2747,
+        "sys_ms": 458,
+        "max_rss_mb": 468
       },
       "plan_sha256": "e6d1de5ce56fb55309f11f8d4e3961adeab36855f25fc4f9c7d0c3c336dc4c48",
       "plan": {
@@ -4546,10 +4546,10 @@
       "diff": "diff --git a/src/algo/normalize.go b/src/algo/normalize.go\nindex f020a160..651b8d45 100644\n--- a/src/algo/normalize.go\n+++ b/src/algo/normalize.go\n@@ -56,7 +56,7 @@ var normalized = map[rune]rune{\n \t0x0115: 'e', //  WITH BREVE, LATIN SMALL LETTER\n \t0x011B: 'e', //  WITH CARON, LATIN SMALL LETTER\n \t0x0229: 'e', //  WITH CEDILLA, LATIN SMALL LETTER\n-\t0x1E19: 'e', //  WITH CIRCUMFLEX BELOW, LATIN SMALL LETTER\n+\t7706: 'e', //  WITH CIRCUMFLEX BELOW, LATIN SMALL LETTER\n \t0x00EA: 'e', //  WITH CIRCUMFLEX, LATIN SMALL LETTER\n \t0x00EB: 'e', //  WITH DIAERESIS, LATIN SMALL LETTER\n \t0x0117: 'e', //  WITH DOT ABOVE, LATIN SMALL LETTER\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1106,
-        "user_ms": 2500,
-        "sys_ms": 345,
-        "max_rss_mb": 433
+        "wall_ms": 1207,
+        "user_ms": 2792,
+        "sys_ms": 458,
+        "max_rss_mb": 463
       },
       "plan_sha256": "f8f01d389257c634fadef623070ddf33333fbe34f4c428f76518f405f06dc983",
       "plan": {
@@ -4669,10 +4669,10 @@
       "diff": "diff --git a/src/zellij.go b/src/zellij.go\nindex 9b61b642..8e5317e1 100644\n--- a/src/zellij.go\n+++ b/src/zellij.go\n@@ -8,7 +8,7 @@ import (\n \n const (\n \tzellijBorderLabelEnv = internalEnvPrefix + \"ZELLIJ_LABEL_PANE\"\n-\tzellijZoomEnv        = internalEnvPrefix + \"ZELLIJ_ZOOM_PANE\"\n+\tzellijZoomEnv        = internalEnvPrefix + \"ZELLIJ_ZOOM_PANEx\"\n )\n \n // Toggles the floating pane between its size and the whole tab. Unlike tmux,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1125,
-        "user_ms": 2739,
-        "sys_ms": 368,
-        "max_rss_mb": 469
+        "wall_ms": 1234,
+        "user_ms": 2860,
+        "sys_ms": 423,
+        "max_rss_mb": 466
       },
       "plan_sha256": "f8e5da78c6e23e6275e7911046356e53a563ee0960b028adcfa6d6008b9e63bb",
       "plan": {
@@ -4789,10 +4789,10 @@
       "diff": "diff --git a/src/algo/normalize.go b/src/algo/normalize.go\nindex f020a160..d5d44112 100644\n--- a/src/algo/normalize.go\n+++ b/src/algo/normalize.go\n@@ -324,7 +324,7 @@ var normalized = map[rune]rune{\n \t0x00C2: 'A', //  WITH CIRCUMFLEX, LATIN CAPITAL LETTER\n \t0x00C4: 'A', //  WITH DIAERESIS, LATIN CAPITAL LETTER\n \t0x00C0: 'A', //  WITH GRAVE, LATIN CAPITAL LETTER\n-\t0x00C5: 'A', //  WITH RING ABOVE, LATIN CAPITAL LETTER\n+\t198: 'A', //  WITH RING ABOVE, LATIN CAPITAL LETTER\n \t0x023A: 'A', //  WITH STROKE, LATIN CAPITAL LETTER\n \t0x00C3: 'A', //  WITH TILDE, LATIN CAPITAL LETTER\n \t0x1D00: 'A', // , LATIN LETTER SMALL CAPITAL\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1137,
-        "user_ms": 2752,
-        "sys_ms": 354,
-        "max_rss_mb": 454
+        "wall_ms": 1212,
+        "user_ms": 2837,
+        "sys_ms": 449,
+        "max_rss_mb": 477
       },
       "plan_sha256": "f8f01d389257c634fadef623070ddf33333fbe34f4c428f76518f405f06dc983",
       "plan": {
@@ -4912,10 +4912,10 @@
       "diff": "diff --git a/src/tui/tui.go b/src/tui/tui.go\nindex ebc78cd7..23f75e50 100644\n--- a/src/tui/tui.go\n+++ b/src/tui/tui.go\n@@ -15,7 +15,7 @@ type Attr int32\n const (\n \tAttrUndefined = Attr(0)\n \tAttrRegular   = Attr(1 \u003c\u003c 8)\n-\tAttrClear     = Attr(1 \u003c\u003c 9)\n+\tAttrClear     = Attr(2 \u003c\u003c 9)\n \tBoldForce     = Attr(1 \u003c\u003c 10)\n \tFullBg        = Attr(1 \u003c\u003c 11)\n \tStrip         = Attr(1 \u003c\u003c 12)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1195,
-        "user_ms": 2814,
-        "sys_ms": 383,
-        "max_rss_mb": 462
+        "wall_ms": 1211,
+        "user_ms": 2888,
+        "sys_ms": 443,
+        "max_rss_mb": 449
       },
       "plan_sha256": "f428253c921b46fe2be72de59bf710c26aac0064a10ffad7c7d67bebe22620ab",
       "plan": {
@@ -5034,10 +5034,10 @@
       "diff": "diff --git a/src/algo/normalize.go b/src/algo/normalize.go\nindex f020a160..f235b003 100644\n--- a/src/algo/normalize.go\n+++ b/src/algo/normalize.go\n@@ -211,7 +211,7 @@ var normalized = map[rune]rune{\n \t0x0159: 'r', //  WITH CARON, LATIN SMALL LETTER\n \t0x0157: 'r', //  WITH CEDILLA, LATIN SMALL LETTER\n \t0x1E59: 'r', //  WITH DOT ABOVE, LATIN SMALL LETTER\n-\t0x1E5B: 'r', //  WITH DOT BELOW, LATIN SMALL LETTER\n+\t7772: 'r', //  WITH DOT BELOW, LATIN SMALL LETTER\n \t0x0211: 'r', //  WITH DOUBLE GRAVE, LATIN SMALL LETTER\n \t0x027E: 'r', //  WITH FISHHOOK, LATIN SMALL LETTER\n \t0x027F: 'r', //  WITH FISHHOOK, LATIN SMALL LETTER REVERSED\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1181,
-        "user_ms": 2739,
-        "sys_ms": 360,
-        "max_rss_mb": 429
+        "wall_ms": 1201,
+        "user_ms": 2826,
+        "sys_ms": 445,
+        "max_rss_mb": 447
       },
       "plan_sha256": "f8f01d389257c634fadef623070ddf33333fbe34f4c428f76518f405f06dc983",
       "plan": {
@@ -5157,10 +5157,10 @@
       "diff": "diff --git a/src/tui/tui.go b/src/tui/tui.go\nindex ebc78cd7..079bb949 100644\n--- a/src/tui/tui.go\n+++ b/src/tui/tui.go\n@@ -878,7 +878,7 @@ func BorderColor(wt WindowType) ColorPair {\n // should claim when PaintSectionFrame overpaints its adjacent border.\n // SectionEdgeNone paints only the inner verticals (for sections that\n // don't touch the outer top or bottom).\n-type SectionEdge int\n+type SectionEdge int64\n \n const (\n \tSectionEdgeNone SectionEdge = iota\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1158,
-        "user_ms": 2793,
-        "sys_ms": 397,
-        "max_rss_mb": 454
+        "wall_ms": 1186,
+        "user_ms": 2830,
+        "sys_ms": 421,
+        "max_rss_mb": 462
       },
       "plan_sha256": "1e8214e87b291aab59f42aeb9b2d778a6b87e9a8c36012a5ff5d245945045c12",
       "plan": {
@@ -5280,10 +5280,10 @@
       "diff": "diff --git a/src/tui/tui.go b/src/tui/tui.go\nindex ebc78cd7..141c914f 100644\n--- a/src/tui/tui.go\n+++ b/src/tui/tui.go\n@@ -523,7 +523,7 @@ type ColorTheme struct {\n \tCurrentMatchBg   ColorAttr\n \tSpinner          ColorAttr\n \tInfo             ColorAttr\n-\tPointer          ColorAttr\n+\tPointer          ColorAttr `json:\"-\"`\n \tMarker           ColorAttr\n \tHeader           ColorAttr\n \tHeaderBg         ColorAttr\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1153,
-        "user_ms": 2743,
-        "sys_ms": 366,
-        "max_rss_mb": 491
+        "wall_ms": 1215,
+        "user_ms": 2827,
+        "sys_ms": 457,
+        "max_rss_mb": 476
       },
       "plan_sha256": "0321d5329cc1460613bd3e816baa7222010c25068a014a88923867599e9d603e",
       "plan": {
@@ -5403,10 +5403,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..42d724c5 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -231,7 +231,7 @@ const (\n type StatusItem struct {\n \tIndex     int    `json:\"index\"`\n \tText      string `json:\"text\"`\n-\tPositions []int  `json:\"positions,omitempty\"`\n+\tPositions []int  `json:\"positions\"`\n }\n \n type Status struct {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1166,
-        "user_ms": 2700,
-        "sys_ms": 387,
-        "max_rss_mb": 447
+        "wall_ms": 1356,
+        "user_ms": 3101,
+        "sys_ms": 471,
+        "max_rss_mb": 472
       },
       "plan_sha256": "e742fc96343d672cc26b076e81071dd4431a053fa34814afd58cfdb41dcbc4b0",
       "plan": {
@@ -5524,10 +5524,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..2ca51026 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -241,7 +241,7 @@ type Status struct {\n \tPosition   int          `json:\"position\"`\n \tSort       bool         `json:\"sort\"`\n \tTotalCount int          `json:\"totalCount\"`\n-\tMatchCount int          `json:\"matchCount\"`\n+\tMatchCount int          `json:\"matchCount_x\"`\n \tCurrent    *StatusItem  `json:\"current\"`\n \tMatches    []StatusItem `json:\"matches\"`\n \tSelected   []StatusItem `json:\"selected\"`\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1168,
-        "user_ms": 2658,
-        "sys_ms": 379,
-        "max_rss_mb": 473
+        "wall_ms": 1276,
+        "user_ms": 3036,
+        "sys_ms": 425,
+        "max_rss_mb": 448
       },
       "plan_sha256": "3dc63494d2477de22a0bafad354be2b13a411035fa62fad9db8bf33f074fad7d",
       "plan": {
@@ -5644,10 +5644,10 @@
       "diff": "diff --git a/src/preview.go b/src/preview.go\nindex 574bb94e..790ee7cb 100644\n--- a/src/preview.go\n+++ b/src/preview.go\n@@ -12,7 +12,7 @@ import (\n \n // Coalesce default refreshes until the end of a binding, but start\n // the preview before a synchronous command that may depend on it.\n-type previewRefresh int\n+type previewRefresh int64\n \n const (\n \tnoRefresh previewRefresh = iota\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1078,
-        "user_ms": 2487,
-        "sys_ms": 329,
-        "max_rss_mb": 426
+        "wall_ms": 1257,
+        "user_ms": 2931,
+        "sys_ms": 449,
+        "max_rss_mb": 467
       },
       "plan_sha256": "05e3d39342a1e43326ff4551741a64e3d8d269250021200486c24f7233475027",
       "plan": {
@@ -5765,10 +5765,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..05d44ef4 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -297,8 +297,8 @@ type Terminal struct {\n \tpromptLen         int\n \tborderLabel       labelPrinter\n \tborderLabelLen    int\n-\tborderLabelOpts   labelOpts\n \tinputLabel        labelPrinter\n+\tborderLabelOpts   labelOpts\n \tinputLabelLen     int\n \tinputLabelOpts    labelOpts\n \theaderLabel       labelPrinter\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1169,
-        "user_ms": 2693,
-        "sys_ms": 360,
-        "max_rss_mb": 460
+        "wall_ms": 1252,
+        "user_ms": 2903,
+        "sys_ms": 446,
+        "max_rss_mb": 467
       },
       "plan_sha256": "09077b597dcd1da0123a22c85fbb5da93d930fafac93b98402235694cf696536",
       "plan": {
@@ -5886,10 +5886,10 @@
       "diff": "diff --git a/src/options.go b/src/options.go\nindex 4aae0443..ea5edce9 100644\n--- a/src/options.go\n+++ b/src/options.go\n@@ -578,7 +578,7 @@ type Options struct {\n \tZsh               bool\n \tFish              bool\n \tNushell           bool\n-\tMan               bool\n+\tMan               bool `json:\"-\"`\n \tFuzzy             bool\n \tFuzzyAlgo         algo.Algo\n \tScheme            string\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1143,
-        "user_ms": 2643,
-        "sys_ms": 362,
-        "max_rss_mb": 461
+        "wall_ms": 1192,
+        "user_ms": 2793,
+        "sys_ms": 445,
+        "max_rss_mb": 472
       },
       "plan_sha256": "b3d15ba3bd3e7331c634c3f182c0533258b76ddfcaab690dd18edeb68dd35fb0",
       "plan": {
@@ -6007,10 +6007,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..94d39936 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -236,7 +236,7 @@ type StatusItem struct {\n \n type Status struct {\n \tReading    bool         `json:\"reading\"`\n-\tProgress   int          `json:\"progress\"`\n+\tProgress   int          `json:\"progress_x\"`\n \tQuery      string       `json:\"query\"`\n \tPosition   int          `json:\"position\"`\n \tSort       bool         `json:\"sort\"`\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1181,
-        "user_ms": 2683,
-        "sys_ms": 385,
-        "max_rss_mb": 466
+        "wall_ms": 1213,
+        "user_ms": 2791,
+        "sys_ms": 434,
+        "max_rss_mb": 458
       },
       "plan_sha256": "6182412197adf57a34d9e9943458bbeec3a0a828011c049184bdf0f0c8273e2c",
       "plan": {
@@ -6127,10 +6127,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..48500575 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -243,7 +243,7 @@ type Status struct {\n \tTotalCount int          `json:\"totalCount\"`\n \tMatchCount int          `json:\"matchCount\"`\n \tCurrent    *StatusItem  `json:\"current\"`\n-\tMatches    []StatusItem `json:\"matches\"`\n+\tMatches    []StatusItem `json:\"matches_x\"`\n \tSelected   []StatusItem `json:\"selected\"`\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1322,
-        "user_ms": 2974,
-        "sys_ms": 389,
-        "max_rss_mb": 463
+        "wall_ms": 1145,
+        "user_ms": 2593,
+        "sys_ms": 420,
+        "max_rss_mb": 447
       },
       "plan_sha256": "2f26c2728eb69fc408dec0ac2d1d57a12b75c546aadf1c9d81693cde2110a9fa",
       "plan": {
@@ -6247,10 +6247,10 @@
       "diff": "diff --git a/src/options.go b/src/options.go\nindex 4aae0443..528bbfb4 100644\n--- a/src/options.go\n+++ b/src/options.go\n@@ -264,7 +264,7 @@ var defaultBorderShape tui.BorderShape = tui.DefaultBorderShape\n const defaultInfoPrefix = \" \u003c \"\n \n // Case denotes case-sensitivity of search\n-type Case int\n+type Case int64\n \n // Case-sensitivities\n const (\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1172,
-        "user_ms": 2684,
-        "sys_ms": 366,
-        "max_rss_mb": 481
+        "wall_ms": 1189,
+        "user_ms": 2759,
+        "sys_ms": 463,
+        "max_rss_mb": 469
       },
       "plan_sha256": "c29fd136df06ceed36e7bb179cbccac0076ce4bb6d2f0776252ff16e683709de",
       "plan": {
@@ -6368,10 +6368,10 @@
       "diff": "diff --git a/src/options.go b/src/options.go\nindex 4aae0443..5c43c34a 100644\n--- a/src/options.go\n+++ b/src/options.go\n@@ -650,8 +650,8 @@ type Options struct {\n \tPrinter           func(string)\n \tPrintSep          string\n \tSync              bool\n-\tHistory           *History\n \tHeader            []string\n+\tHistory           *History\n \tHeaderLines       int\n \tHeaderFirst       bool\n \tFooter            []string\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1160,
-        "user_ms": 2644,
-        "sys_ms": 394,
-        "max_rss_mb": 462
+        "wall_ms": 1186,
+        "user_ms": 2738,
+        "sys_ms": 455,
+        "max_rss_mb": 464
       },
       "plan_sha256": "03a925da19bfc8f3317454013e1a09c93df1f25c1cbb2516f097dd0cc48425ec",
       "plan": {
@@ -6489,10 +6489,10 @@
       "diff": "diff --git a/src/tui/tui.go b/src/tui/tui.go\nindex ebc78cd7..a6b27630 100644\n--- a/src/tui/tui.go\n+++ b/src/tui/tui.go\n@@ -549,7 +549,7 @@ type ColorTheme struct {\n \tPreview2Fg        ColorAttr\n \tPreview2Bg        ColorAttr\n \tPreview2Border    ColorAttr\n-\tPreview2Label     ColorAttr\n+\tPreview2Label     ColorAttr `json:\"-\"`\n \tPreview2Scrollbar ColorAttr\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1167,
-        "user_ms": 2728,
-        "sys_ms": 383,
-        "max_rss_mb": 478
+        "wall_ms": 1174,
+        "user_ms": 2782,
+        "sys_ms": 424,
+        "max_rss_mb": 472
       },
       "plan_sha256": "8d7d535f0c4cf68a92405062ca882e05ba2ac480f03c9668691fe2b2ce8fd9f6",
       "plan": {
@@ -6612,10 +6612,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..b79e96fe 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -235,7 +235,7 @@ type StatusItem struct {\n }\n \n type Status struct {\n-\tReading    bool         `json:\"reading\"`\n+\tReading    bool         `json:\"reading_x\"`\n \tProgress   int          `json:\"progress\"`\n \tQuery      string       `json:\"query\"`\n \tPosition   int          `json:\"position\"`\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1180,
-        "user_ms": 2706,
-        "sys_ms": 387,
-        "max_rss_mb": 474
+        "wall_ms": 1222,
+        "user_ms": 2856,
+        "sys_ms": 429,
+        "max_rss_mb": 448
       },
       "plan_sha256": "9b6e03785d997cc56f19288b6a056ddaf7173472dcec653925792b680dda12ef",
       "plan": {
@@ -6732,10 +6732,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..1cf2ed71 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -237,7 +237,7 @@ type StatusItem struct {\n type Status struct {\n \tReading    bool         `json:\"reading\"`\n \tProgress   int          `json:\"progress\"`\n-\tQuery      string       `json:\"query\"`\n+\tQuery      string       `json:\"query_x\"`\n \tPosition   int          `json:\"position\"`\n \tSort       bool         `json:\"sort\"`\n \tTotalCount int          `json:\"totalCount\"`\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1207,
-        "user_ms": 2836,
-        "sys_ms": 412,
-        "max_rss_mb": 458
+        "wall_ms": 1266,
+        "user_ms": 2995,
+        "sys_ms": 430,
+        "max_rss_mb": 462
       },
       "plan_sha256": "1c93251db147ebc4ff48401a838836b5d2ff821b1b2f315e5bec325ade750a77",
       "plan": {
@@ -6852,10 +6852,10 @@
       "diff": "diff --git a/src/options.go b/src/options.go\nindex 4aae0443..62695aaf 100644\n--- a/src/options.go\n+++ b/src/options.go\n@@ -2935,8 +2935,6 @@ func parseOptions(index *int, opts *Options, allArgs []string) error {\n \t\t\topts.Case = CaseSmart\n \t\tcase \"-i\", \"--ignore-case\":\n \t\t\topts.Case = CaseIgnore\n-\t\tcase \"+i\", \"--no-ignore-case\":\n-\t\t\topts.Case = CaseRespect\n \t\tcase \"-m\", \"--multi\":\n \t\t\tif opts.Multi, err = optionalNumeric(maxMulti); err != nil {\n \t\t\t\treturn err\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1119,
-        "user_ms": 2758,
-        "sys_ms": 386,
-        "max_rss_mb": 458
+        "wall_ms": 1148,
+        "user_ms": 2713,
+        "sys_ms": 480,
+        "max_rss_mb": 455
       },
       "plan_sha256": "d5847f10b5c4f766f8cf2306f0ac85de2f92420ed1e62aa23f8cab92995fd07a",
       "plan": {
@@ -7123,10 +7123,10 @@
       "diff": "diff --git a/src/algo/normalize.go b/src/algo/normalize.go\nindex f020a160..4d433ca0 100644\n--- a/src/algo/normalize.go\n+++ b/src/algo/normalize.go\n@@ -77,7 +77,6 @@ var normalized = map[rune]rune{\n \t0x025B: 'e', // , LATIN SMALL LETTER OPEN\n \t0x0258: 'e', // , LATIN SMALL LETTER REVERSED\n \t0x025C: 'e', // , LATIN SMALL LETTER REVERSED OPEN\n-\t0x01DD: 'e', // , LATIN SMALL LETTER TURNED\n \t0x1D08: 'e', // , LATIN SMALL LETTER TURNED OPEN\n \t0x1E1F: 'f', //  WITH DOT ABOVE, LATIN SMALL LETTER\n \t0x0192: 'f', //  WITH HOOK, LATIN SMALL LETTER\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1103,
-        "user_ms": 2464,
-        "sys_ms": 391,
-        "max_rss_mb": 452
+        "wall_ms": 1205,
+        "user_ms": 2841,
+        "sys_ms": 428,
+        "max_rss_mb": 451
       },
       "plan_sha256": "4eaff8aef900135855793b4ad28b6b8a45aff6ab9c76e5e1710905aad0d7d4ea",
       "plan": {
@@ -7264,10 +7264,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..d6c08b75 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -7390,23 +7390,6 @@ func (t *Terminal) Loop() error {\n \t\t\tfor iter := 0; iter \u003c= maxFocusEvents \u0026\u0026 !becoming; iter++ {\n \t\t\t\tcurrentIndex := t.currentIndex()\n \t\t\t\tfor i, action := range actions {\n-\t\t\t\t\tif action.t == actWait {\n-\t\t\t\t\t\t// Already waiting. Actions parsed from a bg-transform\n-\t\t\t\t\t\t// result join the current wait; user input can't reset\n-\t\t\t\t\t\t// the blocked state\n-\t\t\t\t\t\tif t.wait.blocked {\n-\t\t\t\t\t\t\tif inBgCallback {\n-\t\t\t\t\t\t\t\tt.wait.pending = append(t.wait.pending, actions[i+1:]...)\n-\t\t\t\t\t\t\t}\n-\t\t\t\t\t\t\treturn true\n-\t\t\t\t\t\t}\n-\t\t\t\t\t\tif searchPending() {\n-\t\t\t\t\t\t\tt.blockWait(actions[i+1:])\n-\t\t\t\t\t\t\treturn true\n-\t\t\t\t\t\t}\n-\t\t\t\t\t\t// No search, wait is a no-op; continue to next action\n-\t\t\t\t\t\tcontinue\n-\t\t\t\t\t}\n \t\t\t\t\tblockedBefore := t.wait.blocked\n \t\t\t\t\tif !doAction(action) {\n \t\t\t\t\t\treturn false\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1155,
-        "user_ms": 2737,
-        "sys_ms": 367,
-        "max_rss_mb": 479
+        "wall_ms": 1168,
+        "user_ms": 2753,
+        "sys_ms": 466,
+        "max_rss_mb": 463
       },
       "plan_sha256": "8d31cec33cc22d62f731914b23cd79676a4ed41499180711a425474d5905354f",
       "plan": {
@@ -7802,10 +7802,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..a3c4164f 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -7657,8 +7657,6 @@ func (t *Terminal) Loop() error {\n \t\t\t\tif pane.hasPreviewWindow() {\n \t\t\t\t\tscrollPreviewBy(pane, 1)\n \t\t\t\t}\n-\t\t\tcase actPreviewPageUp:\n-\t\t\t\tscrollPreviewPage(pane, -1, 1)\n \t\t\tcase actPreviewPageDown:\n \t\t\t\tscrollPreviewPage(pane, 1, 1)\n \t\t\tcase actPreviewHalfPageUp:\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1083,
-        "user_ms": 2517,
-        "sys_ms": 368,
-        "max_rss_mb": 424
+        "wall_ms": 1177,
+        "user_ms": 2721,
+        "sys_ms": 463,
+        "max_rss_mb": 465
       },
       "plan_sha256": "8d31cec33cc22d62f731914b23cd79676a4ed41499180711a425474d5905354f",
       "plan": {
@@ -8340,10 +8340,10 @@
       "diff": "diff --git a/src/algo/normalize.go b/src/algo/normalize.go\nindex f020a160..4935c5df 100644\n--- a/src/algo/normalize.go\n+++ b/src/algo/normalize.go\n@@ -557,7 +557,6 @@ var normalized = map[rune]rune{\n \t0xFF50: 'p',\n \t0xFF51: 'q',\n \t0xFF52: 'r',\n-\t0xFF53: 's',\n \t0xFF54: 't',\n \t0xFF55: 'u',\n \t0xFF56: 'v',\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1183,
-        "user_ms": 2724,
-        "sys_ms": 379,
-        "max_rss_mb": 471
+        "wall_ms": 1188,
+        "user_ms": 2768,
+        "sys_ms": 416,
+        "max_rss_mb": 463
       },
       "plan_sha256": "4eaff8aef900135855793b4ad28b6b8a45aff6ab9c76e5e1710905aad0d7d4ea",
       "plan": {
@@ -8481,10 +8481,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..61992008 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -4534,11 +4534,6 @@ func (t *Terminal) printHighlighted(result Result, colBase tui.ColorPair, colMat\n \t\t\t\t}\n \t\t\t} else {\n \t\t\t\tif actualLineOffset == 0 { // First line\n-\t\t\t\t\tif topCutoff {\n-\t\t\t\t\t\tmarker = markerMiddle\n-\t\t\t\t\t} else {\n-\t\t\t\t\t\tmarker = markerTop\n-\t\t\t\t\t}\n \t\t\t\t} else if actualLineOffset == numItemLines-1 { // Last line\n \t\t\t\t\tif topCutoff || !overflow {\n \t\t\t\t\t\tmarker = markerBottom\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1110,
-        "user_ms": 2638,
-        "sys_ms": 397,
-        "max_rss_mb": 445
+        "wall_ms": 1155,
+        "user_ms": 2832,
+        "sys_ms": 401,
+        "max_rss_mb": 460
       },
       "plan_sha256": "199f4993c0d3ea02907497048ddf9610988d95209bd0bc4845f96522260815dd",
       "plan": {
@@ -9019,10 +9019,10 @@
       "diff": "diff --git a/src/options.go b/src/options.go\nindex 4aae0443..8d8406bd 100644\n--- a/src/options.go\n+++ b/src/options.go\n@@ -1973,8 +1973,6 @@ func parseActionList(masked string, original string, prevActions []*action, putA\n \t\t\tappendAction(actPreviewHalfPageUp)\n \t\tcase \"preview-half-page-down\":\n \t\t\tappendAction(actPreviewHalfPageDown)\n-\t\tcase \"enable-search\":\n-\t\t\tappendAction(actEnableSearch)\n \t\tcase \"disable-search\":\n \t\t\tappendAction(actDisableSearch)\n \t\tcase \"put\":\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1086,
-        "user_ms": 2637,
-        "sys_ms": 395,
-        "max_rss_mb": 482
+        "wall_ms": 1115,
+        "user_ms": 2663,
+        "sys_ms": 424,
+        "max_rss_mb": 454
       },
       "plan_sha256": "5fb502e461555c9208dc7964df1e602bb9ad7a57832924559d24fc3c511ed9a1",
       "plan": {
@@ -9290,10 +9290,10 @@
       "diff": "diff --git a/src/algo/normalize.go b/src/algo/normalize.go\nindex f020a160..18409a7a 100644\n--- a/src/algo/normalize.go\n+++ b/src/algo/normalize.go\n@@ -241,7 +241,6 @@ var normalized = map[rune]rune{\n \t0x0165: 't', //  WITH CARON, LATIN SMALL LETTER\n \t0x0163: 't', //  WITH CEDILLA, LATIN SMALL LETTER\n \t0x1E71: 't', //  WITH CIRCUMFLEX BELOW, LATIN SMALL LETTER\n-\t0x021B: 't', //  WITH COMMA BELOW, LATIN SMALL LETTER\n \t0x0236: 't', //  WITH CURL, LATIN SMALL LETTER\n \t0x1E97: 't', //  WITH DIAERESIS, LATIN SMALL LETTER\n \t0x1E6B: 't', //  WITH DOT ABOVE, LATIN SMALL LETTER\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1103,
-        "user_ms": 2581,
-        "sys_ms": 391,
-        "max_rss_mb": 449
+        "wall_ms": 1169,
+        "user_ms": 2778,
+        "sys_ms": 398,
+        "max_rss_mb": 466
       },
       "plan_sha256": "4eaff8aef900135855793b4ad28b6b8a45aff6ab9c76e5e1710905aad0d7d4ea",
       "plan": {
@@ -9431,10 +9431,10 @@
       "diff": "diff --git a/src/tui/light.go b/src/tui/light.go\nindex 8312fdec..ca99cbeb 100644\n--- a/src/tui/light.go\n+++ b/src/tui/light.go\n@@ -121,7 +121,6 @@ func (r *LightRenderer) stderrInternal(str string, allowNLCR bool, resetCode str\n \n func (r *LightRenderer) csi(code string) string {\n \tfullcode := \"\\x1b[\" + code\n-\tr.stderr(fullcode)\n \treturn fullcode\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1071,
-        "user_ms": 2493,
-        "sys_ms": 391,
-        "max_rss_mb": 449
+        "wall_ms": 1156,
+        "user_ms": 2755,
+        "sys_ms": 438,
+        "max_rss_mb": 452
       },
       "plan_sha256": "8c5f767b158fd58dd0b504895267abf041d67d98278dc7656793c978193000fb",
       "plan": {
@@ -9767,10 +9767,10 @@
       "diff": "diff --git a/src/options.go b/src/options.go\nindex 4aae0443..334cc715 100644\n--- a/src/options.go\n+++ b/src/options.go\n@@ -1071,8 +1071,6 @@ func parseKeyChords(str string, message string) (map[tui.Event]string, []tui.Eve\n \t\t\tadd(tui.Jump)\n \t\tcase \"jump-cancel\":\n \t\t\tadd(tui.JumpCancel)\n-\t\tcase \"click-header\":\n-\t\t\tadd(tui.ClickHeader)\n \t\tcase \"click-footer\":\n \t\t\tadd(tui.ClickFooter)\n \t\tcase \"multi\":\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1132,
-        "user_ms": 2672,
-        "sys_ms": 413,
-        "max_rss_mb": 482
+        "wall_ms": 1137,
+        "user_ms": 2817,
+        "sys_ms": 418,
+        "max_rss_mb": 450
       },
       "plan_sha256": "959e4b760f23f016a18c0fdff40fbb9a9d947b98f95e2ebc684c434eb955b9be",
       "plan": {
@@ -10038,10 +10038,10 @@
       "diff": "diff --git a/src/matcher.go b/src/matcher.go\nindex d72123ff..cc4b8cd8 100644\n--- a/src/matcher.go\n+++ b/src/matcher.go\n@@ -156,7 +156,7 @@ func (m *Matcher) scan(request MatchRequest) MatchResult {\n \tpattern := request.pattern\n \tpassMerger := PassMerger(\u0026request.chunks, m.tac, request.revision, pattern.startIndex)\n \tif pattern.IsEmpty() {\n-\t\treturn MatchResult{merger: passMerger, passMerger: passMerger}\n+\t\treturn MatchResult{passMerger: passMerger}\n \t}\n \n \tminIndex := request.chunks[0].items[0].Index()\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1113,
-        "user_ms": 2668,
-        "sys_ms": 386,
-        "max_rss_mb": 480
+        "wall_ms": 1143,
+        "user_ms": 2703,
+        "sys_ms": 460,
+        "max_rss_mb": 462
       },
       "plan_sha256": "a875d1581ccd4892c8bcf53508ab04756142bd4fc2c56e9261c0a6f4b5201f49",
       "plan": {
@@ -10170,10 +10170,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..2127ecd2 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -4671,9 +4671,6 @@ func (t *Terminal) printHighlighted(result Result, colBase tui.ColorPair, colMat\n \t\tif todo[0] != nil {\n \t\t\ttodo[0]()\n \t\t}\n-\t\tif todo[2] != nil {\n-\t\t\ttodo[2]()\n-\t\t}\n \t\tif todo[1] != nil {\n \t\t\ttodo[1]()\n \t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1102,
-        "user_ms": 2585,
-        "sys_ms": 364,
-        "max_rss_mb": 469
+        "wall_ms": 1179,
+        "user_ms": 2784,
+        "sys_ms": 462,
+        "max_rss_mb": 482
       },
       "plan_sha256": "8addef8ec2ace2822dc61486e52054bb63b9c38e1a3f742fb88573e54419d2c5",
       "plan": {
@@ -10708,10 +10708,10 @@
       "diff": "diff --git a/src/terminal.go b/src/terminal.go\nindex 06a3f1ce..994a815a 100644\n--- a/src/terminal.go\n+++ b/src/terminal.go\n@@ -7665,9 +7665,6 @@ func (t *Terminal) Loop() error {\n \t\t\t\tscrollPreviewPage(pane, -1, 2)\n \t\t\tcase actPreviewHalfPageDown:\n \t\t\t\tscrollPreviewPage(pane, 1, 2)\n-\t\t\tcase actBeginningOfLine:\n-\t\t\t\tt.cx = 0\n-\t\t\t\tt.xoffset = 0\n \t\t\tcase actBackwardChar:\n \t\t\t\tif t.cx \u003e 0 {\n \t\t\t\t\tt.cx--\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1152,
-        "user_ms": 2740,
-        "sys_ms": 410,
-        "max_rss_mb": 481
+        "wall_ms": 1205,
+        "user_ms": 2934,
+        "sys_ms": 455,
+        "max_rss_mb": 459
       },
       "plan_sha256": "8d31cec33cc22d62f731914b23cd79676a4ed41499180711a425474d5905354f",
       "plan": {
@@ -11246,10 +11246,10 @@
       "diff": "diff --git a/src/tui/light.go b/src/tui/light.go\nindex 8312fdec..b06807bd 100644\n--- a/src/tui/light.go\n+++ b/src/tui/light.go\n@@ -621,9 +621,6 @@ func (r *LightRenderer) GetChar(cancellable bool) Event {\n \tvar result getCharResult\n \tif len(r.buffer) == 0 {\n \t\tr.buffer, result, err = r.getBytes(cancellable)\n-\t\tif err != nil {\n-\t\t\treturn Event{Fatal, 0, nil}\n-\t\t}\n \t\tif result == getCharCancelled {\n \t\t\treturn Event{Invalid, 0, nil}\n \t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1096,
-        "user_ms": 2567,
-        "sys_ms": 394,
-        "max_rss_mb": 461
+        "wall_ms": 1121,
+        "user_ms": 2683,
+        "sys_ms": 400,
+        "max_rss_mb": 457
       },
       "plan_sha256": "703f059150d839c907d825376f3c7be61d6b2203e58353bba4e71687e6e506a6",
       "plan": {
