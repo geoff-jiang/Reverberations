@@ -284,3 +284,62 @@ func TestSavedDeterminismBelongsToItsRun(t *testing.T) {
 		t.Error("reused a check made for other breakages")
 	}
 }
+
+func TestConfirm(t *testing.T) {
+	a, b, c := Test{"p", "TestA"}, Test{"p", "TestB"}, Test{"q", "TestC"}
+	yes, no := Confirm([]Test{a, b, c}, map[Test]bool{a: true, c: true})
+	if !reflect.DeepEqual(yes, []Test{a, c}) || !reflect.DeepEqual(no, []Test{b}) {
+		t.Fatalf("confirmed %v, unconfirmed %v", yes, no)
+	}
+}
+
+func TestShardsCoverEveryBreakageOnce(t *testing.T) {
+	seen := map[int]int{}
+	for _, v := range []string{"1/3", "2/3", "3/3"} {
+		s, err := parseShard(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for id := 1; id <= 10; id++ {
+			if s.Has(id) {
+				seen[id]++
+			}
+		}
+	}
+	for id := 1; id <= 10; id++ {
+		if seen[id] != 1 {
+			t.Errorf("breakage %d is in %d shards", id, seen[id])
+		}
+	}
+	if all, err := parseShard(""); err != nil || !all.Has(7) {
+		t.Errorf("no -shard must mean every breakage (%v)", err)
+	}
+	for _, v := range []string{"0/3", "4/3", "1", "a/b", "1/0"} {
+		if _, err := parseShard(v); err == nil {
+			t.Errorf("-shard %q accepted", v)
+		}
+	}
+}
+
+func TestWithoutMovesTestsToNotObserved(t *testing.T) {
+	r := SuiteRecord{Failing: []string{".::TestA", ".::TestB"}, NotObserved: []string{".::TestC"}}
+	got := r.without([]string{".::TestB"})
+	if !reflect.DeepEqual(got.Failing, []string{".::TestA"}) || !reflect.DeepEqual(got.NotObserved, []string{".::TestC", ".::TestB"}) {
+		t.Fatalf("%+v", got)
+	}
+	if same := r.without(nil); !reflect.DeepEqual(same, r) {
+		t.Fatalf("nothing to move, but %+v", same)
+	}
+}
+
+func TestOverallCountsAFailedAnalysisAsMissed(t *testing.T) {
+	universe := []Test{{"p", "TestA"}, {"p", "TestB"}}
+	hit := ScoreBreakage(Plan{Targeted: universe[:1]}, universe, universe[:1], nil, []string{"p"}, false)
+	none := ScoreBreakage(Plan{Exit: 1}, universe, universe, nil, []string{"p"}, false)
+	r := &Results{Totals: Aggregate([]BreakageScore{hit, none}), Breakages: []Record{{Score: hit}, {Score: none}}}
+	var b strings.Builder
+	overall(&b, []*Results{r})
+	if want := "| targeted | 1 of 3 | 33.3% | 33.3% | 1 of 2 |"; !strings.Contains(b.String(), want) {
+		t.Fatalf("want %q in\n%s", want, b.String())
+	}
+}

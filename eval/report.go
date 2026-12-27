@@ -21,6 +21,7 @@ type Results struct {
 	Sampling    SamplingInfo    `json:"sampling"`
 	Determinism *Determinism    `json:"determinism,omitempty"`
 	Totals      Totals          `json:"totals"`
+	FirstRun    *Totals         `json:"totals_first_run,omitempty"` // with the failures that did not repeat; nil when all did
 	Cost        Cost            `json:"analysis_cost"`
 	RippleCost  map[string]Cost `json:"ripple_cost"`
 	Breakages   []Record        `json:"breakages"`
@@ -48,16 +49,26 @@ func (e *evaluator) results(meta Meta, base *Baseline, smp *Sampling, recs []Rec
 	}
 	r := &Results{Repo: meta.Repo, Module: e.module, Commit: meta.Commit, Seed: meta.Seed, N: meta.N, Env: env,
 		Baseline: base, Sampling: SamplingInfo{smp.Shares, smp.Categories}, Determinism: det, Breakages: recs, RippleCost: map[string]Cost{}}
-	var scores []BreakageScore
+	var scores, first []BreakageScore
+	repeated := true
 	runs := map[string][]CLIRun{}
 	for _, rec := range recs {
 		scores = append(scores, rec.Score)
+		if rec.ScoreFirstRun != nil {
+			first, repeated = append(first, *rec.ScoreFirstRun), false
+		} else {
+			first = append(first, rec.Score)
+		}
 		runs["cli"] = append(runs["cli"], rec.Analysis)
 		for name, rr := range rec.Ripple {
 			runs[name] = append(runs[name], rr.CLIRun)
 		}
 	}
 	r.Totals = Aggregate(scores)
+	if !repeated {
+		t := Aggregate(first)
+		r.FirstRun = &t
+	}
 	r.Cost = costOf(runs["cli"])
 	for _, m := range rippleModes {
 		r.RippleCost[m.Approach] = costOf(runs[m.Approach])
@@ -139,6 +150,7 @@ func markdown(r *Results, causes map[string]string) string {
 		w("| %s | %d of %d | %s | %d of %d | %s | %s | %s | %d |\n", a.Name, a.Missed, a.Failing, pct(a.MissShare), a.BreakagesWithMiss, a.Scored, pct(a.SelectedMedian), pct(a.SelectedMean), un, a.AnalysisFailed)
 	}
 	w("\nMissed failures and breakages with a miss are counted over the breakages where a test failed and the approach has a selection (the second number of the \"any miss\" column). Suite selected is over the breakages with a selection (a test failed or not), as a share of the %d tests in the suite. An unexplained miss is a miss in a plan with no gap (exit 0); ripple and changed-packages have no gaps to compare with. An approach whose analysis failed is not counted as a hit or a miss.\n\n", len(r.Baseline.Universe))
+	unconfirmed(&b, r)
 	c := r.Cost
 	w("Analysis cost of the CLI over all %d runs: wall median %.1f s, max %.1f s; user median %.1f s, system median %.1f s; peak memory median %.0f MB, max %.0f MB.\n\n", len(r.Breakages), c.WallMedianS, c.WallMaxS, c.UserMedianS, c.SysMedianS, c.RSSMedianMB, c.RSSMaxMB)
 	for _, m := range rippleModes {
@@ -261,6 +273,30 @@ func markdown(r *Results, causes map[string]string) string {
 	w("\nInvestigations that go beyond one miss (a reproduction of the CLI limit behind it, what the sample cannot say, CLI speed measurements) are in `%s-seed%d-findings.md`.\n", r.Repo, r.Seed)
 	w("\n## Limits\n\nDeliberate breakages may not resemble real bugs. The numbers describe %s at this commit and these %d breakages only. A test that panicked, exited or timed out counts as failing, and so does every test still running at that moment (a parallel test may be blamed for another's panic); tests that never started were rerun alone. A package that failed without naming a test counts all its tests as failing.\n", r.Repo, r.N)
 	return b.String()
+}
+
+// unconfirmed lists the failures that did not repeat and what counting them would change.
+func unconfirmed(b *strings.Builder, r *Results) {
+	if r.FirstRun == nil {
+		return
+	}
+	fmt.Fprintf(b, "**Failures that did not repeat.** A failing test counts only if it failed again in one of %d more runs of its package on the same broken code. These did not:\n\n", confirmRuns)
+	for _, rec := range r.Breakages {
+		if len(rec.Unconfirmed) > 0 {
+			fmt.Fprintf(b, "- Breakage %d: `%s`\n", rec.ID, strings.Join(rec.Unconfirmed, "`, `"))
+		}
+	}
+	b.WriteString("\nThese were hidden by a panic, failed when run alone, and also fail alone on the unchanged code. They count as not observed:\n\n")
+	for _, rec := range r.Breakages {
+		if len(rec.FailsAlone) > 0 {
+			fmt.Fprintf(b, "- Breakage %d: `%s`\n", rec.ID, strings.Join(rec.FailsAlone, "`, `"))
+		}
+	}
+	b.WriteString("\nCounting all of these too, the misses would be:")
+	for _, a := range r.FirstRun.Approaches {
+		fmt.Fprintf(b, " %s %d of %d;", a.Name, a.Missed, a.Failing)
+	}
+	b.WriteString(" the rest of this file leaves them out.\n\n")
 }
 
 func mapStr(m map[string]int) string {

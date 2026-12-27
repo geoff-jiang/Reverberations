@@ -74,6 +74,19 @@ func Observe(universe []Test, runs map[string]*gotest.PkgRun, reruns map[Test]go
 	return
 }
 
+// Confirm splits the tests that failed in the full run into those that failed
+// again on the same code (or could not be observed again) and those that did not.
+func Confirm(failing []Test, again map[Test]bool) (confirmed, unconfirmed []Test) {
+	for _, t := range failing {
+		if again[t] {
+			confirmed = append(confirmed, t)
+		} else {
+			unconfirmed = append(unconfirmed, t)
+		}
+	}
+	return
+}
+
 func contains(s []string, v string) bool {
 	for _, x := range s {
 		if x == v {

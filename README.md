@@ -154,41 +154,42 @@ must call `testrepo.Main(m)` from `TestMain`.
 
 ## How well it works
 
-Measured on three open-source repositories ([chi](https://github.com/go-chi/chi),
-[restic](https://github.com/restic/restic) and [GitHub CLI](https://github.com/cli/cli)) with 30 small deliberate
-breakages each. The full report, with every miss explained, is [eval/results/REPORT.md](eval/results/REPORT.md).
+Measured with 560 small deliberate faults in 10 open-source repositories (act, Caddy, chi, fzf, gin, GitHub CLI, Hugo, lazygit, Prometheus and
+restic), by [rules written before the results were known](eval/PROTOCOL.md). 194 of the faults made a test fail, 3,063 failing tests in all.
+The full report, with the cause of every miss, is [eval/results/REPORT-seed2.md](eval/results/REPORT-seed2.md).
 
-| | Failing tests missed | Share of the suite selected (median: chi, restic, GitHub CLI) |
-|---|---|---|
-| Targeted tests | 0 of 722 | 23%, 12%, 0.4% |
-| Targeted tests of the first version | 4 of 722 (0.6%) | 42%, 16%, 0.4% |
-| Targeted and broader together | 0 of 722 | 100%, 39%, 3.3% |
-| Tests of the changed packages only | 459 of 722 (64%) | 38%, 6%, 0.3% |
-| [ripple](https://github.com/urechandro/ripple), `cha` method | 14 of 722 (1.9%) | 80%, 67%, 3.6% |
-| ripple, `rta` method | 25 of 722 (3.5%) | 62%, 67%, 3.3% |
+| | Failing tests selected | Faults with every failing test selected | Share of the suite selected |
+|---|---|---|---|
+| Targeted tests | 3,055 of 3,063 (99.7%) | 188 of 194 | 14% |
+| Targeted tests of the first version | 2,675 of 3,063 (87.3%) | 173 of 194 | 19% |
+| Targeted and broader together | 3,063 of 3,063 | 194 of 194 | 56% |
+| Tests of the changed packages only | 735 of 3,063 (24.0%) | 117 of 194 | 20% |
+| [ripple](https://github.com/urechandro/ripple), `cha` method | 2,611 of 3,063 (85.2%) | 162 of 194 | 50% |
+| ripple, `rta` method | 2,580 of 3,063 (84.2%) | 149 of 194 | 49% |
 
-Read this with care:
+The share of the suite is the mean of the repositories' medians. Read this with care:
 
-- The current way of tracing was developed on these same breakages, so its 0 misses here prove little. On 88 newer breakages it missed
-  83 of 401 failing tests, all in one breakage that crashes a package when it loads (10 of its 93 tests were targeted, and the broader tier
-  had all 93). The first version missed 99 of the 401 and picked twice as many tests.
-- The first version's 4 misses had one cause: a function handed to a library that calls it back (an HTTP handler, a gRPC handler) was
-  not followed. It now counts as run by whoever hands it over.
-- The broader tier misses nothing partly by being wide: on chi it often selects the whole suite.
-- The samples are small. 55 of the 90 breakages failed no test at all, and a single breakage can move a percentage
-  by several points. The counts leave out one restic test shown to fail by chance.
-- Deliberate breakages may not resemble real bugs, and the results apply only to these repositories.
-- A plan needs 0.5 GB of memory on chi, 2 GB on restic and GitHub CLI, and 9 to 12 GB on [Hugo](https://github.com/gohugoio/hugo), whose
-  tests make Go build thousands of package copies. The last plan is kept and used again, in about a second, while nothing it was
-  made from has changed.
+- 366 of the 560 faults made no test fail, so they say nothing about misses.
+- One fault in Hugo fails 1,126 tests. Without it the targeted tests are at 99.6%, and those of the first version at 80.0%.
+- 90 of the faults had been used before, and the last fix to the tool was made after one of the others was seen. The version before that fix
+  selected 2,734 of 2,744 (99.6%) on the 470 faults that were new to it.
+- Faults that crash a package when it loads are not in the sample, and the targeted tests are weak there: on one of them, tried earlier, they
+  had 10 of 93 failing tests. The broader tier had all 93.
+- The 8 misses are known limits: 7 tests of Prometheus start their own binary as a child process, and one test of Caddy fails only because
+  of what an earlier test left behind.
+- The broader tier misses nothing partly by being wide.
+- On Hugo the median plan targets 57% of the suite, because most of its tests build a whole site.
+- Deliberate faults may not resemble real bugs, and the results apply only to these repositories.
+- A plan needs 0.5 GB of memory on chi, 2 GB on restic and GitHub CLI, 6 GB on Prometheus, and 9 to 12 GB on
+  [Hugo](https://github.com/gohugoio/hugo), whose tests make Go build thousands of package copies. The last plan is kept and used again, in
+  about a second, while nothing it was made from has changed.
 
-To run the evaluation yourself (needs Docker and network; several hours for all three):
+An earlier evaluation, with 90 faults in 3 repositories, is in [eval/results/REPORT.md](eval/results/REPORT.md).
+
+To run the evaluation on one repository yourself (needs Docker and network; from under an hour to many hours):
 
 ```
-go run ./eval -repo chi    -seed 1 -n 30
-go run ./eval -repo restic -seed 1 -n 30
-go run ./eval -repo cli    -seed 1 -n 30
-go run ./eval -summary chi,restic,cli -seed 1
+go run ./eval -repo gin -seed 2 -n 56
 ```
 
 How the evaluator samples, isolates and scores is in [docs/reference.md](docs/reference.md#the-evaluator).

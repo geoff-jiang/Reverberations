@@ -1,0 +1,17 @@
+{
+  "14:cmd/promtool::TestExitCodes": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "15:cmd/prometheus::TestFeaturesAPI": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "24:cmd/prometheus::TestFeaturesAPI": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "41:config::TestElideSecrets": "Reflection: the renamed YAML key is read by the YAML library from the struct tag.",
+  "41:config::TestYAMLRoundtrip": "Reflection: the renamed YAML key is read by the YAML library from the struct tag.",
+  "46:cmd/prometheus::TestHeadCompactionWhileScraping": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "46:cmd/prometheus::TestQueryCostLimitsConfig": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "46:cmd/prometheus::TestRemoteWrite_ReshardingWithoutDeadlock": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "46:scrape::TestScrapeLoopAppend_StartTimeSynthesis_Histograms": "Named test helper: the test hands the function to `t.Run` by name, and the plan follows only closures there (reproduced in a ten-line module).",
+  "54:storage/remote::TestChunkedSeriesSet": "Library callback: the generated `Unmarshal` is called by the protobuf library.",
+  "54:storage/remote::TestReadClient": "Library callback: the generated `Unmarshal` is called by the protobuf library.",
+  "54:storage/remote::TestReadMultipleWithChunks": "Library callback: the generated `Unmarshal` is called by the protobuf library.",
+  "54:storage/remote::TestStreamReadEndpoint": "Library callback: the generated `Unmarshal` is called by the protobuf library.",
+  "54:storage/remote::TestStreamResponse": "Library callback: the generated `Unmarshal` is called by the protobuf library.",
+  "5:cmd/promtool::TestDocumentation": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`."
+}

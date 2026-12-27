@@ -375,8 +375,8 @@ disconnects; what a plan or run found is in its answers, not in the exit code.
 
 ## The evaluator
 
-`go run ./eval -repo <chi|restic|cli> -seed 1 -n 30` measures how many failing tests the plan misses on one repository
-at the commit pinned in SPEC.md (`repos` in `eval/main.go` has the full hashes) and compares it with ripple, built at a
+`go run ./eval -repo <name> -seed 2 -n 56` measures how many failing tests the plan misses on one repository (act, caddy,
+chi, cli, fzf, gin, hugo, lazygit, prometheus or restic) at a pinned commit (`repos` in `eval/main.go`) and compares it with ripple, built at a
 pinned commit (`rippleCommit` in `eval/ripple.go`). It clones the repository into `eval-work/<repo>`, builds the CLI and
 ripple, runs the unchanged suite 5 times and keeps the tests that pass every time, samples `-n` small breakages
 (functions, constants and variables, types, deletions) that still compile, and for each one runs three stages: the
@@ -402,5 +402,14 @@ Reverberations plan, both ripple modes, and the whole suite. It writes `eval/res
   fails as a whole. For ripple the tests it selects are what its `-run` commands would run under the rules of
   `go test` (the filter is an unanchored regular expression; a name such as `TestX$1` matches nothing).
   `go test ./eval` runs the scoring, ripple and sampling tests with hand-computed answers.
+- A failing test counts when it fails again in at least one of two more runs of its package on the same broken code. When a panic
+  hid tests, they run alone; one that also fails alone on the unchanged code counts as not observed. The results with every
+  first-run failure counted are kept beside the others. The rules are in [eval/PROTOCOL.md](../eval/PROTOCOL.md).
+- `-shard K/N` measures only part K of N of the breakages, and `-stages sample` or `-stages verdicts` (the compile checks of
+  part K) only prepares the sample, so several machines can share the work. Copy their work directories together and run
+  without `-shard` to write the results. The workflow `benchmark.yml`, started by hand, does this for all ten repositories and
+  uploads the results as artifacts.
+- `-summary <repo,repo>` prints the combined tables of a report, and `-render <repo,repo>` writes the Markdown files again from
+  the JSON and the causes; both read `-out`.
 - `eval/results/<repo>-seed<seed>-causes.json` holds the investigated cause of each missed failure
   (`"<breakage>:<dir>::<Test>"`); the report marks a miss with no cause as NOT EXPLAINED.

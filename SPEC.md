@@ -162,6 +162,8 @@ Use one primary seam: the public CLI, run against temporary Git repositories. As
 
 Sizes are approximate and cover the whole repository. Analyze only the root module of chi and GitHub CLI. [Caddy](https://github.com/caddyserver/caddy) is the spare.
 
+The second evaluation adds seven repositories, chosen by a rule from GitHub's most starred Go projects, and 560 new faults. Its rules are in [eval/PROTOCOL.md](eval/PROTOCOL.md) and its results in [eval/results/REPORT-seed2.md](eval/results/REPORT-seed2.md).
+
 ### Method
 
 1. Run each unchanged suite several times in Docker. Exclude tests that fail or change result.
