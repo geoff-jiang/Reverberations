@@ -1,0 +1,79 @@
+# One repository of the benchmark; see benchmark.yml.
+name: Benchmark one repository
+
+on:
+  workflow_call:
+    inputs:
+      repo: { type: string, required: true }
+      shards: { type: string, required: true } # JSON list of 1..of
+      of: { type: number, required: true }
+
+permissions:
+  contents: read
+
+env:
+  GOTOOLCHAIN: local
+  ARGS: -repo ${{ inputs.repo }} -seed 2 -n 56 -work ${{ github.workspace }}/../work
+  WORK: ${{ github.workspace }}/../work/${{ inputs.repo }}
+
+jobs:
+  sample:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v7
+        with: { go-version: 1.27.5, cache: false }
+      - run: go build -o /tmp/rv-eval ./eval
+      - name: Make room on the runner's disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL; df -h /
+      - run: /tmp/rv-eval $ARGS -stages sample
+      - run: mkdir /tmp/out && cp "$WORK"/{meta,baseline,breakages}.json /tmp/out/
+      - uses: actions/upload-artifact@v6
+        with: { name: "sample-${{ inputs.repo }}", path: /tmp/out, if-no-files-found: error }
+
+  measure:
+    needs: sample
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(inputs.shards) }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v7
+        with: { go-version: 1.27.5, cache: false }
+      - run: go build -o /tmp/rv-eval ./eval
+      - name: Make room on the runner's disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL; df -h /
+      - uses: actions/download-artifact@v6
+        with: { name: "sample-${{ inputs.repo }}", path: /tmp/in }
+      - run: mkdir -p "$WORK" && cp /tmp/in/*.json "$WORK"/
+      - run: /tmp/rv-eval $ARGS -shard ${{ matrix.shard }}/${{ inputs.of }}
+      - if: always()
+        run: mkdir /tmp/out && cp -r "$WORK"/{suites,ripple,analyses} /tmp/out/
+      - if: always()
+        uses: actions/upload-artifact@v6
+        with: { name: "shard-${{ inputs.repo }}-${{ matrix.shard }}", path: /tmp/out }
+
+  report:
+    needs: measure
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-go@v7
+        with: { go-version: 1.27.5, cache: false }
+      - run: go build -o /tmp/rv-eval ./eval
+      - name: Make room on the runner's disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL; df -h /
+      - uses: actions/download-artifact@v6
+        with: { pattern: "*-${{ inputs.repo }}*", path: /tmp/in, merge-multiple: true }
+      - run: mkdir -p "$WORK" && cp -r /tmp/in/. "$WORK"/
+      - run: /tmp/rv-eval $ARGS -out /tmp/out -verify -verify-n 5
+      - uses: actions/upload-artifact@v6
+        with: { name: "results-${{ inputs.repo }}", path: /tmp/out, if-no-files-found: error }

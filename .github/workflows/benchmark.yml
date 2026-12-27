@@ -1,0 +1,35 @@
+# The accuracy benchmark of eval/PROTOCOL.md: samples the faults of every repository,
+# measures them in parallel and uploads the results as artifacts. It takes hours, so it
+# only runs when asked to.
+name: Benchmark
+
+on:
+  workflow_dispatch:
+  push: # while the benchmark is being built
+    branches: [claude/project-thread-0szm3t]
+    paths: [.github/workflows/benchmark*.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  repo:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { repo: chi, shards: "[1,2]", of: 2 }
+          - { repo: gin, shards: "[1,2]", of: 2 }
+          - { repo: fzf, shards: "[1,2]", of: 2 }
+          - { repo: act, shards: "[1,2]", of: 2 }
+          - { repo: lazygit, shards: "[1,2,3]", of: 3 }
+          - { repo: caddy, shards: "[1,2,3]", of: 3 }
+          - { repo: restic, shards: "[1,2,3,4]", of: 4 }
+          - { repo: cli, shards: "[1,2,3,4,5,6]", of: 6 }
+          - { repo: hugo, shards: "[1,2,3,4,5,6]", of: 6 }
+          - { repo: prometheus, shards: "[1,2,3,4,5,6]", of: 6 }
+    uses: ./.github/workflows/benchmark-repo.yml
+    with:
+      repo: ${{ matrix.repo }}
+      shards: ${{ matrix.shards }}
+      of: ${{ matrix.of }}

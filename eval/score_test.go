@@ -284,3 +284,39 @@ func TestSavedDeterminismBelongsToItsRun(t *testing.T) {
 		t.Error("reused a check made for other breakages")
 	}
 }
+
+func TestConfirm(t *testing.T) {
+	a, b, c := Test{"p", "TestA"}, Test{"p", "TestB"}, Test{"q", "TestC"}
+	yes, no := Confirm([]Test{a, b, c}, map[Test]bool{a: true, c: true})
+	if !reflect.DeepEqual(yes, []Test{a, c}) || !reflect.DeepEqual(no, []Test{b}) {
+		t.Fatalf("confirmed %v, unconfirmed %v", yes, no)
+	}
+}
+
+func TestShardsCoverEveryBreakageOnce(t *testing.T) {
+	seen := map[int]int{}
+	for _, v := range []string{"1/3", "2/3", "3/3"} {
+		s, err := parseShard(v)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for id := 1; id <= 10; id++ {
+			if s.Has(id) {
+				seen[id]++
+			}
+		}
+	}
+	for id := 1; id <= 10; id++ {
+		if seen[id] != 1 {
+			t.Errorf("breakage %d is in %d shards", id, seen[id])
+		}
+	}
+	if all, err := parseShard(""); err != nil || !all.Has(7) {
+		t.Errorf("no -shard must mean every breakage (%v)", err)
+	}
+	for _, v := range []string{"0/3", "4/3", "1", "a/b", "1/0"} {
+		if _, err := parseShard(v); err == nil {
+			t.Errorf("-shard %q accepted", v)
+		}
+	}
+}

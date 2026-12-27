@@ -26,6 +26,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -35,13 +36,24 @@ import (
 
 type repoSpec struct{ Name, URL, Commit, Image string } // Image: Docker image by digest, "" for the default
 
-// The three evaluated repositories (SPEC.md, "Evaluation"). Only the root module
-// of each is analyzed; the module is at the repository root in all three.
+// go1275 is golang:1.27.5-bookworm, by digest: the image of the repositories added for seed 2.
+const go1275 = "golang@sha256:d545147393d9f53226bb60624f0f53a6173493c9d3eb456ec800e15b9152036e"
+
+// The evaluated repositories (SPEC.md, "Evaluation"). Only the root module of each
+// is analyzed; the module is at the repository root in all of them. The last seven
+// were chosen by the rule in PROTOCOL.md.
 var repos = map[string]repoSpec{
 	"chi":    {"chi", "https://github.com/go-chi/chi.git", "7a71d40", ""},
 	"restic": {"restic", "https://github.com/restic/restic.git", "c1812b9f", ""},
 	// cli's go.mod needs Go 1.27.3, newer than the default image: golang:1.27.3-bookworm, by digest.
-	"cli": {"cli", "https://github.com/cli/cli.git", "0c8853fe5", "golang@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0"},
+	"cli":        {"cli", "https://github.com/cli/cli.git", "0c8853fe5", "golang@sha256:dc0963f32053e4bc451d24d87e3892d42d01021b61f093e98eb95c0352bb84b0"},
+	"hugo":       {"hugo", "https://github.com/gohugoio/hugo.git", "c5ff0aac72d41cb0aaab24631b0d6cadb5339c19", go1275},
+	"gin":        {"gin", "https://github.com/gin-gonic/gin.git", "83c3daf63456e7c05774e27678c345cad2f11a8d", go1275},
+	"fzf":        {"fzf", "https://github.com/junegunn/fzf.git", "ae162b02e8e309801f8ba8e57b8fd3f3f7412e0e", go1275},
+	"lazygit":    {"lazygit", "https://github.com/jesseduffield/lazygit.git", "2edbc5edcdf0fe93cdb046454191a621ed71dcbb", go1275},
+	"caddy":      {"caddy", "https://github.com/caddyserver/caddy.git", "5d7ae8cad6598afddddab8fe68dcae058d67b0d6", go1275},
+	"act":        {"act", "https://github.com/nektos/act.git", "9ae6f10002ba61c3af7112d2a2df1458e22d872a", go1275},
+	"prometheus": {"prometheus", "https://github.com/prometheus/prometheus.git", "e35825187246efe0da4728c9b1819c4392affcdc", go1275},
 }
 
 const baselineRuns = 5
@@ -55,8 +67,9 @@ func run() int {
 	work := flag.String("work", "eval-work", "work directory (checkouts, caches, saved results)")
 	out := flag.String("out", "eval/results", "directory for the results JSON and Markdown")
 	verify := flag.Bool("verify", false, "also sample and plan a second time and compare (determinism)")
-	stages := flag.String("stages", "suite,ripple,plan", "stages to run (comma list): suite = the unchanged-vs-broken test outcome of each breakage, ripple = the ripple selections, plan = the Reverberations plans. Results are written when all three are complete")
+	stages := flag.String("stages", "suite,ripple,plan", "stages to run (comma list): sample = only the baseline and the sampling, which every run does first; suite = the unchanged-vs-broken test outcome of each breakage, ripple = the ripple selections, plan = the Reverberations plans. Results are written when all three are complete")
 	verifyN := flag.Int("verify-n", 0, "with -verify: plan again only the first N breakages (0 = all)")
+	shardArg := flag.String("shard", "", "measure only part K of N of the breakages, as K/N with K from 1 (empty = all); no results are written")
 	summary := flag.String("summary", "", "write the combined tables of these repositories (comma list, e.g. chi,restic,cli) from the results in -out to standard output, and exit")
 	flag.Parse()
 	if *summary != "" {
@@ -81,7 +94,12 @@ func run() int {
 		log.Printf("%v", err)
 		return 2
 	}
-	if err := evaluate(ctx, repo, *seed, *n, *work, *out, *verify, *verifyN, st); err != nil {
+	sh, err := parseShard(*shardArg)
+	if err != nil {
+		log.Printf("%v", err)
+		return 2
+	}
+	if err := evaluate(ctx, repo, *seed, *n, *work, *out, *verify, *verifyN, st, sh); err != nil {
 		log.Printf("error: %v", err)
 		return 1
 	}
@@ -140,7 +158,10 @@ type SuiteInfo struct {
 // SuiteRecord is what the full suite said about one breakage. It does not depend
 // on the CLI, so it stays valid when the CLI changes.
 type SuiteRecord struct {
-	Failing     []string  `json:"failing_tests"`
+	Failing []string `json:"failing_tests"` // confirmed: see Unconfirmed
+	// Unconfirmed tests failed in the full run but not when their packages ran twice more
+	// on the same broken code. They are not counted as failing.
+	Unconfirmed []string  `json:"unconfirmed_tests,omitempty"`
 	NotObserved []string  `json:"not_observed_tests"`
 	Suite       SuiteInfo `json:"suite"`
 }
@@ -167,6 +188,31 @@ type Record struct {
 	SuiteRecord
 	Ripple map[string]*RippleRun `json:"ripple"`
 	Score  BreakageScore         `json:"score"`
+	// ScoreFirstRun counts every test that failed in the full run, confirmed or not;
+	// nil when they are the same.
+	ScoreFirstRun *BreakageScore `json:"score_first_run,omitempty"`
+}
+
+// Shard is part K of N of the breakages; the zero value is all of them.
+type Shard struct{ K, N int }
+
+// Has says whether a breakage belongs to the shard. Neighbouring ids go to
+// different shards, so each gets a mix of categories.
+func (s Shard) Has(id int) bool { return s.N == 0 || (id-1)%s.N == s.K-1 }
+
+func parseShard(v string) (Shard, error) {
+	if v == "" {
+		return Shard{}, nil
+	}
+	k, n, _ := strings.Cut(v, "/")
+	var s Shard
+	var errK, errN error
+	s.K, errK = strconv.Atoi(k)
+	s.N, errN = strconv.Atoi(n)
+	if errK != nil || errN != nil || s.N < 1 || s.K < 1 || s.K > s.N {
+		return Shard{}, fmt.Errorf("-shard %q: want K/N with 1 <= K <= N", v)
+	}
+	return s, nil
 }
 
 // Stages says which stages of the evaluation run.
@@ -184,7 +230,7 @@ func parseStages(list string) (Stages, error) {
 			s.Ripple = true
 		case "plan":
 			s.Plan = true
-		case "":
+		case "sample", "":
 		default:
 			return s, fmt.Errorf("unknown stage %q (suite, ripple, plan)", x)
 		}
@@ -192,7 +238,7 @@ func parseStages(list string) (Stages, error) {
 	return s, nil
 }
 
-func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outDir string, verify bool, verifyN int, st Stages) error {
+func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outDir string, verify bool, verifyN int, st Stages, shard Shard) error {
 	e, err := setup(ctx, repo, work)
 	if err != nil {
 		return err
@@ -227,12 +273,15 @@ func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outD
 		return err
 	}
 	for _, b := range smp.Breakages {
+		if !shard.Has(b.ID) {
+			continue
+		}
 		if err := e.measure(b, base.Universe, st); err != nil {
 			return err
 		}
 	}
-	if !st.All() {
-		log.Printf("stages %+v done; results are written when all stages are complete", st)
+	if !st.All() || shard.N > 0 {
+		log.Printf("stages %+v shard %+v done; results are written by a run of all stages without -shard", st, shard)
 		return nil
 	}
 	recs, err := e.assemble(smp, base.Universe)
@@ -275,15 +324,15 @@ func setup(ctx context.Context, repo repoSpec, work string) (*evaluator, error) 
 	}
 	w := filepath.Join(work, repo.Name)
 	e := &evaluator{ctx: ctx, repo: repo, work: w, src: filepath.Join(w, "src"), rv: filepath.Join(w, "reverberations"),
-		cache: filepath.Join(w, "gocache"), mod: filepath.Join(w, "gomod"), uid: u.Uid + ":" + u.Gid, image: defaultImage}
+		cache: filepath.Join(w, "gocache"), mod: filepath.Join(w, "gomod"), tmp: filepath.Join(w, "gotmp"), hostCache: filepath.Join(w, "hostcache"), uid: u.Uid + ":" + u.Gid, image: defaultImage}
 	if repo.Image != "" {
 		e.image = repo.Image
 	}
 	// The machine is shared: the CLI, ripple and the go commands they start use at
 	// most 8 CPUs. They run on the host without network, on the module cache the
 	// container filled, with the go command's own configuration files ignored.
-	e.cliEnv = []string{"GOMAXPROCS=8", "GOMODCACHE=" + e.mod, "GOPROXY=off", "GOTOOLCHAIN=local", "GOENV=off", "GOFLAGS=", "REVERBERATIONS_CACHE=off"}
-	for _, d := range []string{e.cache, e.mod, filepath.Join(w, "suites"), filepath.Join(w, "ripple")} {
+	e.cliEnv = []string{"GOMAXPROCS=8", "GOMODCACHE=" + e.mod, "GOPROXY=off", "GOTOOLCHAIN=local", "GOENV=off", "GOFLAGS=", "GOCACHE=" + e.hostCache, "REVERBERATIONS_CACHE=off"}
+	for _, d := range []string{e.cache, e.mod, e.tmp, e.hostCache, filepath.Join(w, "suites"), filepath.Join(w, "ripple")} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return nil, err
 		}
@@ -483,6 +532,7 @@ func (e *evaluator) drawSample(n int, seed uint64, s *Sampling) error {
 		if fatal != nil || e.ctx.Err() != nil {
 			return "aborted"
 		}
+		e.freeDisk()
 		defer func() {
 			if err := e.restore(); err != nil && fatal == nil {
 				fatal = err
@@ -497,7 +547,7 @@ func (e *evaluator) drawSample(n int, seed uint64, s *Sampling) error {
 		if _, err := parser.ParseFile(token.NewFileSet(), c.File, src, 0); err != nil {
 			return "does not parse"
 		}
-		reason, err = e.compiles()
+		reason, err = e.compiles(dirOf(c.File))
 		if err != nil {
 			fatal = err
 			return "error"
@@ -555,6 +605,7 @@ func (e *evaluator) measure(b Breakage, universe []Test, st Stages) error {
 	defer e.restore()
 	log.Printf("breakage %d: %s %s:%d", b.ID, b.Operator, b.File, b.Line)
 	e.cur = b.ID
+	e.freeDisk()
 	if _, err := e.apply(b.Candidate); err != nil {
 		return err
 	}
@@ -627,49 +678,100 @@ func sortedTests(m map[Test]bool) []Test {
 }
 
 // runSuite runs the whole suite on the working tree and says which tests fail.
+// The packages of the failing tests then run twice more on the same broken code,
+// and a test counts as failing only if it fails again in one of them. The check
+// knows nothing of any selection, so it treats every approach alike.
 func (e *evaluator) runSuite(universe []Test) (SuiteRecord, error) {
 	var rec SuiteRecord
 	start := time.Now()
-	r, err := e.goTest(suiteLimit, "-json", "-timeout=10m")
+	run, err := e.observe(universe, "./...")
 	if err != nil {
 		return rec, err
 	}
+	rec.Suite = SuiteInfo{Seconds: time.Since(start).Seconds(), TimedOut: run.timedOut, Reruns: run.reruns}
+	again := map[Test]bool{}
+	if len(run.failing) > 0 && !run.timedOut {
+		var pkgs []string
+		for _, t := range run.failing {
+			if p := pkgArg(t.Dir); !contains(pkgs, p) {
+				pkgs = append(pkgs, p)
+			}
+		}
+		for i := 0; i < confirmRuns; i++ {
+			c, err := e.observe(run.failing, pkgs...)
+			if err != nil {
+				return rec, err
+			}
+			if c.timedOut { // says nothing: keep the first run's word
+				for _, t := range run.failing {
+					again[t] = true
+				}
+			}
+			for _, t := range append(c.failing, c.unobserved...) {
+				again[t] = true
+			}
+		}
+	}
+	failing, unconfirmed := Confirm(run.failing, again)
+	if run.timedOut {
+		failing, unconfirmed = run.failing, nil
+	}
+	rec.Failing, rec.NotObserved = names(failing), names(run.unobserved)
+	if len(unconfirmed) > 0 {
+		rec.Unconfirmed = names(unconfirmed)
+	}
+	return rec, nil
+}
+
+// observation is what one run said about some tests.
+type observation struct {
+	failing, unobserved []Test
+	timedOut            bool
+	reruns              int // tests that did not run because their package stopped early, then run one by one
+}
+
+// observe runs the packages on the working tree and says which of the tests fail.
+func (e *evaluator) observe(tests []Test, pkgs ...string) (observation, error) {
+	var o observation
+	r, err := e.goTestPkgs(suiteLimit, pkgs, "-json", "-timeout=10m")
+	if err != nil {
+		return o, err
+	}
 	segs, err := gotest.Parse(strings.NewReader(string(r.Stdout)), e.module)
 	if err != nil {
-		return rec, err
+		return o, err
 	}
 	run := map[string]*gotest.PkgRun{}
 	if len(segs) > 0 {
 		run = segs[0]
 	}
-	failing, unobserved := Observe(universe, run, nil)
-	rec.Suite.TimedOut = r.TimedOut
-	if len(unobserved) > 0 && !r.TimedOut {
-		// A panic, os.Exit or timeout stopped a package early: run what it never ran, one test at a time.
-		rec.Suite.Reruns = len(unobserved)
-		byDir := map[string][]string{}
-		var dirs []string
-		for _, t := range unobserved {
-			if byDir[t.Dir] == nil {
-				dirs = append(dirs, t.Dir)
-			}
-			byDir[t.Dir] = append(byDir[t.Dir], t.Name)
-		}
-		reruns := map[Test]gotest.Outcome{}
-		for _, d := range dirs {
-			got, err := e.rerun(d, byDir[d])
-			if err != nil {
-				return rec, err
-			}
-			for name, o := range got {
-				reruns[Test{d, name}] = o
-			}
-		}
-		failing, unobserved = Observe(universe, run, reruns)
+	o.timedOut = r.TimedOut
+	o.failing, o.unobserved = Observe(tests, run, nil)
+	if len(o.unobserved) == 0 || r.TimedOut {
+		return o, nil
 	}
-	rec.Suite.Seconds = time.Since(start).Seconds()
-	rec.Failing, rec.NotObserved = names(failing), names(unobserved)
-	return rec, nil
+	// A panic, os.Exit or timeout stopped a package early: run what it never ran, one test at a time.
+	o.reruns = len(o.unobserved)
+	byDir := map[string][]string{}
+	var dirs []string
+	for _, t := range o.unobserved {
+		if byDir[t.Dir] == nil {
+			dirs = append(dirs, t.Dir)
+		}
+		byDir[t.Dir] = append(byDir[t.Dir], t.Name)
+	}
+	reruns := map[Test]gotest.Outcome{}
+	for _, d := range dirs {
+		got, err := e.rerun(d, byDir[d])
+		if err != nil {
+			return o, err
+		}
+		for name, out := range got {
+			reruns[Test{d, name}] = out
+		}
+	}
+	o.failing, o.unobserved = Observe(tests, run, reruns)
+	return o, nil
 }
 
 // assemble loads every saved stage and scores each breakage. Everything but
@@ -718,7 +820,16 @@ func (e *evaluator) assemble(smp *Sampling, universe []Test) ([]Record, error) {
 			}
 			plan.Ripple[m.Approach] = sel
 		}
-		rec.Score = ScoreBreakage(plan, universe, parseTests(rec.Failing), parseTests(rec.NotObserved), []string{dirOf(b.File)}, rec.Suite.TimedOut)
+		score := func(failing []Test) BreakageScore {
+			return ScoreBreakage(plan, universe, failing, parseTests(rec.NotObserved), []string{dirOf(b.File)}, rec.Suite.TimedOut)
+		}
+		rec.Score = score(parseTests(rec.Failing))
+		if len(rec.Unconfirmed) > 0 {
+			first := append(parseTests(rec.Failing), parseTests(rec.Unconfirmed)...)
+			sortTests(first)
+			raw := score(first)
+			rec.ScoreFirstRun = &raw
+		}
 		recs = append(recs, rec)
 	}
 	return recs, nil

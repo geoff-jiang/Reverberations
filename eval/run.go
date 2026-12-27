@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -29,27 +30,31 @@ const (
 	// A run that hits one of these limits is an infrastructure failure (the machine is shared and
 	// was heavily loaded): it is run again, up to this many times in all, and never counted as a hit or a miss.
 	attempts = 3
+	// A failing test must fail again in one of this many reruns of its package; see runSuite.
+	confirmRuns = 2
 )
 
 type evaluator struct {
-	ctx    context.Context
-	repo   repoSpec
-	work   string // everything this run writes
-	src    string // clean checkout of the repository
-	rv     string // the built CLI
-	cache  string // go build cache for the containers
-	mod    string // module cache for the containers
-	module string // module path of the root module
-	commit string // full hash of the pinned commit
-	info   Environment
-	cliEnv []string
-	ripple string    // the built ripple
-	cur    int       // the breakage being measured
-	nested *[]string // directories of the nested modules, once known
-	anDir  string    // the analyses of this version of the CLI, see analysisDir
-	image  string    // Docker image of this repository's tests
-	uid    string
-	seq    atomic.Int64
+	ctx       context.Context
+	repo      repoSpec
+	work      string // everything this run writes
+	src       string // clean checkout of the repository
+	rv        string // the built CLI
+	cache     string // go build cache for the containers
+	mod       string // module cache for the containers
+	tmp       string // the go command's work directory in the containers: too big for a tmpfs in a large module
+	hostCache string // go build cache for the analyses on the host
+	module    string // module path of the root module
+	commit    string // full hash of the pinned commit
+	info      Environment
+	cliEnv    []string
+	ripple    string    // the built ripple
+	cur       int       // the breakage being measured
+	nested    *[]string // directories of the nested modules, once known
+	anDir     string    // the analyses of this version of the CLI, see analysisDir
+	image     string    // Docker image of this repository's tests
+	uid       string
+	seq       atomic.Int64
 }
 
 // sh runs a command and returns its stdout.
@@ -88,8 +93,8 @@ func (e *evaluator) docker(timeout time.Duration, network bool, argv ...string) 
 	name := fmt.Sprintf("rv-eval-%d-%d", os.Getpid(), e.seq.Add(1))
 	args := append([]string{"run", "--rm", "--name", name}, sandbox.Lockdown(e.uid, dockerCPUs, dockerMem)...)
 	args = append(args, "--tmpfs", "/tmp:rw,exec,size=2g",
-		"-e", "HOME=/tmp", "-e", "GOCACHE=/cache", "-e", "GOMODCACHE=/gomod", "-e", "GOTOOLCHAIN=local",
-		"-v", e.src+":/src:ro", "-v", e.cache+":/cache", "-v", e.mod+":/gomod", "-w", "/src")
+		"-e", "HOME=/tmp", "-e", "GOCACHE=/cache", "-e", "GOMODCACHE=/gomod", "-e", "GOTOOLCHAIN=local", "-e", "GOTMPDIR=/gotmp",
+		"-v", e.src+":/src:ro", "-v", e.cache+":/cache", "-v", e.mod+":/gomod", "-v", e.tmp+":/gotmp", "-w", "/src")
 	if network {
 		args = append(args, "--network", "bridge")
 	} else {
@@ -113,6 +118,11 @@ func (e *evaluator) docker(timeout time.Duration, network bool, argv ...string) 
 	}
 	if ctx.Err() != nil {
 		r.TimedOut = true
+		if left, err := filepath.Glob(filepath.Join(e.tmp, "*")); err == nil { // the killed go command's
+			for _, d := range left {
+				_ = os.RemoveAll(d)
+			}
+		}
 		return r, nil
 	}
 	var ee *exec.ExitError
@@ -129,16 +139,57 @@ func (e *evaluator) docker(timeout time.Duration, network bool, argv ...string) 
 	return r, nil
 }
 
+// minFreeDisk is what one breakage of a large module may write to the build caches, with room to spare.
+const minFreeDisk = 10 << 30
+
+// freeDisk empties the two build caches when the disk runs low: every breakage
+// adds its own copy of the packages that depend on the edited one. The next build
+// is slower, nothing else changes.
+func (e *evaluator) freeDisk() {
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(e.work, &st); err != nil || st.Bavail*uint64(st.Bsize) >= minFreeDisk {
+		return
+	}
+	log.Printf("low disk: emptying the build caches")
+	for _, d := range []string{e.cache, e.hostCache} {
+		if err := os.RemoveAll(d); err != nil {
+			log.Printf("  %v", err)
+		}
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			log.Printf("  %v", err)
+		}
+	}
+}
+
 // goTest runs `go test` on the whole module in a container.
 func (e *evaluator) goTest(timeout time.Duration, flags ...string) (dockerResult, error) {
+	return e.goTestPkgs(timeout, []string{"./..."}, flags...)
+}
+
+// goTestPkgs runs `go test` on some packages in a container.
+func (e *evaluator) goTestPkgs(timeout time.Duration, pkgs []string, flags ...string) (dockerResult, error) {
 	argv := append([]string{"go", "test", "-count=1", "-vet=off"}, flags...)
-	return e.docker(timeout, false, append(argv, "./...")...)
+	return e.docker(timeout, false, append(argv, pkgs...)...)
+}
+
+// pkgArg names a package directory of the module for the go command.
+func pkgArg(dir string) string {
+	if dir == "." {
+		return "."
+	}
+	return "./" + dir
 }
 
 // compiles reports whether every package and test binary of the module builds
 // and starts (-run '^$' runs no test, but TestMain and init still run). The
 // reason is "" when it does.
-func (e *evaluator) compiles() (string, error) {
+func (e *evaluator) compiles(dir string) (string, error) {
+	// Most rejected candidates already break the edited package, which is much cheaper to find.
+	if r, err := e.docker(30*time.Minute, false, "go", "list", "-export", "-f", "ok", pkgArg(dir)); err != nil {
+		return "", err
+	} else if !r.TimedOut && r.Exit != 0 {
+		return "does not compile", nil
+	}
 	r, err := e.goTest(30*time.Minute, "-timeout=5m", "-run", "^$")
 	switch {
 	case err != nil:
@@ -156,10 +207,7 @@ func (e *evaluator) compiles() (string, error) {
 // rerun runs the given tests of one directory one at a time, in one container,
 // and returns one segment per test, in order.
 func (e *evaluator) rerun(dir string, names []string) (map[string]gotest.Outcome, error) {
-	pkg := "."
-	if dir != "." {
-		pkg = "./" + dir
-	}
+	pkg := pkgArg(dir)
 	script := `pkg=$1; shift; for t in "$@"; do go test -json -count=1 -vet=off -timeout 120s -run "^${t}\$" "$pkg"; echo '{"Action":"sep"}'; done`
 	r, err := e.docker(suiteLimit, false, append([]string{"sh", "-c", script, "sh", pkg}, names...)...)
 	if err != nil {
