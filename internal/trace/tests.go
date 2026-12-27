@@ -8,7 +8,6 @@ import (
 	"unicode/utf8"
 
 	"golang.org/x/tools/go/packages"
-	"golang.org/x/tools/go/ssa"
 
 	"github.com/geoff-jiang/Reverberations/internal/plan"
 )
@@ -112,22 +111,61 @@ func isTestFunc(fn *ast.FuncDecl, arg string) bool {
 	return false
 }
 
+// owners says which code belongs to a test: it runs only when that test does.
+// Tests are numbered from 1. The code of a TestMain runs for the tests of its
+// own directory only, which have negative numbers.
+func (w *walker) owners(g *graph) {
+	w.roots, w.mains = map[int32][]int32{}, map[string]int32{}
+	known := map[testKey]int32{}
+	for i := range g.nodes {
+		n := &g.nodes[i]
+		if n.hidden || n.fn == nil {
+			continue
+		}
+		f := n.frame
+		if f.Name == "TestMain" && f.Receiver == "" && strings.HasSuffix(f.File, "_test.go") {
+			dir := testDir(f.Package)
+			if w.mains[dir] == 0 {
+				w.mains[dir] = -int32(len(w.mains)) - 1
+			}
+			n.owner = w.mains[dir]
+			continue
+		}
+		if w.kind(f) == notTest {
+			continue
+		}
+		k := testKey{f.Package, f.Name}
+		if known[k] == 0 {
+			known[k] = int32(len(known)) + 1
+		}
+		n.owner = known[k]
+		if n.fn.Parent() == nil {
+			w.roots[n.owner] = append(w.roots[n.owner], int32(i))
+		}
+	}
+}
+
+// testDir is the package whose test binary holds the tests of pkg.
+func testDir(pkg string) string { return strings.TrimSuffix(pkg, "_test") }
+
 // changedTests adds the changed tests themselves, each with a one-frame path
 // (the walk skips seeds), and reports a changed compile-only Example as a gap.
 // One that is only reached stays among the other affected functions. A test
 // that is gone at head is not in the loaded program and so is never listed.
-func (w *walker) changedTests(all map[*ssa.Function]bool, seeds []Seed, res *Result) {
+func (w *walker) changedTests(seeds []Seed, res *Result) {
 	isSeed := map[Seed]bool{}
 	for _, s := range seeds {
 		isSeed[s] = true
 	}
 	var inert []plan.Function
-	for f := range all {
-		c := canon(f)
-		if c != f || hidden(c) {
+	listed := map[plan.Function]bool{}
+	for i := range w.g.nodes {
+		n := &w.g.nodes[i]
+		d := n.frame
+		if n.fn == nil || n.hidden || n.fn.Parent() != nil || listed[d] {
 			continue
 		}
-		d := w.fn(c)
+		listed[d] = true
 		if !isSeed[Seed{d.Package, d.Receiver, d.Name}] {
 			continue
 		}

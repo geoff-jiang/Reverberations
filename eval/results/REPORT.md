@@ -352,3 +352,65 @@ compile checks during sampling (about 3 minutes each) and restic's suites with r
   every breakage with its diff summary, outcome and selections; the `.json` files hold the same data.
 - [chi-seed1-findings.md](chi-seed1-findings.md), [restic-seed1-findings.md](restic-seed1-findings.md),
   [cli-seed1-findings.md](cli-seed1-findings.md): the investigations behind the causes.
+
+## After the evaluation: a new way of tracing
+
+The first version built a call graph of the whole program, libraries included (Variable Type Analysis). The current one reads only the
+module's own functions and checks every test from its own side ([docs/reference.md](../../docs/reference.md#how-a-test-is-tied-to-a-change)).
+The results files and the tables above describe the first version and were not regenerated.
+
+**Time and memory** for one edit, median of 3 runs each, taken in turns, on one 4-core cloud machine with 16 GB (2026-12-27), no saved plan:
+
+| Repository | First version | Current | | Peak memory |
+|---|---|---|---|---|
+| chi | 3.0 s | 1.2 s | 2.5x | 0.9 to 0.5 GB |
+| restic | 26.3 s | 3.7 s | 7.1x | 5.0 to 1.8 GB |
+| GitHub CLI | 15.1 s | 4.1 s | 3.7x | 3.9 to 2.0 GB |
+| go-ethereum | 26.0 s | 7.1 s | 3.7x | 6.5 to 3.7 GB |
+
+On Hugo the first version ran out of memory. The current one (cd1d4da) finished all 60 real commits it was tried on: median 25.4 s, 95th
+percentile 51 s, highest peak 11.6 GB. The commit before it, 6281465, had run out of memory on 4 of them.
+
+**300 real commits** of chi, restic, GitHub CLI, go-ethereum and Caddy, on commit cd1d4da of the branch against ae4772b: the median plan went
+from 18.3 s to 4.0 s and the 95th percentile from 55.1 s to 11.1 s. The median commit is 3.3 times faster.
+
+**The 90 stored breakages**, planned again and compared with the stored failing tests:
+
+| | First version | Current |
+|---|---|---|
+| Failing tests missed | 4 of 722 | 0 of 722 |
+| Tests picked over all 90 | 9,242 | 5,112 |
+| Median share picked: chi, restic, GitHub CLI | 42%, 16%, 0.4% | 23%, 12%, 0.4% |
+
+The method was developed on these breakages, so they prove little about others.
+
+**88 newer breakages** (seed 2, on the branch `faster-planning-trial`), 35 of which make 401 tests fail:
+
+| | First version | Current |
+|---|---|---|
+| Failing tests missed | 99 of 401 | 83 of 401 |
+| Breakages with a failing test and none targeted | 2 of 35 | 0 |
+| Tests picked over all 88 | 8,039 | 4,080 |
+
+- All 83 come from GitHub CLI breakage 23, which damages data that a package reads in `init`: the package crashes when it loads. 10 of
+  its 93 tests are targeted, so a run shows the crash; the broader tier has all 93.
+- The first version's numbers and the count of failing tests are from the trial on another machine. For the current version only the picked
+  tests were run again. In restic breakage 24, 152 of them failed where the trial counted 153. Every other test of the packages that
+  break was then run alone, and only `TestScannerError` failed, which needs a user who is not root.
+- The trial's rules were known when the current version was written, so these are not fully unseen either.
+
+**A miss without a warning.** In go-ethereum 7d452b5, breaking `getPooledBuffer` fails 4 tests of `core/types` that the first version did not
+target or mention, because `rlp` makes the values and calls `DecodeRLP` through reflection. All 4 are targeted now, among 896 tests.
+
+**Two corrections after 6281465**, both found by looking at other repositories and commits:
+
+- In restic c1812b9, a wrong value in `testStrings` fails `TestBackend` and `TestSuiteBackendMem`, which the first version targeted and
+  6281465 did not: the suite finds its test methods by reflection. Methods that module code finds that way now count as run. Both are
+  targeted now, among 13 tests (297 in the first version).
+- On Caddy, functions that `init` only registers were taken to run then, which tied unrelated tests to them. On 14 commits the targeted tests
+  went from 4,990 to 3,434.
+
+The tests picked for the 178 breakages above are the same as before the corrections, but for 2 more on restic. On go-ethereum the first
+correction adds tests: 77 more on one of 10 commits, 38 on the other nine together. The 77 start a node whose RPC server
+  finds the changed API method by reflection. A tighter rule, which looks at the values that can reach reflection, was tried: it drops 34 of
+  the 38 and none of the 77, and was left out as not worth its size.

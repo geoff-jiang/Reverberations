@@ -1,6 +1,6 @@
-// Package trace loads a module with full type information, builds an
-// interface-aware call graph (VTA), and finds the functions that reach a set
-// of seed functions. It knows nothing about diffs.
+// Package trace loads a module with full type information, notes what
+// each of its functions names, and finds the functions and tests that reach a
+// set of seed functions. It knows nothing about diffs.
 package trace
 
 import (
