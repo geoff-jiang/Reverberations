@@ -69,7 +69,7 @@ func run() int {
 	work := flag.String("work", "eval-work", "work directory (checkouts, caches, saved results)")
 	out := flag.String("out", "eval/results", "directory for the results JSON and Markdown")
 	verify := flag.Bool("verify", false, "also sample and plan a second time and compare (determinism)")
-	stages := flag.String("stages", "suite,ripple,plan", "stages to run (comma list): sample = only the baseline and the sampling, which every run does first; suite = the unchanged-vs-broken test outcome of each breakage, ripple = the ripple selections, plan = the Reverberations plans. Results are written when all three are complete")
+	stages := flag.String("stages", "suite,ripple,plan", "stages to run (comma list): verdicts = only the compile checks of one category (-shard K/4), saved in verdicts.json for a later sampling; sample = only the baseline and the sampling, which every run does first; suite = the unchanged-vs-broken test outcome of each breakage, ripple = the ripple selections, plan = the Reverberations plans. Results are written when all three are complete")
 	verifyN := flag.Int("verify-n", 0, "with -verify: plan again only the first N breakages (0 = all)")
 	shardArg := flag.String("shard", "", "measure only part K of N of the breakages, as K/N with K from 1 (empty = all); no results are written")
 	summary := flag.String("summary", "", "write the combined tables of these repositories (comma list, e.g. chi,restic,cli) from the results in -out to standard output, and exit")
@@ -227,7 +227,7 @@ func parseShard(v string) (Shard, error) {
 }
 
 // Stages says which stages of the evaluation run.
-type Stages struct{ Suite, Ripple, Plan bool }
+type Stages struct{ Suite, Ripple, Plan, Verdicts bool }
 
 func (s Stages) All() bool { return s.Suite && s.Ripple && s.Plan }
 
@@ -241,6 +241,8 @@ func parseStages(list string) (Stages, error) {
 			s.Ripple = true
 		case "plan":
 			s.Plan = true
+		case "verdicts":
+			s.Verdicts = true
 		case "sample", "":
 		default:
 			return s, fmt.Errorf("unknown stage %q (suite, ripple, plan)", x)
@@ -280,6 +282,12 @@ func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outD
 	}
 	log.Printf("baseline: %d tests stable, %d excluded", len(base.Universe), len(base.Excluded))
 
+	if st.Verdicts {
+		if shard.N != len(Categories) {
+			return fmt.Errorf("-stages verdicts needs -shard K/%d: one part per category", len(Categories))
+		}
+		return e.drawSample(n, seed, &Sampling{}, Categories[shard.K-1])
+	}
 	smp, err := e.sampling(n, seed)
 	if err != nil {
 		return err
@@ -519,13 +527,31 @@ func (e *evaluator) sampling(n int, seed uint64) (*Sampling, error) {
 	if readJSON(p, &s) == nil {
 		return &s, nil
 	}
-	if err := e.drawSample(n, seed, &s); err != nil {
+	if err := e.drawSample(n, seed, &s, ""); err != nil {
 		return nil, err
 	}
 	return &s, writeJSON(p, s)
 }
 
-func (e *evaluator) drawSample(n int, seed uint64, s *Sampling) error {
+// Verdict is what the compile check said about one candidate.
+type Verdict struct {
+	Edit
+	Reason string `json:"reason"` // "" when it was accepted
+	Diff   string `json:"diff,omitempty"`
+}
+
+// drawSample samples the breakages. A verdict depends on the candidate alone, so
+// verdicts saved by an earlier or a parallel run are used instead of a new check and
+// the sample is the same. With only set, it checks just the candidates of that
+// category; the sample drawn is then not a real one, the saved verdicts are the result.
+func (e *evaluator) drawSample(n int, seed uint64, s *Sampling, only string) error {
+	verdictsP := filepath.Join(e.work, "verdicts.json")
+	var saved []Verdict
+	_ = readJSON(verdictsP, &saved)
+	known := map[Edit]Verdict{}
+	for _, v := range saved {
+		known[v.Edit] = v
+	}
 	if err := e.restore(); err != nil {
 		return err
 	}
@@ -544,6 +570,25 @@ func (e *evaluator) drawSample(n int, seed uint64, s *Sampling) error {
 		if fatal != nil || e.ctx.Err() != nil {
 			return "aborted"
 		}
+		if only != "" && c.Category != only {
+			return ""
+		}
+		if v, ok := known[c.Edit]; ok {
+			diffs[c.Edit] = v.Diff
+			return v.Reason
+		}
+		defer func() {
+			if fatal != nil || e.ctx.Err() != nil {
+				return
+			}
+			v := Verdict{Edit: c.Edit, Reason: reason}
+			if reason == "" {
+				v.Diff = diffs[c.Edit]
+			}
+			known[c.Edit] = v
+			saved = append(saved, v)
+			fatal = writeJSON(verdictsP, saved)
+		}()
 		e.freeDisk()
 		defer func() {
 			if err := e.restore(); err != nil && fatal == nil {
@@ -1158,7 +1203,10 @@ func (e *evaluator) determinism(n int, seed uint64, verifyN int, first *Sampling
 	d := &Determinism{Checked: true, RunID: runID(first, recs), PlansTotal: len(recs)}
 	if verifyN == 0 {
 		var again Sampling
-		if err := e.drawSample(n, seed, &again); err != nil {
+		if err := os.Remove(filepath.Join(e.work, "verdicts.json")); err != nil && !os.IsNotExist(err) {
+			return nil, err
+		}
+		if err := e.drawSample(n, seed, &again, ""); err != nil {
 			return nil, err
 		}
 		d.SamplingChecked = true
