@@ -3,6 +3,7 @@ package trace
 import (
 	"cmp"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"runtime"
@@ -30,9 +31,12 @@ type graph struct {
 	slots []slot
 	types []madeType
 	rev   [][]int32 // who may lead to a node, over every kind of edge but filled
-	// filledBy lists, for what runs while a package starts, the variables of
-	// other packages that it may change.
+	// filledBy lists what may lead to a node in some programs only: for what runs
+	// while a package starts, the variables of other packages that it may change;
+	// for a TestMain or a test, what starts the test program again.
 	filledBy [][]int32
+	mains    map[int32][]int32 // the owner number of a TestMain -> its nodes
+	roots    map[int32][]int32 // the owner number of a test -> its nodes
 }
 
 // node is a function, or a package-level variable with its initial value.
@@ -52,6 +56,8 @@ type node struct {
 	shown  []int32       // of types, those whose values it passes on in a call
 	filled []int32       // of a variable: what may change it while another package starts
 	byName bool          // finds methods by reflection
+	again  bool          // starts the running program again, see startsItself
+	helps  []int32       // the tests that it runs in a process of their own, by owner number
 	pkg    string        // set when it runs while a package starts: only programs with that package have it
 }
 
@@ -75,12 +81,13 @@ type facts struct {
 	vars, muts        map[*ssa.Global]bool
 	slots             map[int32]bool
 	types, shown      map[int32]bool
-	byName            bool
+	byName, again     bool
+	helps             map[string]bool // the values of -test.run flags
 }
 
 func newFacts() *facts {
 	return &facts{map[*ssa.Function]bool{}, map[*ssa.Function]bool{}, map[*ssa.Function]bool{}, map[*ssa.Global]bool{}, map[*ssa.Global]bool{},
-		map[int32]bool{}, map[int32]bool{}, map[int32]bool{}, false}
+		map[int32]bool{}, map[int32]bool{}, map[int32]bool{}, false, false, map[string]bool{}}
 }
 
 func (f *facts) add(o *facts) {
@@ -108,7 +115,10 @@ func (f *facts) add(o *facts) {
 	for k := range o.shown {
 		f.shown[k] = true
 	}
-	f.byName = f.byName || o.byName
+	for k := range o.helps {
+		f.helps[k] = true
+	}
+	f.byName, f.again = f.byName || o.byName, f.again || o.again
 }
 
 // slotKey is an interface method that module code calls.
@@ -247,10 +257,18 @@ func (b *builder) read(fc *facts, in ssa.Instruction) {
 		}
 	}
 	fc.byName = fc.byName || call != nil && findsMethods(call)
+	fc.again = fc.again || startsItself(in, call)
 	toOutside := call != nil && !b.toModule(call)
 	var ops [8]*ssa.Value
 	for i, op := range in.Operands(ops[:0]) {
 		b.value(fc, in, *op, toOutside && i > 0)
+		if c, ok := (*op).(*ssa.Const); ok && c.Value != nil && c.Value.Kind() == constant.String {
+			text := constant.StringVal(c.Value)
+			fc.again = fc.again || text == "/proc/self/exe"
+			if _, name, ok := strings.Cut(text, "-test.run="); ok && name != "" {
+				fc.helps[name] = true
+			}
+		}
 	}
 	switch in := in.(type) {
 	case *ssa.MakeInterface:
@@ -267,6 +285,30 @@ func findsMethods(c *ssa.CallCommon) bool {
 		f, _ = g.Object().(*types.Func)
 	}
 	return f != nil && f.Pkg() != nil && f.Pkg().Path() == "reflect" && (f.Name() == "Method" || f.Name() == "MethodByName")
+}
+
+// startsItself reports whether in asks for the file of the running program, or
+// runs commands that may be the program itself. In a test that is the test
+// program, whose TestMain can do anything else, such as run the real main.
+// What is done with the file is not looked at.
+func startsItself(in ssa.Instruction, call *ssa.CallCommon) bool {
+	if at, ok := in.(*ssa.IndexAddr); ok { // os.Args[0]
+		load, ok := at.X.(*ssa.UnOp)
+		if !ok {
+			return false
+		}
+		args, ok := load.X.(*ssa.Global)
+		first, isConst := at.Index.(*ssa.Const)
+		return ok && isConst && first.Int64() == 0 && args.String() == "os.Args"
+	}
+	if call == nil || call.StaticCallee() == nil {
+		return false
+	}
+	switch call.StaticCallee().String() {
+	case "os.Executable", "github.com/rogpeppe/go-internal/testscript.Run", "github.com/rogpeppe/go-internal/testscript.RunT":
+		return true
+	}
+	return false
 }
 
 // use says what becomes of a value: it may run (a function is called, a library
@@ -916,6 +958,7 @@ func (b *builder) number() *graph {
 		slices.Sort(ids)
 		return ids
 	}
+	helps := map[int32]map[string]bool{}
 	for i, k := range keys {
 		fc := k.blank
 		if k.fn != nil {
@@ -930,7 +973,10 @@ func (b *builder) number() *graph {
 		n.out = append(fnIDs(fc.fns), varIDs(fc.vars)...)
 		slices.Sort(n.out)
 		n.given, n.calls, n.muts = fnIDs(fc.given), fnIDs(fc.calls), varIDs(fc.muts)
-		n.byName = fc.byName
+		n.byName, n.again = fc.byName, fc.again
+		if len(fc.helps) > 0 {
+			helps[int32(i)] = fc.helps
+		}
 		n.slots, n.types, n.shown = sortedKeys(fc.slots), sortedKeys(fc.types), sortedKeys(fc.shown)
 		if k.fn == nil || isInitFunc(k.fn) {
 			n.pkg = k.pkg
@@ -938,6 +984,7 @@ func (b *builder) number() *graph {
 	}
 	b.link(g, fnID)
 	b.w.owners(g)
+	b.w.helpers(g, helps)
 	g.startUp()
 	g.reverse()
 	return g
@@ -1109,6 +1156,18 @@ func (g *graph) reverse() {
 		for _, j := range n.filled {
 			g.filledBy[j] = append(g.filledBy[j], int32(i))
 		}
+		if n.again {
+			for _, m := range g.mains {
+				for _, j := range m {
+					g.filledBy[j] = append(g.filledBy[j], int32(i))
+				}
+			}
+		}
+		for _, h := range n.helps {
+			for _, j := range g.roots[h] {
+				g.filledBy[j] = append(g.filledBy[j], int32(i))
+			}
+		}
 		var to []int32
 		to = append(to, n.out...)
 		for _, s := range n.slots {
@@ -1152,7 +1211,8 @@ type closure struct {
 	// something that runs looks for them.
 	made   []int32
 	byName bool
-	now    bool // only what runs at once counts, see start
+	helps  []int32 // the tests, by owner number, that run in a process of their own
+	now    bool    // only what runs at once counts, see start
 	// linked are the packages of the test's program; nil stands for all.
 	linked map[string]bool
 }
@@ -1170,11 +1230,12 @@ func (c *closure) start(s int32) {
 }
 
 // run fills c from the nodes in from and reports whether it meets a target.
-// Of the code that belongs to tests, only that of owner and main is entered.
+// Of the code that belongs to tests, only that of owner and main is entered, and
+// that of the tests that it runs in another process.
 func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 	g, hit := c.g, false
 	c.epoch++
-	c.order, c.made, c.byName = c.order[:0], c.made[:0], false
+	c.order, c.made, c.helps, c.byName = c.order[:0], c.made[:0], c.helps[:0], false
 	push := func(i int32) {
 		if c.seen[i] == c.epoch || !c.enters(i, owner, main) {
 			return
@@ -1200,6 +1261,17 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 			}
 			for _, i := range n.filled {
 				push(i)
+			}
+			if n.again {
+				for _, i := range g.mains[main] {
+					push(i)
+				}
+			}
+			for _, h := range n.helps {
+				c.helps = append(c.helps, h)
+				for _, i := range g.roots[h] {
+					push(i)
+				}
 			}
 		}
 		for _, s := range n.slots {
@@ -1247,7 +1319,7 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 
 func (c *closure) enters(i, owner, main int32) bool {
 	n := &c.g.nodes[i]
-	return (n.owner == 0 || n.owner == owner || n.owner == main) && (n.pkg == "" || c.linked == nil || c.linked[n.pkg])
+	return (n.owner == 0 || n.owner == owner || n.owner == main || slices.Contains(c.helps, n.owner)) && (n.pkg == "" || c.linked == nil || c.linked[n.pkg])
 }
 
 // path is a shortest way from the nodes in from to a target, over steps that
@@ -1278,6 +1350,12 @@ func (c *closure) path(from []int32, owner, main int32, target []bool) []int32 {
 			n := &g.nodes[i]
 			var next []int32
 			next = append(append(next, n.out...), n.filled...)
+			if n.again {
+				next = append(next, g.mains[main]...)
+			}
+			for _, h := range n.helps {
+				next = append(next, g.roots[h]...)
+			}
 			for _, s := range n.slots {
 				for _, m := range g.slots[s].impl {
 					if c.live[m.of] == c.epoch {

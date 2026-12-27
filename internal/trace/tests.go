@@ -3,6 +3,8 @@ package trace
 import (
 	"go/ast"
 	"go/doc"
+	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -115,7 +117,8 @@ func isTestFunc(fn *ast.FuncDecl, arg string) bool {
 // Tests are numbered from 1. The code of a TestMain runs for the tests of its
 // own directory only, which have negative numbers.
 func (w *walker) owners(g *graph) {
-	w.roots, w.mains = map[int32][]int32{}, map[string]int32{}
+	w.mains = map[string]int32{}
+	g.roots, g.mains = map[int32][]int32{}, map[int32][]int32{}
 	known := map[testKey]int32{}
 	for i := range g.nodes {
 		n := &g.nodes[i]
@@ -129,6 +132,9 @@ func (w *walker) owners(g *graph) {
 				w.mains[dir] = -int32(len(w.mains)) - 1
 			}
 			n.owner = w.mains[dir]
+			if isTestMain(n) {
+				g.mains[n.owner] = append(g.mains[n.owner], int32(i))
+			}
 			continue
 		}
 		if w.kind(f) == notTest {
@@ -140,8 +146,31 @@ func (w *walker) owners(g *graph) {
 		}
 		n.owner = known[k]
 		if n.fn.Parent() == nil {
-			w.roots[n.owner] = append(w.roots[n.owner], int32(i))
+			g.roots[n.owner] = append(g.roots[n.owner], int32(i))
 		}
+	}
+}
+
+// helpers finds the tests that a test runs in a process of their own, as in
+// exec.Command(os.Args[0], "-test.run=^TestHelperProcess$"). flags has the
+// values of the -test.run flags that a node names.
+func (w *walker) helpers(g *graph, flags map[int32]map[string]bool) {
+	for i, values := range flags {
+		n := &g.nodes[i]
+		for v := range values {
+			v, _, _ = strings.Cut(v, "/") // the rest selects subtests
+			rx, err := regexp.Compile(v)
+			if err != nil {
+				continue
+			}
+			for owner, nodes := range g.roots {
+				f := g.nodes[nodes[0]].frame
+				if owner != n.owner && testDir(f.Package) == testDir(n.frame.Package) && rx.MatchString(f.Name) {
+					n.helps = append(n.helps, owner)
+				}
+			}
+		}
+		slices.Sort(n.helps)
 	}
 }
 
