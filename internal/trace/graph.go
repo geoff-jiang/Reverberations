@@ -55,6 +55,9 @@ type node struct {
 	calls  []int32       // of out, the functions that may run when it runs, and not only later
 	shown  []int32       // of types, those whose values it passes on in a call
 	filled []int32       // of a variable: what may change it while another package starts
+	shape  int32         // of a function: that of its signature
+	invoke []int32       // the shapes (see builder.shape) of the functions that it calls as values, and of what it hands to code outside the module
+	held   []method      // types whose values it keeps or returns, each with the shape of the interface
 	byName bool          // finds methods by reflection
 	again  bool          // starts the running program again, see startsItself
 	helps  []int32       // the tests that it runs in a process of their own, by owner number
@@ -82,12 +85,14 @@ type facts struct {
 	slots             map[int32]bool
 	types, shown      map[int32]bool
 	byName, again     bool
+	invoke            map[int32]bool // shapes
+	held              map[method]bool
 	helps             map[string]bool // the values of -test.run flags
 }
 
 func newFacts() *facts {
 	return &facts{map[*ssa.Function]bool{}, map[*ssa.Function]bool{}, map[*ssa.Function]bool{}, map[*ssa.Global]bool{}, map[*ssa.Global]bool{},
-		map[int32]bool{}, map[int32]bool{}, map[int32]bool{}, false, false, map[string]bool{}}
+		map[int32]bool{}, map[int32]bool{}, map[int32]bool{}, false, false, map[int32]bool{}, map[method]bool{}, map[string]bool{}}
 }
 
 func (f *facts) add(o *facts) {
@@ -114,6 +119,12 @@ func (f *facts) add(o *facts) {
 	}
 	for k := range o.shown {
 		f.shown[k] = true
+	}
+	for k := range o.invoke {
+		f.invoke[k] = true
+	}
+	for k := range o.held {
+		f.held[k] = true
 	}
 	for k := range o.helps {
 		f.helps[k] = true
@@ -145,6 +156,7 @@ type builder struct {
 	methods  [][]*types.Selection // by made type: the methods worth following
 	slotIDs  map[slotKey]int32
 	slotList []slotKey
+	shapes   typeutil.Map // signature or interface type -> int32
 	ifaces   typeutil.Map // interface type -> *types.Interface, one for all identical ones
 	outside  map[string][]outsideIface
 }
@@ -259,8 +271,14 @@ func (b *builder) read(fc *facts, in ssa.Instruction) {
 	fc.byName = fc.byName || call != nil && findsMethods(call)
 	fc.again = fc.again || startsItself(in, call)
 	toOutside := call != nil && !b.toModule(call)
+	if call != nil && !call.IsInvoke() && call.StaticCallee() == nil {
+		b.invokes(fc, call.Value.Type())
+	}
 	var ops [8]*ssa.Value
 	for i, op := range in.Operands(ops[:0]) {
+		if toOutside && i > 0 && *op != nil {
+			b.invokes(fc, (*op).Type())
+		}
 		b.value(fc, in, *op, toOutside && i > 0)
 		if c, ok := (*op).(*ssa.Const); ok && c.Value != nil && c.Value.Kind() == constant.String {
 			text := constant.StringVal(c.Value)
@@ -272,7 +290,19 @@ func (b *builder) read(fc *facts, in ssa.Instruction) {
 	}
 	switch in := in.(type) {
 	case *ssa.MakeInterface:
-		b.make(fc, in.X.Type(), b.useOf(in, false) != 0)
+		shown := b.useOf(in, false)&run != 0
+		b.make(fc, in.X.Type(), shown)
+		if shown { // http.HandlerFunc(f)
+			b.invokes(fc, in.X.Type())
+		} else {
+			for _, t := range b.reach.At(in.X.Type()).([]int32) {
+				fc.held[method{b.shape(in.Type()), t}] = true
+			}
+		}
+	case *ssa.ChangeInterface:
+		if b.useOf(in, false)&run != 0 {
+			b.invokes(fc, in.X.Type())
+		}
 	}
 }
 
@@ -285,6 +315,29 @@ func findsMethods(c *ssa.CallCommon) bool {
 		f, _ = g.Object().(*types.Func)
 	}
 	return f != nil && f.Pkg() != nil && f.Pkg().Path() == "reflect" && (f.Name() == "Method" || f.Name() == "MethodByName")
+}
+
+// invokes records that a function value of type t may be called, or that code
+// outside the module gets an interface value of type t and may call its methods.
+func (b *builder) invokes(fc *facts, t types.Type) {
+	switch t.Underlying().(type) {
+	case *types.Signature, *types.Interface:
+		fc.invoke[b.shape(t)] = true
+	}
+}
+
+// shape numbers the signature, without its receiver, or the interface under t.
+func (b *builder) shape(t types.Type) int32 {
+	t = t.Underlying()
+	if s, ok := t.(*types.Signature); ok && (s.Recv() != nil || s.TypeParams().Len() > 0) {
+		t = types.NewSignatureType(nil, nil, nil, s.Params(), s.Results(), s.Variadic())
+	}
+	id, ok := b.shapes.At(t).(int32)
+	if !ok {
+		id = int32(b.shapes.Len())
+		b.shapes.Set(t, id)
+	}
+	return id
 }
 
 // startsItself reports whether in asks for the file of the running program, or
@@ -440,7 +493,7 @@ func (b *builder) value(fc *facts, in ssa.Instruction, v ssa.Value, given bool) 
 		}
 		if v.Pkg == nil || b.w.walkable(v) {
 			fc.fns[v] = true
-			if b.usedBy(in, v, true) != 0 {
+			if b.usedBy(in, v, true)&run != 0 {
 				fc.calls[v] = true
 			}
 			if given {
@@ -973,6 +1026,14 @@ func (b *builder) number() *graph {
 		n.out = append(fnIDs(fc.fns), varIDs(fc.vars)...)
 		slices.Sort(n.out)
 		n.given, n.calls, n.muts = fnIDs(fc.given), fnIDs(fc.calls), varIDs(fc.muts)
+		if k.fn != nil {
+			n.shape = b.shape(k.fn.Signature)
+		}
+		n.invoke = sortedKeys(fc.invoke)
+		for h := range fc.held {
+			n.held = append(n.held, h)
+		}
+		slices.SortFunc(n.held, func(a, b method) int { return cmp.Or(cmp.Compare(a.of, b.of), cmp.Compare(a.node, b.node)) })
 		n.byName, n.again = fc.byName, fc.again
 		if len(fc.helps) > 0 {
 			helps[int32(i)] = fc.helps
@@ -1092,7 +1153,9 @@ func implementedBy(i *types.Interface, has *types.MethodSet) bool {
 // uses the variable may meet what was put there, as in a table that init
 // functions fill, so the variable leads to them. Functions that are only kept
 // somewhere while a package starts do not run then: a table of handlers changes
-// nothing.
+// nothing. They do when code that runs calls a function value of their type that
+// it can have from there (see closure.keep). What other packages put into such a
+// table is known only after a first round, so there are two.
 //
 // TestMain does the same for the tests of its own package (see owners).
 func (g *graph) startUp() {
@@ -1104,40 +1167,44 @@ func (g *graph) startUp() {
 			starts = append(starts, int32(i))
 		}
 	}
-	edges := make([][]found, len(starts))
-	reached := make([][]int32, len(starts))
 	scratch := sync.Pool{New: func() any { return newClosure(g) }}
-	each(len(starts), func(i int) {
-		c := scratch.Get().(*closure)
-		defer scratch.Put(c)
-		s := starts[i]
-		c.start(s)
-		for _, n := range c.order {
-			for _, v := range g.nodes[n].muts {
-				if v != s {
-					edges[i] = append(edges[i], found{v, s})
+	for range 2 {
+		edges := make([][]found, len(starts))
+		reached := make([][]int32, len(starts))
+		each(len(starts), func(i int) {
+			c := scratch.Get().(*closure)
+			defer scratch.Put(c)
+			s := starts[i]
+			c.start(s)
+			for _, n := range c.order {
+				for _, v := range g.nodes[n].muts {
+					if v != s {
+						edges[i] = append(edges[i], found{v, s})
+					}
 				}
 			}
-		}
-		if !isTestMain(&g.nodes[s]) && (g.nodes[s].fn != nil || g.nodes[s].hidden) {
-			reached[i] = slices.Clone(c.order)
-		}
-	})
-	for i := range starts {
-		for _, e := range edges[i] {
-			if v := &g.nodes[e.from]; v.pkg == g.nodes[e.to].pkg || g.nodes[e.to].pkg == "" {
-				v.out = append(v.out, e.to)
-			} else {
-				v.filled = append(v.filled, e.to)
+			if !isTestMain(&g.nodes[s]) && (g.nodes[s].fn != nil || g.nodes[s].hidden) {
+				reached[i] = slices.Clone(c.order)
+			}
+		})
+		for i := range starts {
+			for _, e := range edges[i] {
+				if v := &g.nodes[e.from]; v.pkg == g.nodes[e.to].pkg || g.nodes[e.to].pkg == "" {
+					v.out = append(v.out, e.to)
+				} else {
+					v.filled = append(v.filled, e.to)
+				}
+			}
+			for _, n := range reached[i] {
+				g.nodes[n].start = true
 			}
 		}
-		for _, n := range reached[i] {
-			g.nodes[n].start = true
+		for i := range g.nodes {
+			n := &g.nodes[i]
+			slices.Sort(n.out)
+			slices.Sort(n.filled)
+			n.out, n.filled = slices.Compact(n.out), slices.Compact(n.filled)
 		}
-	}
-	for i := range g.nodes {
-		slices.Sort(g.nodes[i].out)
-		g.nodes[i].out = slices.Compact(g.nodes[i].out)
 	}
 }
 
@@ -1211,8 +1278,11 @@ type closure struct {
 	// something that runs looks for them.
 	made   []int32
 	byName bool
-	helps  []int32 // the tests, by owner number, that run in a process of their own
-	now    bool    // only what runs at once counts, see start
+	helps  []int32           // the tests, by owner number, that run in a process of their own
+	kept   map[int32][]int32 // by shape: functions that are only kept somewhere, see keep
+	called map[int32]bool    // the shapes that are called, see node.invoke
+	looked map[int32]bool    // the nodes whose kept functions are noted
+	now    bool              // only what runs at once counts, see start
 	// linked are the packages of the test's program; nil stands for all.
 	linked map[string]bool
 }
@@ -1247,6 +1317,9 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 	for _, i := range from {
 		push(i)
 	}
+	if c.now {
+		c.kept, c.called, c.looked = map[int32][]int32{}, map[int32]bool{}, map[int32]bool{}
+	}
 	named := 0 // of c.made, how many are done
 	for k := 0; k < len(c.order); k++ {
 		n := &g.nodes[c.order[k]]
@@ -1255,6 +1328,15 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 			for _, i := range n.calls {
 				push(i)
 			}
+			for _, shape := range n.invoke {
+				if !c.called[shape] {
+					c.called[shape] = true
+					for _, i := range c.kept[shape] {
+						push(i)
+					}
+				}
+			}
+			c.keep(n, push)
 		} else {
 			for _, i := range n.out {
 				push(i)
@@ -1315,6 +1397,64 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 		}
 	}
 	return hit
+}
+
+// keep notes the functions that n names without running them, and those that the
+// variables it uses may hold: the ones named by the code that makes the initial
+// value, or by start-up code that can change the variable. Each runs once
+// something calls a function value of its shape. It does the same for the methods
+// of the values that n keeps as interfaces, which run once code outside the
+// module gets such an interface.
+func (c *closure) keep(n *node, push func(int32)) {
+	hold := func(shape, i int32) {
+		if c.called[shape] {
+			push(i)
+		} else {
+			c.kept[shape] = append(c.kept[shape], i)
+		}
+	}
+	add := func(n *node) {
+		for _, i := range n.out {
+			if f := &c.g.nodes[i]; f.fn == nil || isInitFunc(f.fn) || isTestMain(f) {
+				continue
+			}
+			hold(c.g.nodes[i].shape, i)
+		}
+		for _, h := range n.held {
+			for _, i := range c.g.types[h.node].ext {
+				hold(h.of, i)
+			}
+		}
+	}
+	add(n)
+	if n.fn == nil {
+		return
+	}
+	var from func(i int32)
+	from = func(i int32) { // i and what it runs
+		if c.looked[i] {
+			return
+		}
+		c.looked[i] = true
+		add(&c.g.nodes[i])
+		for _, j := range c.g.nodes[i].calls {
+			from(j)
+		}
+	}
+	for _, i := range n.out {
+		v := &c.g.nodes[i]
+		if v.fn != nil {
+			continue
+		}
+		from(i)
+		for _, by := range [][]int32{v.out, v.filled} {
+			for _, j := range by {
+				if s := &c.g.nodes[j]; s.fn == nil || isInitFunc(s.fn) || isTestMain(s) {
+					from(j)
+				}
+			}
+		}
+	}
 }
 
 func (c *closure) enters(i, owner, main int32) bool {

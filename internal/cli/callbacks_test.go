@@ -290,6 +290,43 @@ func init() {
 	}
 }
 
+// Setup functions that are kept somewhere first and called from there while the
+// package starts do run then.
+func TestKeptFunctionsThatRunAtTheStartAreFollowed(t *testing.T) {
+	t.Parallel()
+	const main = "\nfunc TestMain(m *testing.M) { runAll(); os.Exit(m.Run()) }\n"
+	for name, c := range map[string]struct{ src, main string }{
+		"variable":       {"var setup = add\n\nfunc init() { setup() }\n", ""},
+		"slice":          {"var setups = []func(){add}\n\nfunc init() { for _, f := range setups { f() } }\n", ""},
+		"local map":      {"func init() { for _, f := range map[string]func(){\"a\": add} { f() } }\n", ""},
+		"field":          {"type step struct{ f func() }\n\nfunc init() { s := step{f: add}; s.f() }\n", ""},
+		"variadic":       {"func all(fs ...func()) { for _, f := range fs { f() } }\n\nfunc init() { all(add) }\n", ""},
+		"wrapped":        {"func wrap(f func()) func() error { return func() error { f(); return nil } }\n\nvar setups = []func() error{wrap(add)}\n\nfunc init() { setups[0]() }\n", ""},
+		"other init":     {"var setups []func()\n\nfunc init() { setups = append(setups, add) }\n\nfunc init() { for _, f := range setups { f() } }\n", ""},
+		"run by library": {"var setups = []func(){add}\n\nvar once sync.Once\n\nfunc init() { once.Do(setups[0]) }\n", ""},
+		"TestMain":       {"var setups []func()\n\nfunc init() { setups = append(setups, add) }\n\nfunc runAll() { for _, f := range setups { f() } }\n", main},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			imports := ""
+			if strings.Contains(c.src, "sync.") {
+				imports = "import \"sync\"\n\n"
+			}
+			src := "package shop\n\n" + imports + "type Shower interface{ Show() string }\n\ntype hub struct{}\n\nfunc (hub) Show() string { return pattern() }\n\n" +
+				"var table = map[string]Shower{}\n\nfunc add() { table[\"hub\"] = hub{} }\n\n" + c.src
+			test := "package shop\n\nimport (\n\t\"testing\"\n)\n"
+			if c.main != "" {
+				test = "package shop\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n" + c.main
+			}
+			r := callbackRepo(t, src, test+"\nfunc TestUse(t *testing.T) { table[\"hub\"].Show() }\n\nfunc TestOther(t *testing.T) {}\n")
+			p, res := delOf(t, r)
+			if len(p.Targeted.Tests) != 1 || p.Targeted.Tests[0].Name != "TestUse" {
+				t.Fatalf("exit %d, want only TestUse:\n%s", res.Code, r.Run("plan").Stdout)
+			}
+		})
+	}
+}
+
 // What init functions and TestMain put into variables is found by the tests
 // that use the variables, and by no others.
 func TestVariablesFilledBeforeTheTestsAreFollowed(t *testing.T) {
