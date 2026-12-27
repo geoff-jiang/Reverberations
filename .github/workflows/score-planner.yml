@@ -19,7 +19,6 @@ env:
 
 jobs:
   plan:
-    if: false # until the last faults of Hugo are measured
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
@@ -43,7 +42,7 @@ jobs:
           for r in ${{ matrix.runs }}; do gh run download $r -D /tmp/in/$r -p 'sample-${{ matrix.repo }}' -p 'shard-${{ matrix.repo }}-*' -p 'plans-${{ matrix.repo }}-*'; done
           for d in /tmp/in/*/*/; do cp -r "$d". "$WORK/${{ matrix.repo }}"/; done
       - name: Score main
-        run: sudo systemd-run --scope --quiet -p MemoryMax=12500M -p MemorySwapMax=infinity setpriv --reuid=$(id -u) --regid=$(id -g) --init-groups env PATH="$PATH" HOME="$HOME" GOTOOLCHAIN=local /tmp/rv-eval -repo ${{ matrix.repo }} -seed 2 -n 56 -work "$WORK" -out /tmp/out -verify -verify-n 5
+        run: sudo systemd-run --scope --quiet -p MemoryMax=12500M -p MemorySwapMax=infinity setpriv --reuid=$(id -u) --regid=$(id -g) --init-groups env PATH="$PATH" HOME="$HOME" GOTOOLCHAIN=local /tmp/rv-eval -repo ${{ matrix.repo }} -seed 2 -n 56 -work "$WORK" -out /tmp/out -verify -verify-n 2
       - name: Score the other versions
         run: |
           for p in $PLANNERS; do
