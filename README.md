@@ -178,7 +178,7 @@ Read this with care:
 - The samples are small. 55 of the 90 breakages failed no test at all, and a single breakage can move a percentage
   by several points. The counts leave out one restic test shown to fail by chance.
 - Deliberate breakages may not resemble real bugs, and the results apply only to these repositories.
-- A plan needs 0.5 GB of memory on chi, 2 GB on restic and GitHub CLI, and nearly 10 GB on [Hugo](https://github.com/gohugoio/hugo), whose
+- A plan needs 0.5 GB of memory on chi, 2 GB on restic and GitHub CLI, and 9 to 12 GB on [Hugo](https://github.com/gohugoio/hugo), whose
   tests make Go build thousands of package copies. The last plan is kept and used again, in about a second, while nothing it was
   made from has changed.
 

@@ -368,11 +368,11 @@ The results files and the tables above describe the first version and were not r
 | GitHub CLI | 15.1 s | 4.1 s | 3.7x | 3.9 to 2.0 GB |
 | go-ethereum | 26.0 s | 7.1 s | 3.7x | 6.5 to 3.7 GB |
 
-On Hugo the first version ran out of memory. The current one finished 56 of 60 real commits, half of them within about 28 s, and ran out
-of memory on the other 4 (killed at about 13.6 GB).
+On Hugo the first version ran out of memory. The current one (cd1d4da) finished all 60 real commits it was tried on: median 25.4 s, 95th
+percentile 51 s, highest peak 11.6 GB. The commit before it, 6281465, had run out of memory on 4 of them.
 
-**300 real commits** of chi, restic, GitHub CLI, go-ethereum and Caddy, on commit 6281465 of the branch against ae4772b: the median plan went
-from 18.3 s to 4.3 s and the 95th percentile from 55.1 s to 11.4 s. The median commit is 3.3 times faster.
+**300 real commits** of chi, restic, GitHub CLI, go-ethereum and Caddy, on commit cd1d4da of the branch against ae4772b: the median plan went
+from 18.3 s to 4.0 s and the 95th percentile from 55.1 s to 11.1 s. The median commit is 3.3 times faster.
 
 **The 90 stored breakages**, planned again and compared with the stored failing tests:
 
@@ -411,4 +411,6 @@ target or mention, because `rlp` makes the values and calls `DecodeRLP` through 
   went from 4,990 to 3,434.
 
 The tests picked for the 178 breakages above are the same as before the corrections, but for 2 more on restic. On go-ethereum the first
-correction adds tests: 77 more on one of 10 commits, 38 on the other nine together.
+correction adds tests: 77 more on one of 10 commits, 38 on the other nine together. The 77 start a node whose RPC server
+  finds the changed API method by reflection. A tighter rule, which looks at the values that can reach reflection, was tried: it drops 34 of
+  the 38 and none of the 77, and was left out as not worth its size.
