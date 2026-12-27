@@ -320,3 +320,14 @@ func TestShardsCoverEveryBreakageOnce(t *testing.T) {
 		}
 	}
 }
+
+func TestWithoutMovesTestsToNotObserved(t *testing.T) {
+	r := SuiteRecord{Failing: []string{".::TestA", ".::TestB"}, NotObserved: []string{".::TestC"}}
+	got := r.without([]string{".::TestB"})
+	if !reflect.DeepEqual(got.Failing, []string{".::TestA"}) || !reflect.DeepEqual(got.NotObserved, []string{".::TestC", ".::TestB"}) {
+		t.Fatalf("%+v", got)
+	}
+	if same := r.without(nil); !reflect.DeepEqual(same, r) {
+		t.Fatalf("nothing to move, but %+v", same)
+	}
+}

@@ -36,17 +36,19 @@ jobs:
       - uses: actions/setup-go@v7
         with: { go-version: 1.27.5, cache: false }
       - run: go build -o /tmp/rv-eval ./eval
-      - name: Take the CLI of the other version
-        run: git checkout -q "$PLANNER"
       - name: Fetch the measured faults
         run: |
           W="$GITHUB_WORKSPACE/../work/${{ matrix.repo }}"; mkdir -p "$W" /tmp/in
           gh run download ${{ matrix.run }} -D /tmp/in -p 'sample-${{ matrix.repo }}' -p 'shard-${{ matrix.repo }}-*'
           for d in /tmp/in/*/; do cp -r "$d". "$W"/; done
-          rm -rf "$W/analyses"
-      - run: /tmp/rv-eval -repo ${{ matrix.repo }} -seed 2 -n 56 -work "$GITHUB_WORKSPACE/../work" -out /tmp/out
+      - name: Score main
+        run: /tmp/rv-eval -repo ${{ matrix.repo }} -seed 2 -n 56 -work "$GITHUB_WORKSPACE/../work" -out /tmp/out -verify -verify-n 5
+      - name: Score the other version
+        run: |
+          git checkout -q "$PLANNER"
+          /tmp/rv-eval -repo ${{ matrix.repo }} -seed 2 -n 56 -work "$GITHUB_WORKSPACE/../work" -out /tmp/out/pr49
       - uses: actions/upload-artifact@v6
-        with: { name: "planner-${{ matrix.repo }}", path: /tmp/out, if-no-files-found: error }
+        with: { name: "scores-${{ matrix.repo }}", path: /tmp/out, if-no-files-found: error }
 
   collect: # runs no third-party code: it only moves results files
     needs: plan
@@ -58,10 +60,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: |
-          mkdir -p /tmp/main /tmp/planner eval/results/pr49
-          for r in 52061124172; do gh run download "$r" -D /tmp/main -p 'results-*' || true; done
-          gh run download ${{ github.run_id }} -D /tmp/planner -p 'planner-*' || true
-          find /tmp/main -name '*-seed2.*' -exec cp {} eval/results/ \;
-          find /tmp/planner -name '*-seed2.*' -exec cp {} eval/results/pr49/ \;
+          gh run download ${{ github.run_id }} -D /tmp/in -p 'scores-*'
+          for d in /tmp/in/*/; do cp -r "$d". eval/results/; done
           git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add eval/results && git commit -qm "Add the raw results of seed 2" && git push

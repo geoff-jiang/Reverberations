@@ -19,6 +19,7 @@ import (
 	"go/parser"
 	"go/token"
 	"log"
+	"maps"
 	"os"
 	"os/signal"
 	"os/user"
@@ -26,6 +27,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -161,9 +163,18 @@ type SuiteRecord struct {
 	Failing []string `json:"failing_tests"` // confirmed: see Unconfirmed
 	// Unconfirmed tests failed in the full run but not when their packages ran twice more
 	// on the same broken code. They are not counted as failing.
-	Unconfirmed []string  `json:"unconfirmed_tests,omitempty"`
-	NotObserved []string  `json:"not_observed_tests"`
-	Suite       SuiteInfo `json:"suite"`
+	Unconfirmed []string `json:"unconfirmed_tests,omitempty"`
+	NotObserved []string `json:"not_observed_tests"`
+	// FailsAlone tests are among NotObserved: see ControlRecord.
+	FailsAlone []string  `json:"fails_alone_tests,omitempty"`
+	Suite      SuiteInfo `json:"suite"`
+}
+
+// ControlRecord corrects a SuiteRecord. A test hidden by a panic is run alone, and
+// some tests fail alone on the unchanged code too: that failure says nothing about
+// the breakage, so such a test is not observed.
+type ControlRecord struct {
+	FailsAlone []string `json:"fails_alone_on_unchanged_code"`
 }
 
 // AnalysisRecord is the CLI's plan for one breakage. It is saved per version of
@@ -597,7 +608,16 @@ func (e *evaluator) measure(b Breakage, universe []Test, st Stages) error {
 	}
 	doPlan := st.Plan && missing(analysisP)
 	doSuite := st.Suite && missing(suiteP)
-	if len(modes) == 0 && !doPlan && !doSuite {
+	controlP := filepath.Join(e.work, "suites", fmt.Sprintf("%03d-control.json", b.ID))
+	doControl := st.Suite && missing(controlP)
+	if doControl && !doSuite {
+		var rec SuiteRecord
+		if err := readJSON(suiteP, &rec); err != nil {
+			return err
+		}
+		doControl = rec.needsControl()
+	}
+	if len(modes) == 0 && !doPlan && !doSuite && !doControl {
 		return nil
 	}
 	if err := e.restore(); err != nil {
@@ -666,7 +686,101 @@ func (e *evaluator) measure(b Breakage, universe []Test, st Stages) error {
 			return err
 		}
 	}
+	if doControl {
+		var rec SuiteRecord
+		if err := readJSON(suiteP, &rec); err != nil {
+			return err
+		}
+		if rec.needsControl() {
+			c, err := e.control(b, rec)
+			if err != nil {
+				return err
+			}
+			log.Printf("  control: %d failing only as they do alone on the unchanged code", len(c.FailsAlone))
+			if err := writeJSON(controlP, c); err != nil {
+				return err
+			}
+		}
+	}
 	return e.restore()
+}
+
+// without moves tests from the failing to the not observed.
+func (r SuiteRecord) without(tests []string) SuiteRecord {
+	var keep []string
+	for _, t := range r.Failing {
+		if !contains(tests, t) {
+			keep = append(keep, t)
+		}
+	}
+	if len(tests) > 0 {
+		r.Failing, r.FailsAlone = append([]string{}, keep...), tests
+		r.NotObserved = append(append([]string{}, r.NotObserved...), tests...)
+	}
+	return r
+}
+
+// needsControl: some test ran alone, and some test failed.
+func (r SuiteRecord) needsControl() bool { return r.Suite.Reruns > 0 && len(r.Failing) > 0 }
+
+// control finds the failing tests of a breakage that also fail alone on the
+// unchanged code, and keeps those of them that did not fail together with their
+// package: only being run alone made them fail. It leaves the breakage applied.
+func (e *evaluator) control(b Breakage, rec SuiteRecord) (ControlRecord, error) {
+	c := ControlRecord{FailsAlone: []string{}}
+	if err := e.restore(); err != nil {
+		return c, err
+	}
+	byDir := map[string][]string{}
+	for _, t := range parseTests(rec.Failing) {
+		byDir[t.Dir] = append(byDir[t.Dir], t.Name)
+	}
+	var suspects []Test
+	var pkgs []string
+	for _, d := range sortedKeys(byDir) {
+		got, err := e.rerun(d, byDir[d])
+		if err != nil {
+			return c, err
+		}
+		n := len(suspects)
+		for _, name := range byDir[d] {
+			if got[name] == gotest.Fail {
+				suspects = append(suspects, Test{d, name})
+			}
+		}
+		if len(suspects) > n {
+			pkgs = append(pkgs, pkgArg(d))
+		}
+	}
+	if _, err := e.apply(b.Candidate); err != nil {
+		return c, err
+	}
+	if len(suspects) == 0 {
+		return c, nil
+	}
+	r, err := e.goTestPkgs(suiteLimit, pkgs, "-json", "-timeout=10m")
+	if err != nil {
+		return c, err
+	}
+	segs, err := gotest.Parse(strings.NewReader(string(r.Stdout)), e.module)
+	if err != nil {
+		return c, err
+	}
+	run := map[string]*gotest.PkgRun{}
+	if len(segs) > 0 {
+		run = segs[0]
+	}
+	failing, _ := Observe(suspects, run, nil)
+	for _, t := range suspects {
+		if !slices.Contains(failing, t) {
+			c.FailsAlone = append(c.FailsAlone, t.String())
+		}
+	}
+	return c, nil
+}
+
+func sortedKeys(m map[string][]string) []string {
+	return slices.Sorted(maps.Keys(m))
 }
 
 func sortedTests(m map[Test]bool) []Test {
@@ -791,6 +905,13 @@ func (e *evaluator) assemble(smp *Sampling, universe []Test) ([]Record, error) {
 		if err := readJSON(filepath.Join(e.work, "suites", fmt.Sprintf("%03d.json", b.ID)), &rec.SuiteRecord); err != nil {
 			return nil, fmt.Errorf("breakage %d: no suite outcome: %v", b.ID, err)
 		}
+		if rec.needsControl() {
+			var c ControlRecord
+			if err := readJSON(filepath.Join(e.work, "suites", fmt.Sprintf("%03d-control.json", b.ID)), &c); err != nil {
+				return nil, fmt.Errorf("breakage %d: no control: %v", b.ID, err)
+			}
+			rec.SuiteRecord = rec.without(c.FailsAlone)
+		}
 		plan := Plan{Exit: rec.Analysis.Exit}
 		if rec.Analysis.Exit == 0 || rec.Analysis.Exit == 3 {
 			raw, err := os.ReadFile(filepath.Join(dir, "plans", fmt.Sprintf("%03d.json", b.ID)))
@@ -825,8 +946,9 @@ func (e *evaluator) assemble(smp *Sampling, universe []Test) ([]Record, error) {
 			return ScoreBreakage(plan, universe, failing, parseTests(rec.NotObserved), []string{dirOf(b.File)}, rec.Suite.TimedOut)
 		}
 		rec.Score = score(parseTests(rec.Failing))
-		if len(rec.Unconfirmed) > 0 {
+		if len(rec.Unconfirmed)+len(rec.FailsAlone) > 0 {
 			first := append(parseTests(rec.Failing), parseTests(rec.Unconfirmed)...)
+			first = append(first, parseTests(rec.FailsAlone)...)
 			sortTests(first)
 			raw := score(first)
 			rec.ScoreFirstRun = &raw

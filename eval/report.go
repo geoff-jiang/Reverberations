@@ -286,7 +286,13 @@ func unconfirmed(b *strings.Builder, r *Results) {
 			fmt.Fprintf(b, "- Breakage %d: `%s`\n", rec.ID, strings.Join(rec.Unconfirmed, "`, `"))
 		}
 	}
-	b.WriteString("\nCounting them too, the misses would be:")
+	b.WriteString("\nThese were hidden by a panic, failed when run alone, and also fail alone on the unchanged code. They count as not observed:\n\n")
+	for _, rec := range r.Breakages {
+		if len(rec.FailsAlone) > 0 {
+			fmt.Fprintf(b, "- Breakage %d: `%s`\n", rec.ID, strings.Join(rec.FailsAlone, "`, `"))
+		}
+	}
+	b.WriteString("\nCounting all of these too, the misses would be:")
 	for _, a := range r.FirstRun.Approaches {
 		fmt.Fprintf(b, " %s %d of %d;", a.Name, a.Missed, a.Failing)
 	}

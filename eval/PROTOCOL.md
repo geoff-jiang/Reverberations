@@ -84,3 +84,10 @@ found here, these results stay as they are and the new version is reported besid
   nine repositories has one, so nothing changes for them.
 - 2026-12-27, before any result was read: the faster planner of pull request #49 is scored on the same faults and
   reported beside `main`, as the last rule above allows. It was developed without these faults.
+- 2026-12-27, **after the first results were read** (act, fzf, gin, GitHub CLI, lazygit, restic): a control for tests that
+  were run alone. When a panic stops a package, the tests it hid are run one by one. gin's `TestRunQUIC` fails when it
+  runs alone on the *unchanged* code too (it gives its server 5 ms to start), and so was counted as failing for four
+  faults that cannot touch it. Now every failing test of a fault where tests ran alone is also run alone on the unchanged
+  code. If it fails there, and did not fail together with its package on the broken code, it counts as not observed. The
+  rule is applied to every fault of every repository and helps every approach alike. The results without it are the
+  "first run" figures in each results file.
