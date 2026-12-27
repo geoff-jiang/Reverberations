@@ -1,5 +1,8 @@
 # Reverberations phase 1 evaluation: chi, restic and GitHub CLI
 
+> This is the first evaluation, of an older version. On new faults that version did worse (87.3% of failing tests selected instead of
+> 99.4%). For the current version and 10 repositories, read [REPORT-seed2.md](REPORT-seed2.md).
+
 How often does `reverberations plan` leave out a test that the change makes fail? This report measures it on three
 open-source Go repositories with 90 deliberate breakages, and compares the plan with three alternatives: running the
 tests of the changed packages only, and [ripple](https://github.com/urechandro/ripple) with each of its two call-graph

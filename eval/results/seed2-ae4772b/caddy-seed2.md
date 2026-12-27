@@ -93,96 +93,96 @@ Cost of ripple-rta: wall median 11.4 s, max 14.6 s; user median 27.0 s, system m
 
 ## Missed failures and their causes
 
-- Breakage 10, `caddyconfig/httpcaddyfile::TestNamedRouteGroupsAreDistinct`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestDialWithPlaceholderUnix`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestEscapedPathRulesMatchServedFile`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestFastCGIChunkedRequestBody`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestForwardAuthCopyHeadersAuthResponseWins`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestForwardAuthCopyHeadersUnderscoreAlias`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestHandleErrorOverlappingCodesKeepOrder`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestHandleErrorRange`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestHandleErrorRangeAndCodes`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestHandleErrorSimpleCodes`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestHandleErrorSubHandlers`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestLoggerNamesCaseInsensitive`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestPHPFastCGIWithoutIndexPHP`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestProxyProtocolServerAndProxy`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestProxyProtocolV1WithH1`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestProxyProtocolV1WithH2`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestProxyProtocolV1WithH2C`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestProxyProtocolV2WithH1`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestProxyProtocolV2WithH2`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestProxyProtocolV2WithH2C`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestProxyProtocolV2WithH2CMultipleRequests`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestRequestBodyMaxSizeLimitsErrorRoute`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestRequestBodyPlaceholderRespectsMaxSizeInTemplate`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyDetachedUpgradeWithAccessLogAndIntercept`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyHealthCheck`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyHealthCheckPortUsed`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyHealthCheckUnixSocket`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyHealthCheckUnixSocketWithoutPort`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyNormalizeWebSocketHeaders`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyReloadStressUpgradedStreamsHeapProfiles`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyResponseHandling`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyRetryMatchCombined`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyRetryMatchHeader`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyRetryMatchIsTransportError`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyRetryMatchStatusCode`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyUnlimitedRequestBuffersRespectMaxSize`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyUpgradeWithEncode`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyUpgradeWithInterceptHandleResponse`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyWebSocketUpgradeUnixSocket`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyWithPlaceholderDialAddress`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestReverseProxyWithPlaceholderTCPDialAddress`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestRootPlaceholderOperatorDotSegmentsInErrorRoutes`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestRootPlaceholderRejectsDotSegmentsFastCGI`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestRootPlaceholderRejectsDotSegmentsInQuery`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestStripRewritePreservesPathAuthorization`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `caddytest/integration::TestTryFilesErrorCodeAfterQueryItem`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `modules/caddyhttp::TestServer_ServeHTTP_DelayedHandlerErrorWritesErrorStatus`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `modules/caddyhttp::TestServer_ServeHTTP_DelayedSuccessLogsNoWriteError`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `modules/caddyhttp::TestServer_ServeHTTP_WriteTimeoutLogsWriteError`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestIncrementalUnbufferedRequestWithKnownLength`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestIncrementalUnbufferedRequestWithUnknownLength`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestProxyResponseBody`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestRequestTrailersFastCGI`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestResponseStatus`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestRoundTripDialError`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `.::TestAdminHandlerErrorHandling`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestACMEServerAllowPolicy`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestACMEServerDenyPolicy`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestACMEServerDirectory`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestAutoHTTPRedirectsInsertedBeforeUserDefinedCatchAll`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestAutoHTTPRedirectsWithHTTPListenerFirstInAddresses`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestAutoHTTPtoHTTPSRedirectsExplicitPortDifferentFromHTTPSPort`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestAutoHTTPtoHTTPSRedirectsExplicitPortSameAsHTTPSPort`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestAutoHTTPtoHTTPSRedirectsImplicitPort`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestAutoHTTPtoHTTPSRedirectsPreferHTTPSPortOverAlternatePort`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestECHRejectionSendsRetryConfigs`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestEscapedPathRulesMatchServedFile`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestFastCGIChunkedRequestBody`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestForwardAuthCopyHeadersAuthResponseWins`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestForwardAuthCopyHeadersUnderscoreAlias`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestHandleErrorOverlappingCodesKeepOrder`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestHandleErrorRange`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestHandleErrorSimpleCodes`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestHandleErrorSubHandlers`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestIntercept`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestInterceptReplaceStatusWithMatcher`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestInterceptReplaceStatusWithoutMatcher`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestProxyProtocolServerAndProxy`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestRedirect`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestReplIndex`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestReplaceWithReplacementPlaceholder`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestRequestBodyMaxSizeLimitsErrorRoute`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestRequestBodyPlaceholderRespectsMaxSizeInTemplate`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestRespond`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestReverseProxyRequestBodyTimeout`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestSetThenDeleteParams`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestUriOps`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestUriOpsBlock`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `caddytest/integration::TestUriReplace`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 11, `modules/caddyhttp/reverseproxy/fastcgi::TestProxyResponseBody`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
+- Breakage 10, `caddyconfig/httpcaddyfile::TestNamedRouteGroupsAreDistinct`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestDialWithPlaceholderUnix`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestEscapedPathRulesMatchServedFile`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestFastCGIChunkedRequestBody`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestForwardAuthCopyHeadersAuthResponseWins`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestForwardAuthCopyHeadersUnderscoreAlias`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestHandleErrorOverlappingCodesKeepOrder`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestHandleErrorRange`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestHandleErrorRangeAndCodes`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestHandleErrorSimpleCodes`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestHandleErrorSubHandlers`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestLoggerNamesCaseInsensitive`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestPHPFastCGIWithoutIndexPHP`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestProxyProtocolServerAndProxy`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestProxyProtocolV1WithH1`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestProxyProtocolV1WithH2`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestProxyProtocolV1WithH2C`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestProxyProtocolV2WithH1`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestProxyProtocolV2WithH2`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestProxyProtocolV2WithH2C`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestProxyProtocolV2WithH2CMultipleRequests`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestRequestBodyMaxSizeLimitsErrorRoute`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestRequestBodyPlaceholderRespectsMaxSizeInTemplate`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyDetachedUpgradeWithAccessLogAndIntercept`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyHealthCheck`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyHealthCheckPortUsed`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyHealthCheckUnixSocket`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyHealthCheckUnixSocketWithoutPort`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyNormalizeWebSocketHeaders`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyReloadStressUpgradedStreamsHeapProfiles`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyResponseHandling`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyRetryMatchCombined`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyRetryMatchHeader`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyRetryMatchIsTransportError`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyRetryMatchStatusCode`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyUnlimitedRequestBuffersRespectMaxSize`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyUpgradeWithEncode`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyUpgradeWithInterceptHandleResponse`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyWebSocketUpgradeUnixSocket`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyWithPlaceholderDialAddress`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestReverseProxyWithPlaceholderTCPDialAddress`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestRootPlaceholderOperatorDotSegmentsInErrorRoutes`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestRootPlaceholderRejectsDotSegmentsFastCGI`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestRootPlaceholderRejectsDotSegmentsInQuery`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestStripRewritePreservesPathAuthorization`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `caddytest/integration::TestTryFilesErrorCodeAfterQueryItem`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `modules/caddyhttp::TestServer_ServeHTTP_DelayedHandlerErrorWritesErrorStatus`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `modules/caddyhttp::TestServer_ServeHTTP_DelayedSuccessLogsNoWriteError`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `modules/caddyhttp::TestServer_ServeHTTP_WriteTimeoutLogsWriteError`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestIncrementalUnbufferedRequestWithKnownLength`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestIncrementalUnbufferedRequestWithUnknownLength`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestProxyResponseBody`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestRequestTrailersFastCGI`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestResponseStatus`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 10, `modules/caddyhttp/reverseproxy/fastcgi::TestRoundTripDialError`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `MarshalLogObject` is called by the logging library `zap`.
+- Breakage 11, `.::TestAdminHandlerErrorHandling`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Shared state: the test fails only after an earlier test of the package installed the changed logger in a global variable; alone it passes.
+- Breakage 11, `caddytest/integration::TestACMEServerAllowPolicy`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestACMEServerDenyPolicy`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestACMEServerDirectory`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestAutoHTTPRedirectsInsertedBeforeUserDefinedCatchAll`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestAutoHTTPRedirectsWithHTTPListenerFirstInAddresses`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestAutoHTTPtoHTTPSRedirectsExplicitPortDifferentFromHTTPSPort`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestAutoHTTPtoHTTPSRedirectsExplicitPortSameAsHTTPSPort`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestAutoHTTPtoHTTPSRedirectsImplicitPort`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestAutoHTTPtoHTTPSRedirectsPreferHTTPSPortOverAlternatePort`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestECHRejectionSendsRetryConfigs`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestEscapedPathRulesMatchServedFile`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestFastCGIChunkedRequestBody`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestForwardAuthCopyHeadersAuthResponseWins`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestForwardAuthCopyHeadersUnderscoreAlias`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestHandleErrorOverlappingCodesKeepOrder`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestHandleErrorRange`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestHandleErrorSimpleCodes`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestHandleErrorSubHandlers`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestIntercept`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestInterceptReplaceStatusWithMatcher`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestInterceptReplaceStatusWithoutMatcher`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestProxyProtocolServerAndProxy`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestRedirect`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestReplIndex`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestReplaceWithReplacementPlaceholder`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestRequestBodyMaxSizeLimitsErrorRoute`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestRequestBodyPlaceholderRespectsMaxSizeInTemplate`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestRespond`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestReverseProxyRequestBodyTimeout`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestSetThenDeleteParams`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestUriOps`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestUriOpsBlock`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `caddytest/integration::TestUriReplace`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
+- Breakage 11, `modules/caddyhttp/reverseproxy/fastcgi::TestProxyResponseBody`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `filteringCore.With` is called by the logging library `zap`.
 
 
 ## By category

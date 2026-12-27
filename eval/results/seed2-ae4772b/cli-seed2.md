@@ -35,9 +35,9 @@ Cost of ripple-rta: wall median 11.8 s, max 13.9 s; user median 29.5 s, system m
 
 ## Missed failures and their causes
 
-- Breakage 2, `pkg/cmd/issue/artifact/view::TestViewRun`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 14, `pkg/cmd/api::Test_apiRun_arrayPaginationREST`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 51, `pkg/cmd/discussion/view::TestViewRun`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
+- Breakage 2, `pkg/cmd/issue/artifact/view::TestViewRun`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Reflection: `cmdutil`'s JSON exporter finds `ExportData` through `reflect`, and that method calls the change.
+- Breakage 14, `pkg/cmd/api::Test_apiRun_arrayPaginationREST`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the changed `Read` is called by the standard library as an `io.Reader`.
+- Breakage 51, `pkg/cmd/discussion/view::TestViewRun`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Reflection: `cmdutil`'s JSON exporter finds `ExportData` through `reflect`.
 
 
 ## By category

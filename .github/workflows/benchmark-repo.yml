@@ -8,7 +8,6 @@ on:
       shards: { type: string, required: true } # JSON list of 1..of
       of: { type: number, required: true }
       sample_run: { type: string, default: "" } # take the sample of this earlier run instead of drawing it
-      report: { type: boolean, default: true } # false when only some shards are measured again
 
 permissions:
   contents: read
@@ -100,7 +99,7 @@ jobs:
 
   report:
     needs: measure
-    if: ${{ !cancelled() && needs.measure.result == 'success' && inputs.report }}
+    if: ${{ !cancelled() && needs.measure.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:

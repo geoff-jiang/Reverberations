@@ -91,3 +91,12 @@ found here, these results stay as they are and the new version is reported besid
   code. If it fails there, and did not fail together with its package on the broken code, it counts as not observed. The
   rule is applied to every fault of every repository and helps every approach alike. The results without it are the
   "first run" figures in each results file.
+- 2026-12-27, while Hugo was being measured: changes to how the work is run, not to what is counted. The sampling of Hugo hit the
+  6-hour limit of a job, so its compile checks were divided over parallel jobs; the sample is the same by construction, and was the same
+  in a trial on chi. The analyses of Hugo need more memory than the machines have, which lost the first runs; they were measured again in
+  smaller parts, with 32 GB of swap and a memory limit below the machine's. 2 of Hugo's plans were repeated to check that they come out the same, not 5.
+- 2026-12-27, **after results were read**: `cd1d4da`, the final version of pull request #49, is scored beside the two others. Its author had seen
+  restic fault 21 and fixed the cause, so its result is not fully independent.
+- 2026-12-27, **after results were read**, a correction: "this one uses new faults only" is not true for 90 of the 560, in chi, restic and
+  GitHub CLI. 85 were also drawn by the trial of the faster planner, which used the same sampler with seed 2, and 12 are also in the first evaluation.
+  So "it was developed without these faults" above is wrong for the 85. No fault is removed. The report gives the results without the 90 as well.

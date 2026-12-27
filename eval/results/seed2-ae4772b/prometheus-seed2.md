@@ -45,21 +45,21 @@ Cost of ripple-rta: wall median 39.2 s, max 54.1 s; user median 89.8 s, system m
 
 ## Missed failures and their causes
 
-- Breakage 5, `cmd/promtool::TestDocumentation`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 14, `cmd/promtool::TestExitCodes`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 15, `cmd/prometheus::TestFeaturesAPI`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 24, `cmd/prometheus::TestFeaturesAPI`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 41, `config::TestElideSecrets`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 41, `config::TestYAMLRoundtrip`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 46, `cmd/prometheus::TestHeadCompactionWhileScraping`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 46, `cmd/prometheus::TestQueryCostLimitsConfig`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 46, `cmd/prometheus::TestRemoteWrite_ReshardingWithoutDeadlock`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 46, `scrape::TestScrapeLoopAppend_StartTimeSynthesis_Histograms`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 54, `storage/remote::TestChunkedSeriesSet`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 54, `storage/remote::TestReadClient`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 54, `storage/remote::TestReadMultipleWithChunks`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 54, `storage/remote::TestStreamReadEndpoint`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 54, `storage/remote::TestStreamResponse`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
+- Breakage 5, `cmd/promtool::TestDocumentation`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.
+- Breakage 14, `cmd/promtool::TestExitCodes`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.
+- Breakage 15, `cmd/prometheus::TestFeaturesAPI`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.
+- Breakage 24, `cmd/prometheus::TestFeaturesAPI`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.
+- Breakage 41, `config::TestElideSecrets`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Reflection: the renamed YAML key is read by the YAML library from the struct tag.
+- Breakage 41, `config::TestYAMLRoundtrip`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Reflection: the renamed YAML key is read by the YAML library from the struct tag.
+- Breakage 46, `cmd/prometheus::TestHeadCompactionWhileScraping`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.
+- Breakage 46, `cmd/prometheus::TestQueryCostLimitsConfig`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.
+- Breakage 46, `cmd/prometheus::TestRemoteWrite_ReshardingWithoutDeadlock`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.
+- Breakage 46, `scrape::TestScrapeLoopAppend_StartTimeSynthesis_Histograms`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Named test helper: the test hands the function to `t.Run` by name, and the plan follows only closures there (reproduced in a ten-line module).
+- Breakage 54, `storage/remote::TestChunkedSeriesSet`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the generated `Unmarshal` is called by the protobuf library.
+- Breakage 54, `storage/remote::TestReadClient`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the generated `Unmarshal` is called by the protobuf library.
+- Breakage 54, `storage/remote::TestReadMultipleWithChunks`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the generated `Unmarshal` is called by the protobuf library.
+- Breakage 54, `storage/remote::TestStreamReadEndpoint`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the generated `Unmarshal` is called by the protobuf library.
+- Breakage 54, `storage/remote::TestStreamResponse`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the generated `Unmarshal` is called by the protobuf library.
 
 
 ## By category

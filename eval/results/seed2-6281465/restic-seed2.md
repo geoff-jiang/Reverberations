@@ -35,8 +35,8 @@ Cost of ripple-rta: wall median 8.7 s, max 9.7 s; user median 20.7 s, system med
 
 ## Missed failures and their causes
 
-- Breakage 21, `internal/backend/local::TestBackend`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 21, `internal/backend/mem::TestSuiteBackendMem`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
+- Breakage 21, `internal/backend/local::TestBackend`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Reflection: `internal/backend/test/suite.go` finds the methods of `Suite` through `reflect`, and they read the changed table. Fixed in `cd1d4da`.
+- Breakage 21, `internal/backend/mem::TestSuiteBackendMem`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Reflection: `internal/backend/test/suite.go` finds the methods of `Suite` through `reflect`, and they read the changed table. Fixed in `cd1d4da`.
 
 
 ## By category

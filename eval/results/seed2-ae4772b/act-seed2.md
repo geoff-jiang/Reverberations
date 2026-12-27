@@ -35,8 +35,8 @@ Cost of ripple-rta: wall median 3.8 s, max 4.3 s; user median 10.1 s, system med
 
 ## Missed failures and their causes
 
-- Breakage 21, `pkg/artifacts::TestRejectTraversalAndBaseDirRunID`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 21, `pkg/artifacts::TestServerV4SignedURLs`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
+- Breakage 21, `pkg/artifacts::TestRejectTraversalAndBaseDirRunID`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Start-up code: the changed variable is read by the `init` of the generated protobuf file, and no path leads from there to a test.
+- Breakage 21, `pkg/artifacts::TestServerV4SignedURLs`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Start-up code: the changed variable is read by the `init` of the generated protobuf file, and no path leads from there to a test.
 
 
 ## By category

@@ -35,11 +35,11 @@ Cost of ripple-rta: wall median 5.0 s, max 6.0 s; user median 12.9 s, system med
 
 ## Missed failures and their causes
 
-- Breakage 46, `pkg/diff_renderer::TestRecordsOfLines`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 46, `pkg/diff_renderer::TestRenderCombinedDiff`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 46, `pkg/diff_renderer::TestRenderFiles`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 46, `pkg/diff_renderer::TestRenderLineNumbers`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 46, `pkg/diff_renderer::TestRenderWhatGitFindsOutAboutLines`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
+- Breakage 46, `pkg/diff_renderer::TestRecordsOfLines`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the `Read` that reaches the change is called by the standard library as an `io.Reader`.
+- Breakage 46, `pkg/diff_renderer::TestRenderCombinedDiff`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the `Read` that reaches the change is called by the standard library as an `io.Reader`.
+- Breakage 46, `pkg/diff_renderer::TestRenderFiles`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the `Read` that reaches the change is called by the standard library as an `io.Reader`.
+- Breakage 46, `pkg/diff_renderer::TestRenderLineNumbers`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the `Read` that reaches the change is called by the standard library as an `io.Reader`.
+- Breakage 46, `pkg/diff_renderer::TestRenderWhatGitFindsOutAboutLines`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: the `Read` that reaches the change is called by the standard library as an `io.Reader`.
 
 
 ## By category

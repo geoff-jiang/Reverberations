@@ -51,10 +51,10 @@ Cost of ripple-rta: wall median 4.5 s, max 5.1 s; user median 10.9 s, system med
 
 ## Missed failures and their causes
 
-- Breakage 8, `.::TestEscapedColon`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 8, `.::TestTreeRunDynamicRouting`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 44, `.::TestEscapedColon`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
-- Breakage 44, `.::TestTreeRunDynamicRouting`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. **NOT EXPLAINED**
+- Breakage 8, `.::TestEscapedColon`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `Engine.ServeHTTP` is called by `net/http`.
+- Breakage 8, `.::TestTreeRunDynamicRouting`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `Engine.ServeHTTP` is called by `net/http`.
+- Breakage 44, `.::TestEscapedColon`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `Engine.ServeHTTP` is called by `net/http`.
+- Breakage 44, `.::TestTreeRunDynamicRouting`: targeted tier only (the broader tier covers it). Plan exit 0, 0 gaps. Library callback: `Engine.ServeHTTP` is called by `net/http`.
 
 
 ## By category
