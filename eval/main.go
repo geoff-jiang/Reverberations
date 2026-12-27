@@ -73,7 +73,23 @@ func run() int {
 	verifyN := flag.Int("verify-n", 0, "with -verify: plan again only the first N breakages (0 = all)")
 	shardArg := flag.String("shard", "", "measure only part K of N of the breakages, as K/N with K from 1 (empty = all); no results are written")
 	summary := flag.String("summary", "", "write the combined tables of these repositories (comma list, e.g. chi,restic,cli) from the results in -out to standard output, and exit")
+	render := flag.String("render", "", "write the Markdown of these repositories (comma list) again from the results JSON and the causes in -out, and exit")
 	flag.Parse()
+	if *render != "" {
+		for _, name := range strings.Split(*render, ",") {
+			stem := filepath.Join(*out, fmt.Sprintf("%s-seed%d", name, *seed))
+			var r Results
+			err := readJSON(stem+".json", &r)
+			if err == nil {
+				err = os.WriteFile(stem+".md", []byte(markdown(&r, loadCauses(stem+"-causes.json"))), 0o644)
+			}
+			if err != nil {
+				log.Printf("error: %v", err)
+				return 1
+			}
+		}
+		return 0
+	}
 	if *summary != "" {
 		text, err := summarize(*out, strings.Split(*summary, ","), *seed)
 		if err != nil {
