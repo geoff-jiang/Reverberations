@@ -258,7 +258,8 @@ func evaluate(ctx context.Context, repo repoSpec, seed uint64, n int, work, outD
 	}
 
 	log.Printf("fetching modules (the only step with network)")
-	if r, err := e.docker(15*time.Minute, true, "go", "mod", "download"); err != nil || r.Exit != 0 || r.TimedOut {
+	// GOPATH: the go command keeps its checksum database there, and the image's own is read-only.
+	if r, err := e.docker(15*time.Minute, true, "env", "GOPATH=/tmp/gopath", "go", "mod", "download"); err != nil || r.Exit != 0 || r.TimedOut {
 		return fmt.Errorf("go mod download failed: %v exit %d %s", err, r.Exit, tail(r.Stderr, 800))
 	}
 
