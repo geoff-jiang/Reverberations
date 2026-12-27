@@ -352,3 +352,48 @@ compile checks during sampling (about 3 minutes each) and restic's suites with r
   every breakage with its diff summary, outcome and selections; the `.json` files hold the same data.
 - [chi-seed1-findings.md](chi-seed1-findings.md), [restic-seed1-findings.md](restic-seed1-findings.md),
   [cli-seed1-findings.md](cli-seed1-findings.md): the investigations behind the causes.
+
+## After the evaluation: a new way of tracing
+
+The first version built a call graph of the whole program, libraries included (Variable Type Analysis). The current one reads only the
+module's own functions and checks every test from its own side ([docs/reference.md](../../docs/reference.md#how-a-test-is-tied-to-a-change)).
+The results files and the tables above describe the first version and were not regenerated.
+
+**Time and memory** for one edit, median of 3 runs each, taken in turns, on one 4-core cloud machine with 16 GB (2026-12-27), no saved plan:
+
+| Repository | First version | Current | | Peak memory |
+|---|---|---|---|---|
+| chi | 3.0 s | 1.2 s | 2.5x | 0.9 to 0.5 GB |
+| restic | 26.3 s | 3.7 s | 7.1x | 5.0 to 1.8 GB |
+| GitHub CLI | 15.1 s | 4.1 s | 3.7x | 3.9 to 2.0 GB |
+| go-ethereum | 26.0 s | 7.1 s | 3.7x | 6.5 to 3.7 GB |
+
+On Hugo the first version ran out of memory. The current one took 24 s and 9.7 GB (one run).
+
+**The 90 stored breakages**, planned again and compared with the stored failing tests:
+
+| | First version | Current |
+|---|---|---|
+| Failing tests missed | 4 of 722 | 0 of 722 |
+| Tests picked over all 90 | 9,242 | 5,112 |
+| Median share picked: chi, restic, GitHub CLI | 42%, 16%, 0.4% | 23%, 12%, 0.4% |
+
+The method was developed on these breakages, so they prove little about others.
+
+**88 newer breakages** (seed 2, on the branch `faster-planning-trial`), 35 of which make 401 tests fail:
+
+| | First version | Current |
+|---|---|---|
+| Failing tests missed | 99 of 401 | 83 of 401 |
+| Breakages with a failing test and none targeted | 2 of 35 | 0 |
+| Tests picked over all 88 | 8,039 | 4,080 |
+
+- All 83 come from GitHub CLI breakage 23, which damages data that a package reads in `init`: the package crashes when it loads. 10 of
+  its 93 tests are targeted, so a run shows the crash; the broader tier has all 93.
+- The first version's numbers and the count of failing tests are from the trial on another machine. For the current version only the picked
+  tests were run again. In restic breakage 24, 152 of them failed where the trial counted 153. Every other test of the packages that
+  break was then run alone, and only `TestScannerError` failed, which needs a user who is not root.
+- The trial's rules were known when the current version was written, so these are not fully unseen either.
+
+**A miss without a warning.** In go-ethereum 7d452b5, breaking `getPooledBuffer` fails 4 tests of `core/types` that the first version did not
+target or mention, because `rlp` makes the values and calls `DecodeRLP` through reflection. All 4 are targeted now, among 896 tests.

@@ -134,8 +134,8 @@ To have them always run in a container, add the server as `reverberations mcp --
    a value of its type. The path it prints is one that passed this check.
 4. **Say what is missing.** Anything that could not be mapped or loaded becomes a gap.
 
-It is thorough rather than fast: it type-checks the module and everything it depends on for every new plan, which
-takes seconds on a small module and minutes on a large one.
+A new plan type-checks the module and everything it depends on, which takes most of the time: about 1 second on chi, 4 on restic
+and GitHub CLI, and 7 on go-ethereum (4 cores, see [eval/results/REPORT.md](eval/results/REPORT.md)).
 
 ## Development
 
@@ -160,7 +160,8 @@ breakages each. The full report, with every miss explained, is [eval/results/REP
 
 | | Failing tests missed | Share of the suite selected (median: chi, restic, GitHub CLI) |
 |---|---|---|
-| Targeted tests | 4 of 722 (0.6%) | 42%, 16%, 0.4% |
+| Targeted tests | 0 of 722 | 23%, 12%, 0.4% |
+| Targeted tests of the first version | 4 of 722 (0.6%) | 42%, 16%, 0.4% |
 | Targeted and broader together | 0 of 722 | 100%, 39%, 3.3% |
 | Tests of the changed packages only | 459 of 722 (64%) | 38%, 6%, 0.3% |
 | [ripple](https://github.com/urechandro/ripple), `cha` method | 14 of 722 (1.9%) | 80%, 67%, 3.6% |
@@ -168,16 +169,18 @@ breakages each. The full report, with every miss explained, is [eval/results/REP
 
 Read this with care:
 
-- All 4 targeted misses have one cause, a documented limit: a function handed to a library that calls it back (an
-  HTTP handler, a gRPC handler) is not followed. The evaluated version did not flag it; the plan now names such a
-  function in a note. It is a note and not a gap because it is frequent: it appeared in 17 of the 35 plans checked
-  again, and 2 of those missed a test. The broader tier caught all 4.
+- The current way of tracing was developed on these same breakages, so its 0 misses here prove little. On 88 newer breakages it missed
+  83 of 401 failing tests, all in one breakage that crashes a package when it loads (10 of its 93 tests were targeted, and the broader tier
+  had all 93). The first version missed 99 of the 401 and picked twice as many tests.
+- The first version's 4 misses had one cause: a function handed to a library that calls it back (an HTTP handler, a gRPC handler) was
+  not followed. It now counts as run by whoever hands it over.
 - The broader tier misses nothing partly by being wide: on chi it often selects the whole suite.
 - The samples are small. 55 of the 90 breakages failed no test at all, and a single breakage can move a percentage
   by several points. The counts leave out one restic test shown to fail by chance.
 - Deliberate breakages may not resemble real bugs, and the results apply only to these repositories.
-- The analysis is not fast: 40 seconds on chi, about 2 to 3 minutes and 4 GB of memory on restic and GitHub CLI. The last plan
-  is kept and used again, in about a second, while nothing it was made from has changed.
+- A plan needs 0.5 GB of memory on chi, 2 GB on restic and GitHub CLI, and nearly 10 GB on [Hugo](https://github.com/gohugoio/hugo), whose
+  tests make Go build thousands of package copies. The last plan is kept and used again, in about a second, while nothing it was
+  made from has changed.
 
 To run the evaluation yourself (needs Docker and network; several hours for all three):
 
