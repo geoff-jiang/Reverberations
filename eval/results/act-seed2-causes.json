@@ -1,0 +1,4 @@
+{
+  "21:pkg/artifacts::TestRejectTraversalAndBaseDirRunID": "Start-up code: the changed variable is read by the `init` of the generated protobuf file, and no path leads from there to a test.",
+  "21:pkg/artifacts::TestServerV4SignedURLs": "Start-up code: the changed variable is read by the `init` of the generated protobuf file, and no path leads from there to a test."
+}

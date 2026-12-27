@@ -1,0 +1,4 @@
+{
+  "21:internal/backend/local::TestBackend": "Reflection: `internal/backend/test/suite.go` finds the methods of `Suite` through `reflect`, and they read the changed table. Fixed in `cd1d4da`.",
+  "21:internal/backend/mem::TestSuiteBackendMem": "Reflection: `internal/backend/test/suite.go` finds the methods of `Suite` through `reflect`, and they read the changed table. Fixed in `cd1d4da`."
+}

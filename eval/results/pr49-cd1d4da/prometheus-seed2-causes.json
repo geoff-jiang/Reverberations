@@ -1,0 +1,9 @@
+{
+  "14:cmd/promtool::TestExitCodes": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "15:cmd/prometheus::TestFeaturesAPI": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "24:cmd/prometheus::TestFeaturesAPI": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "46:cmd/prometheus::TestHeadCompactionWhileScraping": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "46:cmd/prometheus::TestQueryCostLimitsConfig": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "46:cmd/prometheus::TestRemoteWrite_ReshardingWithoutDeadlock": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`.",
+  "5:cmd/promtool::TestDocumentation": "Child process: the test starts its own binary again and `TestMain` runs `main` there; no call leads from the test to `main`."
+}

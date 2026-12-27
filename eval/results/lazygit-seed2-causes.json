@@ -1,0 +1,7 @@
+{
+  "46:pkg/diff_renderer::TestRecordsOfLines": "Library callback: the `Read` that reaches the change is called by the standard library as an `io.Reader`.",
+  "46:pkg/diff_renderer::TestRenderCombinedDiff": "Library callback: the `Read` that reaches the change is called by the standard library as an `io.Reader`.",
+  "46:pkg/diff_renderer::TestRenderFiles": "Library callback: the `Read` that reaches the change is called by the standard library as an `io.Reader`.",
+  "46:pkg/diff_renderer::TestRenderLineNumbers": "Library callback: the `Read` that reaches the change is called by the standard library as an `io.Reader`.",
+  "46:pkg/diff_renderer::TestRenderWhatGitFindsOutAboutLines": "Library callback: the `Read` that reaches the change is called by the standard library as an `io.Reader`."
+}

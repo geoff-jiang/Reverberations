@@ -18,47 +18,15 @@ env:
   PLANNERS: pr49=62814653dbd37d199ee32fef125ce6cee1c19cfc pr49-cd1d4da=cd1d4da4f85d81beaf7ed91dc8579793f958fc95 # directory=commit
 
 jobs:
-  replan: # the plans of a repository that is slow to analyze, in parts
-    runs-on: ubuntu-latest
-    timeout-minutes: 355
-    strategy:
-      fail-fast: false
-      matrix:
-        repo: [hugo]
-        runs: ["52080208288"]
-        planner: [pr49, pr49-cd1d4da]
-        shard: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@v7
-        with: { persist-credentials: false, fetch-depth: 0 }
-      - uses: actions/setup-go@v7
-        with: { go-version: 1.27.5, cache: false }
-      - run: go build -o /tmp/rv-eval ./eval
-      - name: Make room and add swap
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/hostedtoolcache/CodeQL
-          sudo fallocate -l 32G /swap2 && sudo chmod 600 /swap2 && sudo mkswap -q /swap2 && sudo swapon /swap2
-      - name: Fetch the measured faults
-        run: |
-          mkdir -p "$WORK/${{ matrix.repo }}" /tmp/in
-          for r in ${{ matrix.runs }}; do gh run download $r -D /tmp/in/$r -p 'sample-${{ matrix.repo }}' -p 'shard-${{ matrix.repo }}-*' -p 'plans-${{ matrix.repo }}-*'; done
-          for d in /tmp/in/*/*/; do cp -r "$d". "$WORK/${{ matrix.repo }}"/; done
-      - run: |
-          for p in $PLANNERS; do [ "${p%%=*}" = ${{ matrix.planner }} ] && git checkout -q "${p#*=}"; done
-          sudo systemd-run --scope --quiet -p MemoryMax=12500M -p MemorySwapMax=infinity setpriv --reuid=$(id -u) --regid=$(id -g) --init-groups env PATH="$PATH" HOME="$HOME" GOTOOLCHAIN=local /tmp/rv-eval -repo ${{ matrix.repo }} -seed 2 -n 56 -work "$WORK" -stages plan -shard ${{ matrix.shard }}/3
-      - run: mkdir /tmp/out && cp -r "$WORK/${{ matrix.repo }}"/analyses /tmp/out/
-      - uses: actions/upload-artifact@v6
-        with: { name: "plans-${{ matrix.repo }}-${{ matrix.planner }}-${{ matrix.shard }}", path: /tmp/out, if-no-files-found: error }
-
   plan:
-    if: false
+    if: false # until the last faults of Hugo are measured
     runs-on: ubuntu-latest
     timeout-minutes: 355
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { repo: hugo, runs: "RUNS" }
+          - { repo: hugo, runs: "52080208288 52112623175 52134937531 52134937527" }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false, fetch-depth: 0 }
