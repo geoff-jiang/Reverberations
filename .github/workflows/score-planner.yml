@@ -1,0 +1,67 @@
+# Scores another version of the CLI on faults that a Benchmark run has already
+# measured, and commits both sets of results to this branch. Only the plans are made again.
+name: Score a planner
+
+on:
+  push: # while the benchmark is being built
+    branches: [claude/project-thread-0szm3t]
+    paths: [.github/workflows/score-planner.yml]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  GOTOOLCHAIN: local
+  GH_TOKEN: ${{ github.token }}
+  PLANNER: 62814653dbd37d199ee32fef125ce6cee1c19cfc
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { repo: restic, run: 52061124172 }
+          - { repo: cli, run: 52061124172 }
+          - { repo: gin, run: 52061124172 }
+          - { repo: fzf, run: 52061124172 }
+          - { repo: act, run: 52061124172 }
+          - { repo: lazygit, run: 52061124172 }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-go@v7
+        with: { go-version: 1.27.5, cache: false }
+      - run: go build -o /tmp/rv-eval ./eval
+      - name: Take the CLI of the other version
+        run: git checkout -q "$PLANNER"
+      - name: Fetch the measured faults
+        run: |
+          W="$GITHUB_WORKSPACE/../work/${{ matrix.repo }}"; mkdir -p "$W" /tmp/in
+          gh run download ${{ matrix.run }} -D /tmp/in -p 'sample-${{ matrix.repo }}' -p 'shard-${{ matrix.repo }}-*'
+          for d in /tmp/in/*/; do cp -r "$d". "$W"/; done
+          rm -rf "$W/analyses"
+      - run: /tmp/rv-eval -repo ${{ matrix.repo }} -seed 2 -n 56 -work "$GITHUB_WORKSPACE/../work" -out /tmp/out
+      - uses: actions/upload-artifact@v6
+        with: { name: "planner-${{ matrix.repo }}", path: /tmp/out, if-no-files-found: error }
+
+  collect: # runs no third-party code: it only moves results files
+    needs: plan
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          mkdir -p /tmp/main /tmp/planner eval/results/pr49
+          for r in 52061124172; do gh run download "$r" -D /tmp/main -p 'results-*' || true; done
+          gh run download ${{ github.run_id }} -D /tmp/planner -p 'planner-*' || true
+          find /tmp/main -name '*-seed2.*' -exec cp {} eval/results/ \;
+          find /tmp/planner -name '*-seed2.*' -exec cp {} eval/results/pr49/ \;
+          git config user.name github-actions; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add eval/results && git commit -qm "Add the raw results of seed 2" && git push
