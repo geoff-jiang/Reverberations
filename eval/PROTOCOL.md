@@ -79,4 +79,8 @@ found here, these results stay as they are and the new version is reported besid
 
 ## Changes
 
-None yet.
+- 2026-12-27, before any result of Prometheus existed: `GOWORK=off` for the tests, the tool and ripple. Prometheus has a
+  `go.work` file, which would have mixed its nested modules into the root module that is analyzed. None of the other
+  nine repositories has one, so nothing changes for them.
+- 2026-12-27, before any result was read: the faster planner of pull request #49 is scored on the same faults and
+  reported beside `main`, as the last rule above allows. It was developed without these faults.

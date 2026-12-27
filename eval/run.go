@@ -93,7 +93,7 @@ func (e *evaluator) docker(timeout time.Duration, network bool, argv ...string) 
 	name := fmt.Sprintf("rv-eval-%d-%d", os.Getpid(), e.seq.Add(1))
 	args := append([]string{"run", "--rm", "--name", name}, sandbox.Lockdown(e.uid, dockerCPUs, dockerMem)...)
 	args = append(args, "--tmpfs", "/tmp:rw,exec,size=2g",
-		"-e", "HOME=/tmp", "-e", "GOCACHE=/cache", "-e", "GOMODCACHE=/gomod", "-e", "GOTOOLCHAIN=local", "-e", "GOTMPDIR=/gotmp",
+		"-e", "HOME=/tmp", "-e", "GOCACHE=/cache", "-e", "GOMODCACHE=/gomod", "-e", "GOTOOLCHAIN=local", "-e", "GOTMPDIR=/gotmp", "-e", "GOWORK=off", // the root module alone, as SPEC.md says
 		"-v", e.src+":/src:ro", "-v", e.cache+":/cache", "-v", e.mod+":/gomod", "-v", e.tmp+":/gotmp", "-w", "/src")
 	if network {
 		args = append(args, "--network", "bridge")

@@ -332,7 +332,7 @@ func setup(ctx context.Context, repo repoSpec, work string) (*evaluator, error) 
 	// The machine is shared: the CLI, ripple and the go commands they start use at
 	// most 8 CPUs. They run on the host without network, on the module cache the
 	// container filled, with the go command's own configuration files ignored.
-	e.cliEnv = []string{"GOMAXPROCS=8", "GOMODCACHE=" + e.mod, "GOPROXY=off", "GOTOOLCHAIN=local", "GOENV=off", "GOFLAGS=", "GOCACHE=" + e.hostCache, "REVERBERATIONS_CACHE=off"}
+	e.cliEnv = []string{"GOMAXPROCS=8", "GOMODCACHE=" + e.mod, "GOPROXY=off", "GOTOOLCHAIN=local", "GOENV=off", "GOWORK=off", "GOFLAGS=", "GOCACHE=" + e.hostCache, "REVERBERATIONS_CACHE=off"}
 	for _, d := range []string{e.cache, e.mod, e.tmp, e.hostCache, filepath.Join(w, "suites"), filepath.Join(w, "ripple")} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return nil, err
