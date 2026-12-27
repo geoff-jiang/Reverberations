@@ -14,7 +14,7 @@ permissions:
 env:
   GOTOOLCHAIN: local
   GH_TOKEN: ${{ github.token }}
-  PLANNER: 62814653dbd37d199ee32fef125ce6cee1c19cfc
+  PLANNERS: pr49=62814653dbd37d199ee32fef125ce6cee1c19cfc pr49-cd1d4da=cd1d4da4f85d81beaf7ed91dc8579793f958fc95 # directory=commit
 
 jobs:
   plan:
@@ -30,6 +30,8 @@ jobs:
           - { repo: fzf, run: 52061124172 }
           - { repo: act, run: 52061124172 }
           - { repo: lazygit, run: 52061124172 }
+          - { repo: caddy, run: 52061124172 }
+          - { repo: prometheus, run: 52064028558 }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false, fetch-depth: 0 }
@@ -43,10 +45,12 @@ jobs:
           for d in /tmp/in/*/; do cp -r "$d". "$W"/; done
       - name: Score main
         run: /tmp/rv-eval -repo ${{ matrix.repo }} -seed 2 -n 56 -work "$GITHUB_WORKSPACE/../work" -out /tmp/out -verify -verify-n 5
-      - name: Score the other version
+      - name: Score the other versions
         run: |
-          git checkout -q "$PLANNER"
-          /tmp/rv-eval -repo ${{ matrix.repo }} -seed 2 -n 56 -work "$GITHUB_WORKSPACE/../work" -out /tmp/out/pr49
+          for p in $PLANNERS; do
+            git checkout -q "${p#*=}"
+            /tmp/rv-eval -repo ${{ matrix.repo }} -seed 2 -n 56 -work "$GITHUB_WORKSPACE/../work" -out "/tmp/out/${p%%=*}"
+          done
       - uses: actions/upload-artifact@v6
         with: { name: "scores-${{ matrix.repo }}", path: /tmp/out, if-no-files-found: error }
 
