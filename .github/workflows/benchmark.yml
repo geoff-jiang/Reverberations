@@ -19,7 +19,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { repo: hugo, shards: "[6,11]", of: 19, sample_run: "52080208288" }
+          - { repo: hugo, shards: "[6,25,44,11,30,49]", of: 56, sample_run: "52080208288" }
     uses: ./.github/workflows/benchmark-repo.yml
     with:
       repo: ${{ matrix.repo }}
@@ -27,4 +27,4 @@ jobs:
       of: ${{ matrix.of }}
       sample_run: ${{ matrix.sample_run }}
       report: false
-# parts 6 and 11 again
+# the six faults of parts 6 and 11, one each
