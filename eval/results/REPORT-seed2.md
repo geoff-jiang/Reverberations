@@ -33,7 +33,7 @@ The share of the suite is the mean of the repositories' medians. No analysis fai
 
 - **560 is the number of faults tried; 194 is the number that say something about misses.** The other 366 made no test fail.
 - **One fault carries 37% of the failing tests.** It renames a constant of Hugo (fault 15) and fails 1,126 tests. Without it the current
-  version selects 1,929 of 1,937 (99.6%) and the old one 1,549 of 1,937 (80.0%). The two columns in the middle of the table do not
+  version selects 1,929 of 1,937 (99.6%) and the old one 1,549 of 1,937 (80.0%). The two columns in the middle of the table hardly
   depend on such a fault.
 - **Faults that crash a package when it loads are not in the sample.** As in the first evaluation, a fault is only taken when every test
   binary still starts; 10 were turned down for that, in 4 repositories. The current version is weak there: on such a fault of GitHub CLI, tried
