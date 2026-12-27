@@ -250,6 +250,31 @@ func Other() string { return "" }
 	}
 }
 
+// What a package puts into the variable of another one matters only in programs
+// that have both: the tests of log do not have plug. And a table that only
+// holds functions runs none of them while the package starts.
+func TestPackagesThatStartMatterOnlyWhereTheyAreLinked(t *testing.T) {
+	t.Parallel()
+	r := testrepo.New(t)
+	r.Write("go.mod", goMod)
+	r.Write("log/log.go", "package log\n\nvar root = map[string]string{}\n\nfunc Set(s string) { root[\"\"] = s }\n\nfunc Get() string { return root[\"\"] }\n")
+	r.Write("log/log_test.go", "package log\n\nimport \"testing\"\n\nfunc TestLog(t *testing.T) { Get() }\n")
+	r.Write("plug/plug.go", "package plug\n\nimport \"example.com/shop/log\"\n\nfunc init() { log.Set(name()) }\n\nfunc name() string { return \"a\" }\n")
+	r.Write("table/table.go", "package table\n\nimport \"example.com/shop/log\"\n\nvar Handlers = map[string]func(){\"a\": handle}\n\nfunc handle() { log.Set(value()) }\n\nfunc value() string { return \"a\" }\n")
+	r.Write("app/app_test.go", "package app\n\nimport (\n\t\"testing\"\n\n\t\"example.com/shop/log\"\n\t_ \"example.com/shop/plug\"\n\t_ \"example.com/shop/table\"\n)\n\nfunc TestApp(t *testing.T) { log.Get() }\n")
+	r.Commit("init")
+	r.Write("plug/plug.go", strings.Replace(mustRead(t, r, "plug/plug.go"), `"a"`, `"b"`, 1))
+	p, res := delOf(t, r)
+	if len(p.Targeted.Tests) != 1 || pathOf(p.Targeted.Tests[0].Path) != "TestApp>Get>root>init>name" {
+		t.Fatalf("exit %d, want only TestApp:\n%s", res.Code, r.Run("plan").Stdout)
+	}
+	r.Commit("plug")
+	r.Write("table/table.go", strings.Replace(mustRead(t, r, "table/table.go"), `return "a"`, `return "b"`, 1))
+	if p, res = delOf(t, r); len(p.Targeted.Tests) != 0 {
+		t.Fatalf("exit %d, want no test:\n%s", res.Code, r.Run("plan").Stdout)
+	}
+}
+
 // A test is tied to an implementation of an interface only when it can make one.
 func TestOtherImplementationsOfAnInterfaceAreNotFollowed(t *testing.T) {
 	t.Parallel()

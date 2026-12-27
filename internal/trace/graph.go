@@ -29,7 +29,10 @@ type graph struct {
 	nodes []node
 	slots []slot
 	types []madeType
-	rev   [][]int32 // who may lead to a node, over every kind of edge
+	rev   [][]int32 // who may lead to a node, over every kind of edge but filled
+	// filledBy lists, for what runs while a package starts, the variables of
+	// other packages that it may change.
+	filledBy [][]int32
 }
 
 // node is a function, or a package-level variable with its initial value.
@@ -45,6 +48,10 @@ type node struct {
 	types  []int32       // types it turns into interfaces
 	muts   []int32       // variables it may change, directly or through a pointer
 	given  []int32       // of out, the functions it hands to code outside the module
+	calls  []int32       // of out, the functions that may run when it runs, and not only later
+	shown  []int32       // of types, those whose values it passes on in a call
+	filled []int32       // of a variable: what may change it while another package starts
+	pkg    string        // set when it runs while a package starts: only programs with that package have it
 }
 
 // slot is a method of an interface that module code calls.
@@ -62,14 +69,15 @@ type madeType struct {
 
 // facts are what a stretch of instructions names, before nodes have numbers.
 type facts struct {
-	fns, given map[*ssa.Function]bool
-	vars, muts map[*ssa.Global]bool
-	slots      map[int32]bool
-	types      map[int32]bool
+	fns, given, calls map[*ssa.Function]bool
+	vars, muts        map[*ssa.Global]bool
+	slots             map[int32]bool
+	types, shown      map[int32]bool
 }
 
 func newFacts() *facts {
-	return &facts{map[*ssa.Function]bool{}, map[*ssa.Function]bool{}, map[*ssa.Global]bool{}, map[*ssa.Global]bool{}, map[int32]bool{}, map[int32]bool{}}
+	return &facts{map[*ssa.Function]bool{}, map[*ssa.Function]bool{}, map[*ssa.Function]bool{}, map[*ssa.Global]bool{}, map[*ssa.Global]bool{},
+		map[int32]bool{}, map[int32]bool{}, map[int32]bool{}}
 }
 
 func (f *facts) add(o *facts) {
@@ -78,6 +86,9 @@ func (f *facts) add(o *facts) {
 	}
 	for k := range o.given {
 		f.given[k] = true
+	}
+	for k := range o.calls {
+		f.calls[k] = true
 	}
 	for k := range o.vars {
 		f.vars[k] = true
@@ -90,6 +101,9 @@ func (f *facts) add(o *facts) {
 	}
 	for k := range o.types {
 		f.types[k] = true
+	}
+	for k := range o.shown {
+		f.shown[k] = true
 	}
 }
 
@@ -233,8 +247,38 @@ func (b *builder) read(fc *facts, in ssa.Instruction) {
 	}
 	switch in := in.(type) {
 	case *ssa.MakeInterface:
-		b.make(fc, in.X.Type())
+		b.make(fc, in.X.Type(), used(in))
 	}
+}
+
+// used reports whether a value goes to a call, or to a place where this
+// function can call it: a local variable, a result. Otherwise it is only kept,
+// as in a table.
+func used(v ssa.Value) bool {
+	refs := v.Referrers()
+	if refs == nil {
+		return false
+	}
+	return slices.ContainsFunc(*refs, func(in ssa.Instruction) bool { return usedBy(in, v) })
+}
+
+func usedBy(in ssa.Instruction, v ssa.Value) bool {
+	switch in := in.(type) {
+	case ssa.CallInstruction, *ssa.Return:
+		return true
+	case *ssa.Store:
+		_, local := in.Addr.(*ssa.Alloc)
+		return in.Val == v && local || in.Addr == v
+	case *ssa.MakeClosure, *ssa.MakeInterface, *ssa.ChangeType, *ssa.ChangeInterface, *ssa.Phi:
+		if in.(ssa.Value) == v {
+			return false
+		}
+		if _, ok := in.(*ssa.Phi); ok {
+			return true
+		}
+		return used(in.(ssa.Value))
+	}
+	return false
 }
 
 // value adds an operand of in. given says that it goes to code outside the module.
@@ -246,6 +290,9 @@ func (b *builder) value(fc *facts, in ssa.Instruction, v ssa.Value, given bool) 
 		}
 		if v.Pkg == nil || b.w.walkable(v) {
 			fc.fns[v] = true
+			if usedBy(in, v) {
+				fc.calls[v] = true
+			}
 			if given {
 				fc.given[v] = true
 			}
@@ -254,7 +301,7 @@ func (b *builder) value(fc *facts, in ssa.Instruction, v ssa.Value, given bool) 
 			// A library function or method with type arguments can call their
 			// methods without being handed a value.
 			for _, t := range v.TypeArgs() {
-				b.make(fc, t)
+				b.make(fc, t, true)
 			}
 		}
 	case *ssa.MakeClosure, *ssa.ChangeType:
@@ -309,8 +356,17 @@ func fixed(t types.Type) bool {
 	if types.Identical(t, types.Universe.Lookup("error").Type()) {
 		return true
 	}
-	switch t.Underlying().(type) {
+	switch u := t.Underlying().(type) {
 	case *types.Basic, *types.Signature:
+		return true
+	case *types.Array:
+		return fixed(u.Elem())
+	case *types.Struct:
+		for i := range u.NumFields() {
+			if !fixed(u.Field(i).Type()) {
+				return false
+			}
+		}
 		return true
 	}
 	return false
@@ -444,9 +500,9 @@ func (b *builder) slot(t types.Type, m *types.Func) int32 {
 }
 
 // make records that a value of type t becomes an interface. Whoever gets it can
-// reach, by reflection, the values inside it: encoding/json calls UnmarshalJSON
+// reach, by reflection, the values inside it (shown says that a call gets it): encoding/json calls UnmarshalJSON
 // of a field's type, fmt calls String of an element's.
-func (b *builder) make(fc *facts, t types.Type) {
+func (b *builder) make(fc *facts, t types.Type, shown bool) {
 	ids, ok := b.reach.At(t).([]int32)
 	if !ok {
 		seen := typeutil.Map{}
@@ -455,6 +511,9 @@ func (b *builder) make(fc *facts, t types.Type) {
 	}
 	for _, id := range ids {
 		fc.types[id] = true
+		if shown {
+			fc.shown[id] = true
+		}
 	}
 }
 
@@ -653,6 +712,7 @@ type sortKey struct {
 	blank  *facts
 	node   node
 	name   string
+	pkg    string // of a variable or an init function
 	ids    string
 	pos    int
 }
@@ -668,6 +728,7 @@ func (b *builder) number() *graph {
 			k.node.frame = b.w.fn(c)
 		}
 		if c.Pkg != nil {
+			k.pkg = basePath(c.Pkg.Pkg.Path())
 			k.ids = b.ids[c.Pkg.Pkg]
 		} else {
 			if o := f.Object(); o != nil {
@@ -693,13 +754,13 @@ func (b *builder) number() *graph {
 	}
 	for g := range globals {
 		pos := b.prog.Fset.PositionFor(g.Pos(), false)
-		k := sortKey{global: g, name: g.String(), pos: pos.Offset, ids: b.ids[g.Pkg.Pkg]}
+		k := sortKey{global: g, name: g.String(), pkg: basePath(g.Pkg.Pkg.Path()), pos: pos.Offset, ids: b.ids[g.Pkg.Pkg]}
 		k.node.hidden = !g.Pos().IsValid() // init$guard
 		k.node.frame = plan.Function{Package: basePath(g.Pkg.Pkg.Path()), Name: g.Name(), File: b.w.rel(pos.Filename), Line: pos.Line, Kind: "var"}
 		keys = append(keys, k)
 	}
 	for i, v := range b.blank {
-		keys = append(keys, sortKey{blank: v.facts, name: v.pkg.Pkg.Path(), ids: b.ids[v.pkg.Pkg], pos: i, node: node{hidden: true}})
+		keys = append(keys, sortKey{blank: v.facts, name: v.pkg.Pkg.Path(), pkg: basePath(v.pkg.Pkg.Path()), ids: b.ids[v.pkg.Pkg], pos: i, node: node{hidden: true}})
 	}
 	slices.SortFunc(keys, func(x, y sortKey) int {
 		a, b := &x.node, &y.node
@@ -760,8 +821,11 @@ func (b *builder) number() *graph {
 		n := &g.nodes[i]
 		n.out = append(fnIDs(fc.fns), varIDs(fc.vars)...)
 		slices.Sort(n.out)
-		n.given, n.muts = fnIDs(fc.given), varIDs(fc.muts)
-		n.slots, n.types = sortedKeys(fc.slots), sortedKeys(fc.types)
+		n.given, n.calls, n.muts = fnIDs(fc.given), fnIDs(fc.calls), varIDs(fc.muts)
+		n.slots, n.types, n.shown = sortedKeys(fc.slots), sortedKeys(fc.types), sortedKeys(fc.shown)
+		if k.fn == nil || isInitFunc(k.fn) {
+			n.pkg = k.pkg
+		}
 	}
 	b.link(g, fnID)
 	b.w.owners(g)
@@ -796,40 +860,79 @@ func (b *builder) link(g *graph, fnID map[*ssa.Function]int32) {
 	for i, k := range b.slotList {
 		byID[k.id] = append(byID[k.id], int32(i))
 	}
+	type links struct {
+		slots []method
+		ext   []int32
+	}
+	found := make([]links, len(b.methods))
+	nodes := make([][]int32, len(b.methods)) // of the methods; -1 when there is none
 	for t, sels := range b.methods {
-		typ := b.madeList[t]
-		has := map[*types.Interface]bool{} // memo of Implements
-		implements := func(i *types.Interface) bool {
-			ok, done := has[i]
-			if !done {
-				ok = types.Implements(typ, i)
-				has[i] = ok
-			}
-			return ok
-		}
 		for _, sel := range sels {
 			n, ok := fnID[b.prog.MethodValue(sel)]
 			if !ok {
+				n = -1
+			}
+			nodes[t] = append(nodes[t], n)
+		}
+	}
+	each(len(b.methods), func(t int) {
+		has := b.prog.MethodSets.MethodSet(b.madeList[t])
+		known := map[*types.Interface]bool{}
+		implements := func(i *types.Interface) bool {
+			ok, done := known[i]
+			if !done {
+				ok = implementedBy(i, has)
+				known[i] = ok
+			}
+			return ok
+		}
+		for k, sel := range b.methods[t] {
+			n := nodes[t][k]
+			if n < 0 {
 				continue
 			}
 			id := sel.Obj().(*types.Func).Id()
 			for _, s := range byID[id] {
 				if implements(b.slotList[s].iface) {
-					g.slots[s].impl = append(g.slots[s].impl, method{int32(t), n})
-					g.types[t].slots = append(g.types[t].slots, method{s, n})
+					found[t].slots = append(found[t].slots, method{s, n})
 				}
 			}
 			if slices.ContainsFunc(b.outside[id], func(o outsideIface) bool { return o.generic || implements(o.t) }) {
-				g.types[t].ext = append(g.types[t].ext, n)
+				found[t].ext = append(found[t].ext, n)
 			}
 		}
+	})
+	for t, f := range found {
+		g.types[t] = madeType(f)
+		for _, m := range f.slots {
+			g.slots[m.of].impl = append(g.slots[m.of].impl, method{int32(t), m.node})
+		}
 	}
+}
+
+// implementedBy reports whether the methods in has are enough for i. It is
+// types.Implements for a type whose method set is at hand, which matters in a
+// module with thousands of copies of its packages built for tests.
+func implementedBy(i *types.Interface, has *types.MethodSet) bool {
+	if i.NumMethods() > has.Len() {
+		return false
+	}
+	for k := range i.NumMethods() {
+		m := i.Method(k)
+		sel := has.Lookup(m.Pkg(), m.Name())
+		if sel == nil || !types.Identical(sel.Type(), m.Type()) {
+			return false
+		}
+	}
+	return true
 }
 
 // startUp follows what runs while a package starts: its init functions and the
 // initial values of its variables. When that can change a variable, code that
 // uses the variable may meet what was put there, as in a table that init
-// functions fill, so the variable leads to them.
+// functions fill, so the variable leads to them. Functions that are only kept
+// somewhere while a package starts do not run then: a table of handlers changes
+// nothing.
 //
 // TestMain does the same for the tests of its own package (see owners).
 func (g *graph) startUp() {
@@ -848,7 +951,7 @@ func (g *graph) startUp() {
 		c := scratch.Get().(*closure)
 		defer scratch.Put(c)
 		s := starts[i]
-		c.run([]int32{s}, g.nodes[s].owner, 0, nil)
+		c.start(s)
 		for _, n := range c.order {
 			for _, v := range g.nodes[n].muts {
 				if v != s {
@@ -862,7 +965,11 @@ func (g *graph) startUp() {
 	})
 	for i := range starts {
 		for _, e := range edges[i] {
-			g.nodes[e.from].out = append(g.nodes[e.from].out, e.to)
+			if v := &g.nodes[e.from]; v.pkg == g.nodes[e.to].pkg || g.nodes[e.to].pkg == "" {
+				v.out = append(v.out, e.to)
+			} else {
+				v.filled = append(v.filled, e.to)
+			}
 		}
 		for _, n := range reached[i] {
 			g.nodes[n].start = true
@@ -882,9 +989,12 @@ func isInitFunc(f *ssa.Function) bool {
 func isTestMain(n *node) bool { return n.owner < 0 && n.fn != nil && n.fn.Parent() == nil }
 
 func (g *graph) reverse() {
-	g.rev = make([][]int32, len(g.nodes))
+	g.rev, g.filledBy = make([][]int32, len(g.nodes)), make([][]int32, len(g.nodes))
 	for i := range g.nodes {
 		n := &g.nodes[i]
+		for _, j := range n.filled {
+			g.filledBy[j] = append(g.filledBy[j], int32(i))
+		}
 		var to []int32
 		to = append(to, n.out...)
 		for _, s := range n.slots {
@@ -921,11 +1031,21 @@ type closure struct {
 	prev  []int32  // by node, in path
 	mark  []uint32 // by node, in path; its own numbers
 	turn  uint32
+	now   bool // only what runs at once counts, see start
+	// linked are the packages of the test's program; nil stands for all.
+	linked map[string]bool
 }
 
 func newClosure(g *graph) *closure {
 	return &closure{g: g, seen: make([]uint32, len(g.nodes)), live: make([]uint32, len(g.types)), calls: make([]uint32, len(g.slots)),
 		prev: make([]int32, len(g.nodes)), mark: make([]uint32, len(g.nodes))}
+}
+
+// start fills c with what runs when the node s does, at the start of a package.
+func (c *closure) start(s int32) {
+	c.now, c.linked = true, nil
+	c.run([]int32{s}, c.g.nodes[s].owner, 0, nil)
+	c.now = false
 }
 
 // run fills c from the nodes in from and reports whether it meets a target.
@@ -935,7 +1055,7 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 	c.epoch++
 	c.order = c.order[:0]
 	push := func(i int32) {
-		if c.seen[i] == c.epoch || !g.enters(i, owner, main) {
+		if c.seen[i] == c.epoch || !c.enters(i, owner, main) {
 			return
 		}
 		c.seen[i] = c.epoch
@@ -947,8 +1067,17 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 	}
 	for k := 0; k < len(c.order); k++ {
 		n := &g.nodes[c.order[k]]
-		for _, i := range n.out {
-			push(i)
+		if c.now {
+			for _, i := range n.calls {
+				push(i)
+			}
+		} else {
+			for _, i := range n.out {
+				push(i)
+			}
+			for _, i := range n.filled {
+				push(i)
+			}
 		}
 		for _, s := range n.slots {
 			if c.calls[s] != c.epoch {
@@ -960,11 +1089,20 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 				}
 			}
 		}
+		if c.now {
+			for _, t := range n.shown {
+				for _, i := range g.types[t].ext {
+					push(i)
+				}
+			}
+		}
 		for _, t := range n.types {
 			if c.live[t] != c.epoch {
 				c.live[t] = c.epoch
-				for _, i := range g.types[t].ext {
-					push(i)
+				if !c.now {
+					for _, i := range g.types[t].ext {
+						push(i)
+					}
 				}
 				for _, m := range g.types[t].slots {
 					if c.calls[m.of] == c.epoch {
@@ -977,9 +1115,9 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 	return hit
 }
 
-func (g *graph) enters(i, owner, main int32) bool {
-	o := g.nodes[i].owner
-	return o == 0 || o == owner || o == main
+func (c *closure) enters(i, owner, main int32) bool {
+	n := &c.g.nodes[i]
+	return (n.owner == 0 || n.owner == owner || n.owner == main) && (n.pkg == "" || c.linked == nil || c.linked[n.pkg])
 }
 
 // path is a shortest way from the nodes in from to a target, over steps that
@@ -993,7 +1131,7 @@ func (c *closure) path(from []int32, owner, main int32, target []bool) []int32 {
 		var queue []int32
 		end := int32(-1)
 		push := func(i, prev int32) {
-			if c.mark[i] == c.turn || !g.enters(i, owner, main) {
+			if c.mark[i] == c.turn || !c.enters(i, owner, main) {
 				return
 			}
 			c.mark[i], c.prev[i] = c.turn, prev
@@ -1009,7 +1147,7 @@ func (c *closure) path(from []int32, owner, main int32, target []bool) []int32 {
 			i := queue[k]
 			n := &g.nodes[i]
 			var next []int32
-			next = append(next, n.out...)
+			next = append(append(next, n.out...), n.filled...)
 			for _, s := range n.slots {
 				for _, m := range g.slots[s].impl {
 					if c.live[m.of] == c.epoch {

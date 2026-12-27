@@ -427,22 +427,43 @@ func (w *walker) walk(seeds []Seed, refs chains) ([]plan.Affected, []string) {
 			}
 		}
 	}
-	for k := 0; k < len(queue); k++ {
-		n := queue[k]
-		if g.nodes[n].init {
-			continue // its callers are only the initializers of importing packages
-		}
-		for _, c := range g.rev[n] {
-			if g.nodes[c].start && w.hands(c, n) {
-				w.noteHanded(n, c, toward)
+	follow := func(k int, callers [][]int32, meet func(n, c int32)) {
+		for ; k < len(queue); k++ {
+			n := queue[k]
+			if g.nodes[n].init {
+				continue // its callers are only the initializers of importing packages
 			}
-			if !met[c] {
-				met[c], toward[c] = true, n
-				queue = append(queue, c)
-				found = append(found, c)
+			for _, c := range g.rev[n] {
+				meet(n, c)
+			}
+			if callers != nil {
+				for _, c := range callers[n] {
+					meet(n, c)
+				}
 			}
 		}
 	}
+	follow(0, nil, func(n, c int32) {
+		if g.nodes[c].start && w.hands(c, n) {
+			w.noteHanded(n, c, toward)
+		}
+		if !met[c] {
+			met[c], toward[c] = true, n
+			queue = append(queue, c)
+			found = append(found, c)
+		}
+	})
+	// A package that starts can change the variables of others, such as the
+	// logger. That matters only in programs that have the package, so it is no
+	// reason to list the functions that use them, but tests are looked at.
+	var further []int32
+	follow(0, g.filledBy, func(_, c int32) {
+		if !met[c] {
+			met[c] = true
+			queue = append(queue, c)
+			further = append(further, c)
+		}
+	})
 
 	frames := func(nodes []int32) (path []plan.Function) {
 		for _, i := range nodes {
@@ -485,12 +506,29 @@ func (w *walker) walk(seeds []Seed, refs chains) ([]plan.Affected, []string) {
 		}
 		out = append(out, plan.Affected{Function: n.frame, Path: frames(way)})
 	}
+	linked := map[string]map[string]bool{} // test directory -> the module's packages in its test binary
+	for p, by := range w.l.importedBy {
+		for _, t := range by {
+			d := testDir(t)
+			if linked[d] == nil {
+				linked[d] = map[string]bool{}
+			}
+			linked[d][p] = true
+		}
+	}
+	for _, i := range further {
+		if n := &g.nodes[i]; n.fn != nil && !n.hidden && !done[n.frame] && w.kind(n.frame) == runs {
+			done[n.frame] = true
+			tests = append(tests, i)
+		}
+	}
 	paths := make([][]int32, len(tests))
 	scratch := sync.Pool{New: func() any { return newClosure(g) }}
 	each(len(tests), func(k int) {
 		c := scratch.Get().(*closure)
 		defer scratch.Put(c)
 		n := &g.nodes[tests[k]]
+		c.linked = linked[testDir(n.frame.Package)]
 		from, main := w.roots[n.owner], w.mains[testDir(n.frame.Package)]
 		if c.run(from, n.owner, main, target) {
 			paths[k] = c.path(from, n.owner, main, target)
@@ -515,5 +553,5 @@ func (w *walker) hands(c, n int32) bool {
 	if !d.hidden && !isInitFunc(d.fn) {
 		return false // too common elsewhere: every value that is printed
 	}
-	return slices.ContainsFunc(d.types, func(t int32) bool { return slices.Contains(w.g.types[t].ext, n) })
+	return slices.ContainsFunc(d.shown, func(t int32) bool { return slices.Contains(w.g.types[t].ext, n) })
 }

@@ -167,17 +167,20 @@ func TestTestOutsideImportsOfChangedPackageIsNotTargeted(t *testing.T) {
 	r.Write("wire/wire.go", "package wire\n\nimport (\n\t\"example.com/shop/app\"\n\t\"example.com/shop/store\"\n)\n\nfunc init() { app.Default = store.Disk{} }\n")
 	r.Commit("init")
 	r.Write("store/store.go", strings.Replace(mustRead(t, r, "store/store.go"), "return x", "return x + 1", 1))
+	// Run can reach Save, but not in the program of TestRun, which has no wire.
 	as, res := affectedOf(t, r)
-	if a := find(as, "TestRun"); a == nil || !a.IsTest {
-		t.Fatalf("setup: TestRun should be reached through the interface: %+v\n%s", as, res.Stdout)
+	if find(as, "Run") == nil || find(as, "TestRun") != nil {
+		t.Fatalf("want Run without TestRun: %+v\n%s", as, res.Stdout)
 	}
 	p, _ := targetedOf(t, r)
-	if len(p.Targeted.Tests) != 0 || !strings.Contains(p.Targeted.Reason, "none is in a package that imports the changed package") {
+	if len(p.Targeted.Tests) != 0 || !strings.Contains(p.Targeted.Reason, "1 function(s) reach the change through calls, but none of them is a test") {
 		t.Fatalf("%+v", p.Targeted)
 	}
-	text := r.Run("plan").Stdout
-	if !strings.Contains(text, "Targeted tests: none. 1 test(s) reach the change") || !strings.Contains(text, "app_test.TestRun") {
-		t.Fatalf("text must explain and still list the test:\n%s", text)
+	r.Write("all/all_test.go", "package all\n\nimport (\n\t\"testing\"\n\n\t\"example.com/shop/app\"\n\t_ \"example.com/shop/wire\"\n)\n\nfunc TestAll(t *testing.T) { app.Run() }\n")
+	r.Git("add", "all")
+	r.Git("commit", "-q", "-m", "all")
+	if p, _ = targetedOf(t, r); len(p.Targeted.Tests) != 1 || p.Targeted.Tests[0].Name != "TestAll" {
+		t.Fatalf("want TestAll, which has wire: %+v", p.Targeted)
 	}
 }
 
