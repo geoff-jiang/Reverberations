@@ -331,3 +331,15 @@ func TestWithoutMovesTestsToNotObserved(t *testing.T) {
 		t.Fatalf("nothing to move, but %+v", same)
 	}
 }
+
+func TestOverallCountsAFailedAnalysisAsMissed(t *testing.T) {
+	universe := []Test{{"p", "TestA"}, {"p", "TestB"}}
+	hit := ScoreBreakage(Plan{Targeted: universe[:1]}, universe, universe[:1], nil, []string{"p"}, false)
+	none := ScoreBreakage(Plan{Exit: 1}, universe, universe, nil, []string{"p"}, false)
+	r := &Results{Totals: Aggregate([]BreakageScore{hit, none}), Breakages: []Record{{Score: hit}, {Score: none}}}
+	var b strings.Builder
+	overall(&b, []*Results{r})
+	if want := "| targeted | 1 of 3 | 33.3% | 33.3% | 1 of 2 |"; !strings.Contains(b.String(), want) {
+		t.Fatalf("want %q in\n%s", want, b.String())
+	}
+}

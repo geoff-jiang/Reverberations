@@ -34,6 +34,8 @@ func summarize(dir string, repoNames []string, seed uint64) (string, error) {
 		w("| %s | %d | %d | %d | %d | %d | %d | %d |\n", r.Repo, len(r.Baseline.Universe), t.Breakages, t.Scored, t.Uncaught, t.AnalysisFailed, t.Inconclusive, fail)
 	}
 
+	overall(&b, all)
+
 	w("\n### Metrics per repository and approach\n\n")
 	w("| Repository | Approach | Missed failures | Breakages with any miss | Suite selected, median | Suite selected, mean | Unexplained misses | Analysis failed | Analysis time, median (max) | Peak memory, median (max) |\n|---|---|---|---|---|---|---|---|---|---|\n")
 	for _, r := range all {
@@ -129,4 +131,59 @@ func summarize(dir string, repoNames []string, seed uint64) (string, error) {
 
 func costCells(c Cost) string {
 	return fmt.Sprintf("%.0f s (%.0f s) | %.1f GB (%.1f GB)", c.WallMedianS, c.WallMaxS, c.RSSMedianMB/1024, c.RSSMaxMB/1024)
+}
+
+// overall adds up the repositories. A failed analysis counts as a miss of every
+// failing test of its breakage. The mean over the repositories gives each the same
+// weight, whatever its number of failing tests.
+func overall(b *strings.Builder, all []*Results) {
+	w := func(f string, a ...any) { fmt.Fprintf(b, f, a...) }
+	w("\n### All repositories together\n\nA failed analysis counts as a miss of all failing tests of its breakage.\n\n")
+	w("| Approach | Failing tests selected | Share | Mean of the repositories' shares | Breakages with every failing test selected | Suite selected, mean of the repositories' medians | First-run failures, all counted |\n|---|---|---|---|---|---|---|\n")
+	for _, name := range ApproachNames {
+		var missed, failing, caught, scored, firstMissed, firstFailing int
+		var shares, sizes []float64
+		for _, r := range all {
+			a, ok := approach(r.Totals, name)
+			if !ok {
+				continue
+			}
+			m, f := a.Missed+a.FailedFailing, a.Failing+a.FailedFailing
+			missed, failing = missed+m, failing+f
+			for _, rec := range r.Breakages {
+				if rec.Score.Failing == 0 || rec.Score.Status == statusUnsure {
+					continue
+				}
+				scored++
+				if x, ok := rec.Score.Approaches[name]; ok && len(x.Missed) == 0 {
+					caught++
+				}
+			}
+			if f > 0 {
+				shares = append(shares, 1-float64(m)/float64(f))
+			}
+			sizes = append(sizes, a.SelectedMedian)
+			first := r.Totals
+			if r.FirstRun != nil {
+				first = *r.FirstRun
+			}
+			if a, ok := approach(first, name); ok {
+				firstMissed, firstFailing = firstMissed+a.Missed+a.FailedFailing, firstFailing+a.Failing+a.FailedFailing
+			}
+		}
+		if failing == 0 {
+			continue
+		}
+		w("| %s | %d of %d | %s | %s | %d of %d | %s | %d of %d |\n", name, failing-missed, failing, pct(1-float64(missed)/float64(failing)),
+			pct(mean(shares)), caught, scored, pct(mean(sizes)), firstFailing-firstMissed, firstFailing)
+	}
+}
+
+func approach(t Totals, name string) (ApproachTotals, bool) {
+	for _, a := range t.Approaches {
+		if a.Name == name {
+			return a, true
+		}
+	}
+	return ApproachTotals{}, false
 }
