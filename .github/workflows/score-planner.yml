@@ -24,14 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { repo: restic, run: 52061124172 }
-          - { repo: cli, run: 52061124172 }
-          - { repo: gin, run: 52061124172 }
-          - { repo: fzf, run: 52061124172 }
-          - { repo: act, run: 52061124172 }
-          - { repo: lazygit, run: 52061124172 }
-          - { repo: caddy, run: 52061124172 }
-          - { repo: prometheus, run: 52064028558 }
+          - { repo: chi, run: 52061124172 }
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false, fetch-depth: 0 }
