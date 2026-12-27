@@ -7,8 +7,8 @@ The detailed rules behind `reverberations plan`, `reverberations run` and `rever
 `reverberations plan` compares uncommitted work (staged, unstaged and untracked) with `HEAD`
 and lists the changed functions and methods, then the **affected callers**: every function in the
 module that reaches a changed function through calls, at any distance and across packages, each with
-its shortest call path (file and line per function; tests are flagged). Calls through interfaces are
-followed (Variable Type Analysis); paths run only through module code, never the standard library.
+its shortest call path (file and line per function; tests are flagged). Paths run only through module code, never
+through a library; [How a test is tied to a change](#how-a-test-is-tied-to-a-change) has the rules.
 **Targeted tests**: an affected test is targeted when its package imports (test imports included) the
 package of the changed function it reaches. The plan prints one `go test <dir> -run '^(TestA|TestB)$'`
 command per package directory (an external `p_test` package shares `p`'s) with names anchored, then
@@ -17,6 +17,26 @@ every targeted test with its call path; other affected functions come last. Noth
 `tests`) and, when a non-empty diff targets nothing, `reason`. `run_from` is relative to the repository
 root. The JSON adds `affected_functions` (`is_test`, `path`). Packages that fail to load or type-check,
 dependencies included, become gaps; their message says import-connected packages may be missing too.
+
+## How a test is tied to a change
+
+The bodies of the module's own functions are read, and those of libraries are not. From the change the tool walks back over
+everything that may lead to it, and then checks every test it met from the test's side: starting at the test, what can run?
+
+- A function runs when something that runs **names** it: calls it, stores it, or hands it to someone. So a function given to a
+  library counts as run by whoever gives it, for example the handler in `http.HandlerFunc(m.route)`.
+- A method called through an interface runs when something that runs makes that call **and** something that runs turns a value of
+  its type into an interface. A test that saves to memory is not tied to the disk version of the same interface.
+- A method that an interface of a library has (`String`, `ServeHTTP`, `UnmarshalJSON`) runs once a value of its type is turned
+  into an interface. This includes the types inside the value (fields, elements, map entries), which a library can reach by
+  reflection, and type arguments of library functions and types.
+- When code in the module asks reflection for methods (`Method`, `MethodByName`), the exported methods of every type whose values
+  the test turns into interfaces count as run.
+- A package-level variable leads to its initial value, and to the `init` functions, `TestMain` (for the tests of its own directory) and
+  other initial values that can change it, such as those that fill a table. In a path it is a frame of kind `var`.
+
+A path is a shortest one over these steps. A step to a method is shown from the call through the interface when there is one, and
+otherwise from the code that makes the value.
 
 ## The summary
 
@@ -165,7 +185,7 @@ function refers to is not a gap: its package goes to the broader tier with that 
 changed package, plus each changed package's own tests. Each entry has `package`, `reason` (one shortest,
 stable import chain; `chain` in JSON), `targeted_tests` (how many of its tests the first tier already
 names) and a `go test ./dir` `command`/`argv`/`run_from`. It is the weaker evidence: no call path, so it
-also covers tests reached only through callbacks given to code outside the module (a note names
+also covers tests reached only through code that a package gives to a library while it starts (a note names
 the functions concerned, see Notes). Changed `init`
 functions, package-level variable initializers that reach a change (also in another package), and
 `//go:embed` files are covered by their package and every test package importing it; a changed
@@ -181,8 +201,8 @@ even when it reports no error itself; each root-cause error is listed once (at m
 positioned relative to the repository root, or by package name when the file is in the module or build
 cache. If the tool was built with an older Go than the module's selected toolchain, or that toolchain is
 unavailable, one gap says which versions are involved and how to fix it.
-`limits` in JSON (and "Standing limits" in text) lists what static analysis never sees (reflection,
-callbacks through external code, linkname and assembly, other build configurations) and that only the tests
+`limits` in JSON (and "Standing limits" in text) lists what static analysis never sees (methods a library finds by
+name through reflection, what a library does with the code it is given, linkname and assembly, other build configurations) and that only the tests
 of the analyzed module are considered, not those of other modules that depend on it; it is not a gap and
 does not change the exit code.
 
@@ -193,8 +213,8 @@ with an `// Output:` or `// Unordered output:` comment; benchmarks are never tar
 `t.Run` closure targets the top-level test. A changed or new test function is targeted itself (a one-frame
 path), including an edit inside a `t.Run` closure or an Example's output comment. An Example without an
 output comment is only compiled by `go test`, so it is not targeted: one that is reached is listed with the
-other affected functions, and one that is changed is a `compile_only` gap. A deleted test is never recommended (see [Deletions](#deletions)). Suite methods run by reflection
-(testify) are not traced to the method.
+other affected functions, and one that is changed is a `compile_only` gap. A deleted test is never recommended (see [Deletions](#deletions)). Suite methods that a
+library runs by reflection (testify) are not traced to the method.
 
 ## Deletions
 
@@ -261,15 +281,11 @@ Gaps carry a `kind` in JSON (`module_file`, `non_go_file`, `embedded_file`, `tes
 
 **Notes** (text: "Notes", after the gaps; JSON: `notes`, same fields as a gap) are true of this run but too
 common to make the plan incomplete: they do not change `result` or the exit code. There is one kind,
-`outside_caller`: a function on the way to the change that code outside the module calls, at the
-function's file and line: a handler given to `net/http`, a method that `sort` or `fmt` calls through an
-interface, a gRPC handler in a service descriptor. The walk does not go through such a call, so a test
-that reaches the function only that way is not targeted; the broader tier covers it. The reason names the
-calling packages (at most three). A function whose value is used (passed, stored or converted) while the
-call graph has no call of it at all, as with reflection, is noted the same way without a package. Not
-noted: closures (they are followed through the function around them) and what only the `testing` package
-calls (tests, benchmarks, `TestMain`). A note does not mean a test was missed: in the evaluation 13 of 30
-chi plans have one, and one of them missed a test. That is why it is a note and not a gap.
+`outside_caller`: a function on the way to the change that is given to a library **while a package starts**, at the
+function's file and line, such as `http.HandleFunc("/", show)` in an `init` function. The library can call it in any test of
+a program that has the package, and the tool does not know which, so a test that reaches the function only that way is
+not targeted; the broader tier covers it. The reason names the functions that give it (at most three). Code that is given to a
+library later is followed from whoever gives it, and is not noted. A note does not mean that a test was missed.
 
 ## Comparing two revisions
 

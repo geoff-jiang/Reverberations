@@ -324,7 +324,10 @@ func TestBrokenDependencyIsAGap(t *testing.T) {
 	}
 }
 
-func TestInitializerOnlyCallerRecommendsImportersInsteadOfAGap(t *testing.T) {
+// The change is reached only from the initial value of a variable: the tests
+// that use the variable are targeted, and the broader tier gives the reason for
+// the others that import it.
+func TestChangeReachedThroughAnInitialValue(t *testing.T) {
 	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
@@ -340,7 +343,8 @@ func TestInitializerOnlyCallerRecommendsImportersInsteadOfAGap(t *testing.T) {
 	if len(p.Broader.Packages) != 1 || p.Broader.Packages[0].Package != "example.com/shop/w" || !strings.Contains(p.Broader.Packages[0].Reason, "package-level variable initializer") {
 		t.Fatalf("want w with the initializer reason:\n%s", res.Stdout)
 	}
-	if strings.Contains(res.Stdout, "init") && strings.Contains(res.Stdout, "$") {
-		t.Fatalf("generated name leaked:\n%s", res.Stdout)
+	out := r.Run("plan").Stdout
+	if !strings.Contains(out, "TestRate  w/w_test.go:5\n    -> example.com/shop/w.Rate  w/w.go:5\n    -> refers to var example.com/shop/v.Rate  v/v.go:3\n    -> example.com/shop/v.compute  v/v.go:5\n") {
+		t.Fatalf("want TestRate with the variable in its path:\n%s", out)
 	}
 }

@@ -109,8 +109,9 @@ func TestAnyDifferenceLeadsToANewPlan(t *testing.T) {
 func TestAnyDifferenceInUnusualModulesLeadsToANewPlan(t *testing.T) {
 	t.Parallel()
 	const (
-		picks   = "package v\n\ntype I interface{ M() }\n\ntype own struct{}\n\nfunc (own) M() {}\n\nfunc Pick(x I) I { return own{} }\n"
-		usesV   = "package a\n\nimport \"example.com/v\"\n\ntype T struct{}\n\nfunc (T) M() { A() }\n\nfunc Use() { v.Pick(T{}).M() }\n"
+		ignores = "package v\n\nfunc Take(x any) {}\n"
+		calls   = "package v\n\nfunc Take(x any) { x.(interface{ PickMe() }).PickMe() }\n"
+		usesV   = "package a\n\nimport \"example.com/v\"\n\ntype T struct{}\n\nfunc (T) PickMe() { A() }\n\nfunc Use() { v.Take(T{}) }\n"
 		testUse = "package a\n\nimport \"testing\"\n\nfunc TestNew(t *testing.T) { Use() }\n"
 	)
 	for name, c := range map[string]struct {
@@ -134,12 +135,12 @@ func TestAnyDifferenceInUnusualModulesLeadsToANewPlan(t *testing.T) {
 				r.Write(".git/info/exclude", "vendor/\n")
 				r.Write("go.mod", goMod+"\nrequire example.com/v v1.0.0\n")
 				r.Write("vendor/modules.txt", "# example.com/v v1.0.0\n## explicit\nexample.com/v\n")
-				r.Write("vendor/example.com/v/v.go", picks)
+				r.Write("vendor/example.com/v/v.go", ignores)
 				r.Write("a/use.go", usesV)
 				r.Write("a/use_test.go", testUse)
 			},
 			change: func(r *testrepo.Repo, _ string) {
-				r.Write("vendor/example.com/v/v.go", strings.Replace(picks, "return own{}", "return x", 1))
+				r.Write("vendor/example.com/v/v.go", calls)
 			},
 		},
 	} {

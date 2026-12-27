@@ -303,15 +303,30 @@ func TestDeletedTestIsNeverRecommended(t *testing.T) {
 	}
 }
 
-// A method called by reflection (testify suites) cannot be traced to its test.
-func TestSuiteMethodWithoutAStaticCallerKeepsTheExplanation(t *testing.T) {
+// A method that a library finds by its name cannot be traced to its test.
+func TestMethodWithoutAStaticCallerKeepsTheExplanation(t *testing.T) {
 	t.Parallel()
 	r := testrepo.New(t)
 	r.Write("go.mod", goMod)
 	r.Write("lib/lib.go", "package lib\n\nfunc Core() int { return 1 }\n")
-	r.Write("lib/lib_test.go", "package lib\n\nimport (\n\t\"reflect\"\n\t\"testing\"\n)\n\ntype suite struct{}\n\nfunc (suite) TestCore(t *testing.T) { Core() }\n\nfunc TestSuite(t *testing.T) {\n\treflect.ValueOf(suite{}).MethodByName(\"TestCore\").Call([]reflect.Value{reflect.ValueOf(t)})\n}\n")
+	r.Write("lib/lib_test.go", `package lib
+
+import (
+	"io"
+	"testing"
+	"text/template"
+)
+
+type page struct{}
+
+func (page) Show() int { return Core() }
+
+func TestPage(t *testing.T) {
+	template.Must(template.New("").Parse("{{.Show}}")).Execute(io.Discard, page{})
+}
+`)
 	r.Commit("init")
-	edit(t, r, "lib/lib_test.go", "func (suite) TestCore(t *testing.T) { Core() }", "func (suite) TestCore(t *testing.T) { Core(); Core() }")
+	edit(t, r, "lib/lib_test.go", "return Core()", "return Core() + 1")
 	p, _ := targetedOf(t, r)
 	if len(p.Targeted.Tests) != 0 || !strings.Contains(p.Targeted.Reason, "no other function in the module calls the changed function") {
 		t.Fatalf("%+v", p.Targeted)
