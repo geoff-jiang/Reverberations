@@ -193,3 +193,7 @@ go run ./eval -repo gin -seed 2 -n 56
 ```
 
 How the evaluator samples, isolates and scores is in [docs/reference.md](docs/reference.md#the-evaluator).
+
+## License
+
+[MIT](LICENSE)
