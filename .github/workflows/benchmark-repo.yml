@@ -8,6 +8,7 @@ on:
       shards: { type: string, required: true } # JSON list of 1..of
       of: { type: number, required: true }
       sample_run: { type: string, default: "" } # take the sample of this earlier run instead of drawing it
+      report: { type: boolean, default: true } # false when only some shards are measured again
 
 permissions:
   contents: read
@@ -86,7 +87,10 @@ jobs:
       - uses: actions/download-artifact@v6
         with: { name: "sample-${{ inputs.repo }}", path: /tmp/in, run-id: "${{ inputs.sample_run || github.run_id }}", github-token: "${{ github.token }}" }
       - run: mkdir -p "$WORK" && cp /tmp/in/*.json "$WORK"/
-      - run: /tmp/rv-eval $ARGS -shard ${{ matrix.shard }}/${{ inputs.of }}
+      # Its own memory limit, below the machine's: an analysis that needs more swaps, and the runner itself stays alive.
+      - run: >
+          sudo systemd-run --scope --quiet -p MemoryMax=12500M -p MemorySwapMax=infinity --uid=$(id -u) --gid=$(id -g)
+          env PATH="$PATH" HOME="$HOME" GOTOOLCHAIN=local /tmp/rv-eval $ARGS -shard ${{ matrix.shard }}/${{ inputs.of }}
       - if: always()
         run: mkdir /tmp/out && cp -r "$WORK"/{suites,ripple,analyses} /tmp/out/
       - if: always()
@@ -95,7 +99,7 @@ jobs:
 
   report:
     needs: measure
-    if: ${{ !cancelled() && needs.measure.result == 'success' }}
+    if: ${{ !cancelled() && needs.measure.result == 'success' && inputs.report }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     steps:
