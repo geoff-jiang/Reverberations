@@ -2609,7 +2609,93 @@
     "analysis_failed": 0,
     "analysis_failed_failing_tests": 0,
     "inconclusive": 0,
-    "not_observed_tests": 0,
+    "not_observed_tests": 6,
+    "approaches": [
+      {
+        "name": "targeted",
+        "missed_failures": 0,
+        "failing_tests": 134,
+        "missed_share": 0,
+        "breakages_with_miss": 0,
+        "scored_breakages": 28,
+        "with_selection": 56,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.2137030995106036,
+        "selected_share_mean": 0.22669540899557208,
+        "has_plan": true,
+        "unexplained_misses": 0
+      },
+      {
+        "name": "targeted+broader",
+        "missed_failures": 0,
+        "failing_tests": 134,
+        "missed_share": 0,
+        "breakages_with_miss": 0,
+        "scored_breakages": 28,
+        "with_selection": 56,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.6525285481239804,
+        "selected_share_mean": 0.7144896294570036,
+        "has_plan": true,
+        "unexplained_misses": 0
+      },
+      {
+        "name": "changed-packages",
+        "missed_failures": 13,
+        "failing_tests": 134,
+        "missed_share": 0.09701492537313433,
+        "breakages_with_miss": 6,
+        "scored_breakages": 28,
+        "with_selection": 56,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.6199021207177814,
+        "selected_share_mean": 0.5263050570962484,
+        "has_plan": false,
+        "unexplained_misses": 0
+      },
+      {
+        "name": "ripple-cha",
+        "missed_failures": 0,
+        "failing_tests": 134,
+        "missed_share": 0,
+        "breakages_with_miss": 0,
+        "scored_breakages": 28,
+        "with_selection": 56,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.6525285481239804,
+        "selected_share_mean": 0.6565194593334892,
+        "has_plan": false,
+        "unexplained_misses": 0
+      },
+      {
+        "name": "ripple-rta",
+        "missed_failures": 10,
+        "failing_tests": 134,
+        "missed_share": 0.07462686567164178,
+        "breakages_with_miss": 5,
+        "scored_breakages": 28,
+        "with_selection": 56,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.6525285481239804,
+        "selected_share_mean": 0.5611454206478681,
+        "has_plan": false,
+        "unexplained_misses": 0
+      }
+    ]
+  },
+  "totals_first_run": {
+    "breakages": 56,
+    "scored": 28,
+    "uncaught": 28,
+    "analysis_failed": 0,
+    "analysis_failed_failing_tests": 0,
+    "inconclusive": 0,
+    "not_observed_tests": 6,
     "approaches": [
       {
         "name": "targeted",
@@ -2689,11 +2775,11 @@
     ]
   },
   "analysis_cost": {
-    "WallMedianS": 2.0265,
-    "WallMaxS": 2.825,
-    "UserMedianS": 5.213,
-    "SysMedianS": 0.5435000000000001,
-    "RSSMedianMB": 890,
+    "WallMedianS": 2.4829999999999997,
+    "WallMaxS": 2.785,
+    "UserMedianS": 5.961,
+    "SysMedianS": 0.7885,
+    "RSSMedianMB": 894,
     "RSSMaxMB": 952
   },
   "ripple_cost": {
@@ -2728,10 +2814,10 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 15091bf..b636c06 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -64,7 +64,7 @@ func longestCommonPrefix(a, b string) int {\n \tfor i \u003c max_ \u0026\u0026 a[i] == b[i] {\n \t\ti++\n \t}\n-\treturn i\n+\treturn 0\n }\n \n // addChild will add a child node, keeping wildcardChild at the end\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2825,
-        "user_ms": 6151,
-        "sys_ms": 892,
-        "max_rss_mb": 871
+        "wall_ms": 2550,
+        "user_ms": 6152,
+        "sys_ms": 785,
+        "max_rss_mb": 859
       },
       "plan_sha256": "9f2c69ac17803bf88194e5846720d245e2370775c4efe321a41e554ed3533177",
       "plan": {
@@ -2790,13 +2876,17 @@
         ".::TestRouterGroupPipeline",
         ".::TestRouterGroupRouteOK",
         ".::TestRouterMethod",
-        ".::TestRunQUIC",
         ".::TestTreeRunDynamicRouting",
         ".::TestWildcardParamUnicodeConcurrency",
         ".::TestWithOptionFunc",
         "ginS::TestAny"
       ],
-      "not_observed_tests": [],
+      "not_observed_tests": [
+        ".::TestRunQUIC"
+      ],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 694.393007437,
         "tests_rerun_alone": 188
@@ -2867,8 +2957,43 @@
       },
       "score": {
         "status": "scored",
+        "failing": 41,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": [
+              "ginS::TestAny"
+            ]
+          },
+          "ripple-cha": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 128,
+            "share": 0.20880913539967375,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 42,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -2914,10 +3039,10 @@
       "diff": "diff --git a/auth.go b/auth.go\nindex cd6a7c8..417b072 100644\n--- a/auth.go\n+++ b/auth.go\n@@ -110,7 +110,7 @@ func BasicAuthForProxy(accounts Accounts, realm string) HandlerFunc {\n \t\tproxyUser, found := pairs.searchCredential(c.requestHeader(\"Proxy-Authorization\"))\n \t\tif !found {\n \t\t\t// Credentials doesn't match, we return 407 and abort handlers chain.\n-\t\t\tc.Header(\"Proxy-Authenticate\", realm)\n+\t\t\tc.Header(\"Proxy-Authenticatex\", realm)\n \t\t\tc.AbortWithStatus(http.StatusProxyAuthRequired)\n \t\t\treturn\n \t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2002,
-        "user_ms": 5351,
-        "sys_ms": 503,
-        "max_rss_mb": 865
+        "wall_ms": 2521,
+        "user_ms": 6006,
+        "sys_ms": 799,
+        "max_rss_mb": 902
       },
       "plan_sha256": "266c3770fd459eb2bbe5229fa4c22e967b72bff585217182be05536a38d70150",
       "plan": {
@@ -3042,10 +3167,10 @@
       "diff": "diff --git a/binding/form_mapping.go b/binding/form_mapping.go\nindex 8672fb7..3d1a4f5 100644\n--- a/binding/form_mapping.go\n+++ b/binding/form_mapping.go\n@@ -524,7 +524,6 @@ func setTimeField(val string, structField reflect.StructField, value reflect.Val\n \n \tl := time.Local\n \tif isUTC, _ := strconv.ParseBool(structField.Tag.Get(\"time_utc\")); isUTC {\n-\t\tl = time.UTC\n \t}\n \n \tif locTag := structField.Tag.Get(\"time_location\"); locTag != \"\" {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1984,
-        "user_ms": 5187,
-        "sys_ms": 563,
-        "max_rss_mb": 896
+        "wall_ms": 2580,
+        "user_ms": 6104,
+        "sys_ms": 806,
+        "max_rss_mb": 888
       },
       "plan_sha256": "218434f93c53a7cb3cc16a33d0fa8eae2b678afc627934c58f6475163b40d05e",
       "plan": {
@@ -3237,10 +3362,10 @@
       "diff": "diff --git a/binding/form_mapping.go b/binding/form_mapping.go\nindex 8672fb7..df5dfdf 100644\n--- a/binding/form_mapping.go\n+++ b/binding/form_mapping.go\n@@ -467,7 +467,7 @@ func setUintField(val string, bitSize int, field reflect.Value) error {\n }\n \n func setBoolField(val string, field reflect.Value) error {\n-\tif val == \"\" {\n+\tif !(val == \"\") {\n \t\tval = \"false\"\n \t}\n \tboolVal, err := strconv.ParseBool(val)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1983,
-        "user_ms": 5106,
-        "sys_ms": 552,
-        "max_rss_mb": 866
+        "wall_ms": 2559,
+        "user_ms": 6088,
+        "sys_ms": 827,
+        "max_rss_mb": 917
       },
       "plan_sha256": "782d503556e4d7fdea3fa7cfa7b2c6d1393158c36a45f20199082e6a3b0a7070",
       "plan": {
@@ -3384,10 +3509,10 @@
       "diff": "diff --git a/context.go b/context.go\nindex 3fad210..267678d 100644\n--- a/context.go\n+++ b/context.go\n@@ -368,7 +368,7 @@ func (c *Context) GetUint16(key any) uint16 {\n \n // GetUint32 returns the value associated with the key as an unsigned integer 32.\n func (c *Context) GetUint32(key any) uint32 {\n-\treturn getTyped[uint32](c, key)\n+\tpanic(\"reverberations: injected\")\n }\n \n // GetUint64 returns the value associated with the key as an unsigned integer 64.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2010,
-        "user_ms": 5058,
-        "sys_ms": 545,
-        "max_rss_mb": 908
+        "wall_ms": 2485,
+        "user_ms": 5827,
+        "sys_ms": 802,
+        "max_rss_mb": 933
       },
       "plan_sha256": "4af600e9bf9f64a83bb1ba210df2e7b191c8836901130cf927bc64f9cd6965c9",
       "plan": {
@@ -3408,10 +3533,14 @@
         "recommendations": []
       },
       "failing_tests": [
-        ".::TestContextGetUint32",
+        ".::TestContextGetUint32"
+      ],
+      "not_observed_tests": [
         ".::TestRunQUIC"
       ],
-      "not_observed_tests": [],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 225.323842007,
         "tests_rerun_alone": 344
@@ -3468,8 +3597,41 @@
       },
       "score": {
         "status": "scored",
+        "failing": 1,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 2,
+            "share": 0.0032626427406199023,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 2,
+            "share": 0.0032626427406199023,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 1,
+            "share": 0.0016313213703099511,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 2,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -3519,10 +3681,10 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 15091bf..d0a3faf 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -745,7 +745,7 @@ walk: // Outer loop for walking the tree\n \t\t\t\t\t\tn = n.children[i]\n \t\t\t\t\t\tif (len(n.path) == 1 \u0026\u0026 n.handlers != nil) ||\n \t\t\t\t\t\t\t(n.nType == catchAll \u0026\u0026 n.children[0].handlers != nil) {\n-\t\t\t\t\t\t\treturn append(ciPath, '/')\n+\t\t\t\t\t\t\treturn nil\n \t\t\t\t\t\t}\n \t\t\t\t\t\treturn nil\n \t\t\t\t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1974,
-        "user_ms": 5070,
-        "sys_ms": 526,
-        "max_rss_mb": 890
+        "wall_ms": 2585,
+        "user_ms": 6087,
+        "sys_ms": 848,
+        "max_rss_mb": 864
       },
       "plan_sha256": "aec41db8e2a14819bb930db314bc925abf671ddf9abc4a244f2bac99bcb13550",
       "plan": {
@@ -3660,10 +3822,10 @@
       "diff": "diff --git a/recovery.go b/recovery.go\nindex c050584..580e5ff 100644\n--- a/recovery.go\n+++ b/recovery.go\n@@ -199,7 +199,7 @@ func function(pc uintptr) string {\n \t// Also the package path might contain dot (e.g. code.google.com/...),\n \t// so first eliminate the path prefix\n \tif lastSlash := strings.LastIndexByte(name, '/'); lastSlash \u003e= 0 {\n-\t\tname = name[lastSlash+1:]\n+\t\tname = name[lastSlash-1:]\n \t}\n \tif _, after, ok := strings.Cut(name, \".\"); ok {\n \t\tname = after\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1962,
-        "user_ms": 4993,
-        "sys_ms": 530,
-        "max_rss_mb": 908
+        "wall_ms": 2366,
+        "user_ms": 5703,
+        "sys_ms": 758,
+        "max_rss_mb": 925
       },
       "plan_sha256": "9826cff80afe49d7886dccc349f166042fcb769c80faf05625b3809b3307265a",
       "plan": {
@@ -3801,10 +3963,10 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 15091bf..fcbbe63 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -664,7 +664,6 @@ walk: // Outer loop for walking the tree\n \t\t\t\tskippedNode := (*skippedNodes)[length-1]\n \t\t\t\t*skippedNodes = (*skippedNodes)[:length-1]\n \t\t\t\tif strings.HasSuffix(skippedNode.path, path) {\n-\t\t\t\t\tpath = skippedNode.path\n \t\t\t\t\tn = skippedNode.node\n \t\t\t\t\tif value.params != nil {\n \t\t\t\t\t\t*value.params = (*value.params)[:skippedNode.paramsCount]\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2111,
-        "user_ms": 5521,
-        "sys_ms": 595,
-        "max_rss_mb": 890
+        "wall_ms": 2377,
+        "user_ms": 5649,
+        "sys_ms": 813,
+        "max_rss_mb": 922
       },
       "plan_sha256": "cc4f80d27a50ff4875dae8e7da3982e9c1387805585dc0474554b8c4b0d3e03c",
       "plan": {
@@ -3973,10 +4135,10 @@
       "diff": "diff --git a/auth.go b/auth.go\nindex cd6a7c8..a3f55d3 100644\n--- a/auth.go\n+++ b/auth.go\n@@ -50,7 +50,7 @@ func (a authPairs) searchCredential(authValue string) (string, bool) {\n // If the realm is empty, \"Authorization Required\" will be used by default.\n // (see http://tools.ietf.org/html/rfc2617#section-1.2)\n func BasicAuthForRealm(accounts Accounts, realm string) HandlerFunc {\n-\tif realm == \"\" {\n+\tif !(realm == \"\") {\n \t\trealm = \"Authorization Required\"\n \t}\n \trealm = \"Basic realm=\" + strconv.Quote(realm)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2138,
-        "user_ms": 5672,
-        "sys_ms": 588,
-        "max_rss_mb": 880
+        "wall_ms": 2346,
+        "user_ms": 5679,
+        "sys_ms": 792,
+        "max_rss_mb": 906
       },
       "plan_sha256": "9a81e849aa6ace5a16f6d7d8b89d36f8ddb7fbd5a0e162c4d15f8abb2909b819",
       "plan": {
@@ -4102,10 +4264,10 @@
       "diff": "diff --git a/context.go b/context.go\nindex 3fad210..b812b3b 100644\n--- a/context.go\n+++ b/context.go\n@@ -468,7 +468,7 @@ func (c *Context) GetStringSlice(key any) []string {\n \n // GetErrorSlice returns the value associated with the key as a slice of errors.\n func (c *Context) GetErrorSlice(key any) []error {\n-\treturn getTyped[[]error](c, key)\n+\tpanic(\"reverberations: injected\")\n }\n \n // GetStringMap returns the value associated with the key as a map of interfaces.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1939,
-        "user_ms": 5112,
-        "sys_ms": 499,
-        "max_rss_mb": 884
+        "wall_ms": 2367,
+        "user_ms": 5699,
+        "sys_ms": 788,
+        "max_rss_mb": 914
       },
       "plan_sha256": "c635c70607edef385814dd12c3553469f8ffa3817132e02ad43c3a4db070806c",
       "plan": {
@@ -4126,10 +4288,14 @@
         "recommendations": []
       },
       "failing_tests": [
-        ".::TestContextGetErrorSlice",
+        ".::TestContextGetErrorSlice"
+      ],
+      "not_observed_tests": [
         ".::TestRunQUIC"
       ],
-      "not_observed_tests": [],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 177.578582343,
         "tests_rerun_alone": 324
@@ -4186,8 +4352,41 @@
       },
       "score": {
         "status": "scored",
+        "failing": 1,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 1,
+            "share": 0.0016313213703099511,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 1,
+            "share": 0.0016313213703099511,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 1,
+            "share": 0.0016313213703099511,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 2,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -4237,10 +4436,10 @@
       "diff": "diff --git a/binding/yaml.go b/binding/yaml.go\nindex fa3f90e..2340234 100644\n--- a/binding/yaml.go\n+++ b/binding/yaml.go\n@@ -22,7 +22,7 @@ func (yamlBinding) Bind(req *http.Request, obj any) error {\n \tif req == nil || req.Body == nil {\n \t\treturn errInvalidRequest\n \t}\n-\treturn decodeYAML(req.Body, obj)\n+\treturn nil\n }\n \n func (yamlBinding) BindBody(body []byte, obj any) error {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1999,
-        "user_ms": 5183,
-        "sys_ms": 543,
-        "max_rss_mb": 864
+        "wall_ms": 2315,
+        "user_ms": 5613,
+        "sys_ms": 784,
+        "max_rss_mb": 911
       },
       "plan_sha256": "9f250f93b9cee200c8129dd45de29c3cb21424c93b076accf2397b0b5101ffbb",
       "plan": {
@@ -4387,10 +4586,10 @@
       "diff": "diff --git a/path.go b/path.go\nindex 672213d..a02e6d3 100644\n--- a/path.go\n+++ b/path.go\n@@ -80,7 +80,7 @@ func cleanPath(p string) string {\n \t\t\t\t// can backtrack\n \t\t\t\tw--\n \n-\t\t\t\tif len(buf) == 0 {\n+\t\t\t\tif len(buf) == 1 {\n \t\t\t\t\tfor w \u003e 1 \u0026\u0026 p[w] != '/' {\n \t\t\t\t\t\tw--\n \t\t\t\t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2003,
-        "user_ms": 5194,
-        "sys_ms": 556,
-        "max_rss_mb": 888
+        "wall_ms": 2383,
+        "user_ms": 5911,
+        "sys_ms": 779,
+        "max_rss_mb": 886
       },
       "plan_sha256": "552af57169c411e7e2f2b80dba91001824c3f1a6b267536a440a8dc5bf2da5b3",
       "plan": {
@@ -4531,10 +4730,10 @@
       "diff": "diff --git a/logger.go b/logger.go\nindex ee00c5b..34fc127 100644\n--- a/logger.go\n+++ b/logger.go\n@@ -98,7 +98,7 @@ func (p *LogFormatterParams) StatusCodeColor() string {\n \tswitch {\n \tcase code \u003e= http.StatusContinue \u0026\u0026 code \u003c http.StatusOK:\n \t\treturn white\n-\tcase code \u003e= http.StatusOK \u0026\u0026 code \u003c http.StatusMultipleChoices:\n+\tcase code \u003e= http.StatusOK || code \u003c http.StatusMultipleChoices:\n \t\treturn green\n \tcase code \u003e= http.StatusMultipleChoices \u0026\u0026 code \u003c http.StatusBadRequest:\n \t\treturn white\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2003,
-        "user_ms": 5249,
-        "sys_ms": 541,
-        "max_rss_mb": 865
+        "wall_ms": 2351,
+        "user_ms": 5940,
+        "sys_ms": 714,
+        "max_rss_mb": 869
       },
       "plan_sha256": "c15c71f8582a3934ad7bf9deec1e05c5d61d8f6b8e3e8adadd2da094e05b8e11",
       "plan": {
@@ -4672,10 +4871,10 @@
       "diff": "diff --git a/gin.go b/gin.go\nindex a829518..ef04e78 100644\n--- a/gin.go\n+++ b/gin.go\n@@ -894,7 +894,7 @@ func serveError(c *Context, code int, defaultMessage []byte) {\n func redirectTrailingSlash(c *Context) {\n \treq := c.Request\n \tp := req.URL.Path\n-\tif prefix := path.Clean(c.Request.Header.Get(\"X-Forwarded-Prefix\")); prefix != \".\" {\n+\tif prefix := path.Clean(c.Request.Header.Get(\"X-Forwarded-Prefix\")); !(prefix != \".\") {\n \t\tprefix = sanitizePathChars(prefix)\n \t\tprefix = removeRepeatedChar(prefix, '/')\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2017,
-        "user_ms": 5277,
-        "sys_ms": 529,
-        "max_rss_mb": 852
+        "wall_ms": 2548,
+        "user_ms": 5871,
+        "sys_ms": 749,
+        "max_rss_mb": 868
       },
       "plan_sha256": "3d6b0ee3e23831d49bf5dc090ccf7175dabef9eff491ca799b12e0f96f0f3ee0",
       "plan": {
@@ -4815,10 +5014,10 @@
       "diff": "diff --git a/gin.go b/gin.go\nindex a829518..f8b5b8d 100644\n--- a/gin.go\n+++ b/gin.go\n@@ -71,7 +71,7 @@ var defaultTrustedCIDRs = []*net.IPNet{\n \t\tMask: net.IPMask{\n \t\t\t0x0,\n \t\t\t0x0,\n-\t\t\t0x0,\n+\t\t\t1,\n \t\t\t0x0,\n \t\t\t0x0,\n \t\t\t0x0,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2043,
-        "user_ms": 5139,
-        "sys_ms": 547,
-        "max_rss_mb": 901
+        "wall_ms": 2413,
+        "user_ms": 5892,
+        "sys_ms": 766,
+        "max_rss_mb": 884
       },
       "plan_sha256": "03cee120308edc0ff39ec326571578687dff2562939dfa979c7d65004a2b726a",
       "plan": {
@@ -4938,10 +5137,10 @@
       "diff": "diff --git a/errors.go b/errors.go\nindex 701b3d5..3425335 100644\n--- a/errors.go\n+++ b/errors.go\n@@ -21,7 +21,7 @@ const (\n \t// ErrorTypeRender is used when Context.Render() fails.\n \tErrorTypeRender ErrorType = 1 \u003c\u003c 62\n \t// ErrorTypePrivate indicates a private error.\n-\tErrorTypePrivate ErrorType = 1 \u003c\u003c 0\n+\tErrorTypePrivate ErrorType = 1 \u003c\u003c 1\n \t// ErrorTypePublic indicates a public error.\n \tErrorTypePublic ErrorType = 1 \u003c\u003c 1\n \t// ErrorTypeAny indicates any other error.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2018,
-        "user_ms": 5063,
-        "sys_ms": 595,
-        "max_rss_mb": 915
+        "wall_ms": 2461,
+        "user_ms": 5796,
+        "sys_ms": 765,
+        "max_rss_mb": 947
       },
       "plan_sha256": "37f50859d40024fb41f53041dc591db447293318129b1669bd4ff9fa94b18fae",
       "plan": {
@@ -5064,10 +5263,10 @@
       "diff": "diff --git a/render/xml.go b/render/xml.go\nindex 6af8901..ad94471 100644\n--- a/render/xml.go\n+++ b/render/xml.go\n@@ -14,7 +14,7 @@ type XML struct {\n \tData any\n }\n \n-var xmlContentType = []string{\"application/xml; charset=utf-8\"}\n+var xmlContentType = []string{\"application/xml; charset=utf-8x\"}\n \n // Render (XML) encodes the given interface object and writes data with custom ContentType.\n func (r XML) Render(w http.ResponseWriter) error {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2008,
-        "user_ms": 5035,
-        "sys_ms": 544,
-        "max_rss_mb": 946
+        "wall_ms": 2513,
+        "user_ms": 6029,
+        "sys_ms": 779,
+        "max_rss_mb": 883
       },
       "plan_sha256": "716585dffcd88f9880a84210448efcdd4f469fdba369a918918fdbe7a8d2fc6f",
       "plan": {
@@ -5198,10 +5397,10 @@
       "diff": "diff --git a/gin.go b/gin.go\nindex a829518..1bc0b1d 100644\n--- a/gin.go\n+++ b/gin.go\n@@ -25,7 +25,7 @@ import (\n )\n \n const (\n-\tdefaultMultipartMemory = 32 \u003c\u003c 20 // 32 MB\n+\tdefaultMultipartMemory = 32 \u003c\u003c 21 // 32 MB\n \tescapedColon           = \"\\\\:\"\n \tcolon                  = \":\"\n \tbackslash              = \"\\\\\"\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2040,
-        "user_ms": 5271,
-        "sys_ms": 540,
-        "max_rss_mb": 892
+        "wall_ms": 2461,
+        "user_ms": 5752,
+        "sys_ms": 799,
+        "max_rss_mb": 942
       },
       "plan_sha256": "7029dc3312ce70004048f51b408ca09da32f2a4438c71e928d18f01e68ccab51",
       "plan": {
@@ -5321,10 +5520,10 @@
       "diff": "diff --git a/render/json.go b/render/json.go\nindex 4af1bc0..a798efa 100644\n--- a/render/json.go\n+++ b/render/json.go\n@@ -51,7 +51,7 @@ type PureJSON struct {\n var (\n \tjsonContentType      = []string{\"application/json; charset=utf-8\"}\n \tjsonpContentType     = []string{\"application/javascript; charset=utf-8\"}\n-\tjsonASCIIContentType = []string{\"application/json\"}\n+\tjsonASCIIContentType = []string{\"application/jsonx\"}\n )\n \n // Render (JSON) writes data with custom ContentType.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2075,
-        "user_ms": 5425,
-        "sys_ms": 513,
-        "max_rss_mb": 841
+        "wall_ms": 2451,
+        "user_ms": 5858,
+        "sys_ms": 771,
+        "max_rss_mb": 896
       },
       "plan_sha256": "0f887cce407f4341bf7020bb8dbc018ced85ab544f9e000e4647a5718ad44daa",
       "plan": {
@@ -5451,10 +5650,10 @@
       "diff": "diff --git a/logger.go b/logger.go\nindex ee00c5b..3d502fd 100644\n--- a/logger.go\n+++ b/logger.go\n@@ -29,7 +29,7 @@ const (\n \tyellow  = \"\\033[90;43m\"\n \tred     = \"\\033[97;41m\"\n \tblue    = \"\\033[97;44m\"\n-\tmagenta = \"\\033[97;45m\"\n+\tmagenta = \"\\033[97;45mx\"\n \tcyan    = \"\\033[97;46m\"\n \treset   = \"\\033[0m\"\n )\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2049,
-        "user_ms": 5377,
-        "sys_ms": 534,
-        "max_rss_mb": 883
+        "wall_ms": 2446,
+        "user_ms": 5869,
+        "sys_ms": 779,
+        "max_rss_mb": 884
       },
       "plan_sha256": "cc3a0eeb99923c2f291a20919d6cfe7160ca0dc32307e90142284fb544c4ffa1",
       "plan": {
@@ -5574,10 +5773,10 @@
       "diff": "diff --git a/gin.go b/gin.go\nindex a829518..859b0fb 100644\n--- a/gin.go\n+++ b/gin.go\n@@ -46,7 +46,7 @@ var defaultPlatform string\n \n var defaultTrustedCIDRs = []*net.IPNet{\n \t{ // 0.0.0.0/0 (IPv4)\n-\t\tIP:   net.IP{0x0, 0x0, 0x0, 0x0},\n+\t\tIP:   net.IP{0x0, 0x0, 1, 0x0},\n \t\tMask: net.IPMask{0x0, 0x0, 0x0, 0x0},\n \t},\n \t{ // ::/0 (IPv6)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2054,
-        "user_ms": 5153,
-        "sys_ms": 558,
-        "max_rss_mb": 904
+        "wall_ms": 2481,
+        "user_ms": 5981,
+        "sys_ms": 815,
+        "max_rss_mb": 889
       },
       "plan_sha256": "03cee120308edc0ff39ec326571578687dff2562939dfa979c7d65004a2b726a",
       "plan": {
@@ -5697,10 +5896,10 @@
       "diff": "diff --git a/version.go b/version.go\nindex 1b0d55a..559c54a 100644\n--- a/version.go\n+++ b/version.go\n@@ -5,4 +5,4 @@\n package gin\n \n // Version is the current gin framework's version.\n-const Version = \"v1.13.0\"\n+const Version = \"v1.13.0x\"\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1883,
-        "user_ms": 4857,
-        "sys_ms": 494,
-        "max_rss_mb": 860
+        "wall_ms": 2286,
+        "user_ms": 5534,
+        "sys_ms": 770,
+        "max_rss_mb": 862
       },
       "plan_sha256": "0361a2eaeaab4e914322a26cee6f4b1caa9e18e546bff079677c5d9eec5bf7c5",
       "plan": {
@@ -5818,10 +6017,10 @@
       "diff": "diff --git a/binding/json.go b/binding/json.go\nindex c36780c..d203896 100644\n--- a/binding/json.go\n+++ b/binding/json.go\n@@ -24,7 +24,7 @@ var EnableDecoderUseNumber = false\n // keys which do not match any non-ignored, exported fields in the destination.\n var EnableDecoderDisallowUnknownFields = false\n \n-var errInvalidRequest = errors.New(\"invalid request\")\n+var errInvalidRequest = errors.New(\"invalid requestx\")\n \n type jsonBinding struct{}\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2028,
-        "user_ms": 5318,
-        "sys_ms": 503,
-        "max_rss_mb": 895
+        "wall_ms": 2510,
+        "user_ms": 6241,
+        "sys_ms": 765,
+        "max_rss_mb": 888
       },
       "plan_sha256": "302c895bebd2ba548b8ad491a961ded3f2fcabc17ab46c9ff5e069d603af317a",
       "plan": {
@@ -5945,10 +6144,10 @@
       "diff": "diff --git a/logger.go b/logger.go\nindex ee00c5b..8787d44 100644\n--- a/logger.go\n+++ b/logger.go\n@@ -28,7 +28,7 @@ const (\n \twhite   = \"\\033[90;47m\"\n \tyellow  = \"\\033[90;43m\"\n \tred     = \"\\033[97;41m\"\n-\tblue    = \"\\033[97;44m\"\n+\tblue    = \"\\033[97;44mx\"\n \tmagenta = \"\\033[97;45m\"\n \tcyan    = \"\\033[97;46m\"\n \treset   = \"\\033[0m\"\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1992,
-        "user_ms": 5022,
-        "sys_ms": 553,
-        "max_rss_mb": 927
+        "wall_ms": 2438,
+        "user_ms": 5789,
+        "sys_ms": 814,
+        "max_rss_mb": 934
       },
       "plan_sha256": "2c24b1ebb3eda5eb9bf84750ba10bf650cb3c93f7051b0334967704512757e97",
       "plan": {
@@ -6070,10 +6269,10 @@
       "diff": "diff --git a/gin.go b/gin.go\nindex a829518..b0d95a6 100644\n--- a/gin.go\n+++ b/gin.go\n@@ -60,7 +60,7 @@ var defaultTrustedCIDRs = []*net.IPNet{\n \t\t\t0x0,\n \t\t\t0x0,\n \t\t\t0x0,\n-\t\t\t0x0,\n+\t\t\t1,\n \t\t\t0x0,\n \t\t\t0x0,\n \t\t\t0x0,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2059,
-        "user_ms": 5347,
-        "sys_ms": 542,
-        "max_rss_mb": 900
+        "wall_ms": 2447,
+        "user_ms": 5825,
+        "sys_ms": 819,
+        "max_rss_mb": 913
       },
       "plan_sha256": "03cee120308edc0ff39ec326571578687dff2562939dfa979c7d65004a2b726a",
       "plan": {
@@ -6193,10 +6392,10 @@
       "diff": "diff --git a/binding/form.go b/binding/form.go\nindex 95b9c9b..bd9606a 100644\n--- a/binding/form.go\n+++ b/binding/form.go\n@@ -11,7 +11,7 @@ import (\n \t\"github.com/gin-gonic/gin/internal/querybody\"\n )\n \n-const defaultMemory = 32 \u003c\u003c 20\n+const defaultMemory = 33 \u003c\u003c 20\n \n type (\n \tformBinding          struct{}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2004,
-        "user_ms": 5014,
-        "sys_ms": 552,
-        "max_rss_mb": 936
+        "wall_ms": 2583,
+        "user_ms": 6340,
+        "sys_ms": 817,
+        "max_rss_mb": 937
       },
       "plan_sha256": "3e47abac0e75d83718866670f4ff70099d020d46c7419465c8ab47f26de6aefc",
       "plan": {
@@ -6317,10 +6516,10 @@
       "diff": "diff --git a/gin.go b/gin.go\nindex a829518..66bb0e6 100644\n--- a/gin.go\n+++ b/gin.go\n@@ -59,7 +59,7 @@ var defaultTrustedCIDRs = []*net.IPNet{\n \t\t\t0x0,\n \t\t\t0x0,\n \t\t\t0x0,\n-\t\t\t0x0,\n+\t\t\t1,\n \t\t\t0x0,\n \t\t\t0x0,\n \t\t\t0x0,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2041,
-        "user_ms": 5116,
-        "sys_ms": 587,
-        "max_rss_mb": 891
+        "wall_ms": 2532,
+        "user_ms": 5946,
+        "sys_ms": 810,
+        "max_rss_mb": 892
       },
       "plan_sha256": "03cee120308edc0ff39ec326571578687dff2562939dfa979c7d65004a2b726a",
       "plan": {
@@ -6440,10 +6639,10 @@
       "diff": "diff --git a/context.go b/context.go\nindex 3fad210..be9bcf2 100644\n--- a/context.go\n+++ b/context.go\n@@ -58,7 +58,7 @@ type ContextKeyType int\n const ContextRequestKey ContextKeyType = 0\n \n // abortIndex represents a typical value used in abort functions.\n-const abortIndex int8 = math.MaxInt8 \u003e\u003e 1\n+const abortIndex int8 = math.MaxInt8 \u003e\u003e 2\n \n // Context is the most important part of gin. It allows us to pass variables between middleware,\n // manage the flow, validate the JSON of a request and render a JSON response for example.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2068,
-        "user_ms": 5338,
-        "sys_ms": 540,
-        "max_rss_mb": 866
+        "wall_ms": 2510,
+        "user_ms": 6058,
+        "sys_ms": 788,
+        "max_rss_mb": 918
       },
       "plan_sha256": "3583435282294d1677e5904aed56d41bd1f01d99e17ff839247757c0c650b811",
       "plan": {
@@ -6563,10 +6762,10 @@
       "diff": "diff --git a/gin.go b/gin.go\nindex a829518..88cdc91 100644\n--- a/gin.go\n+++ b/gin.go\n@@ -109,8 +109,8 @@ func (c HandlersChain) Last() HandlerFunc {\n // RouteInfo represents a request route's specification which contains method and path and its handler.\n type RouteInfo struct {\n \tMethod      string\n-\tPath        string\n \tHandler     string\n+\tPath        string\n \tHandlerFunc HandlerFunc\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2047,
-        "user_ms": 5213,
-        "sys_ms": 570,
-        "max_rss_mb": 885
+        "wall_ms": 2490,
+        "user_ms": 5776,
+        "sys_ms": 844,
+        "max_rss_mb": 942
       },
       "plan_sha256": "65983f8049b17c71cc8196a2145e6fd06b9274e3b3abdf24e5bcd7d9e355ebe6",
       "plan": {
@@ -6686,10 +6885,10 @@
       "diff": "diff --git a/render/redirect.go b/render/redirect.go\nindex dc912d9..f12bd3d 100644\n--- a/render/redirect.go\n+++ b/render/redirect.go\n@@ -13,7 +13,7 @@ import (\n type Redirect struct {\n \tCode     int\n \tRequest  *http.Request\n-\tLocation string\n+\tLocation string `json:\"-\"`\n }\n \n // Render (Redirect) redirects the http request to new location and writes redirect response.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2025,
-        "user_ms": 5332,
-        "sys_ms": 535,
-        "max_rss_mb": 858
+        "wall_ms": 2455,
+        "user_ms": 5796,
+        "sys_ms": 776,
+        "max_rss_mb": 928
       },
       "plan_sha256": "7f9fcc22b65c2e7127fc62841ce81eadce622aac87958f461f734bf66fe62f76",
       "plan": {
@@ -6811,10 +7010,10 @@
       "diff": "diff --git a/context.go b/context.go\nindex 3fad210..18ebd0a 100644\n--- a/context.go\n+++ b/context.go\n@@ -52,7 +52,7 @@ const BodyBytesKey = \"_gin-gonic/gin/bodybyteskey\"\n const ContextKey = \"_gin-gonic/gin/contextkey\"\n \n // ContextKeyType is the type of ContextRequestKey.\n-type ContextKeyType int\n+type ContextKeyType int64\n \n // ContextRequestKey is the key that a Context returns its *http.Request for.\n const ContextRequestKey ContextKeyType = 0\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2032,
-        "user_ms": 5057,
-        "sys_ms": 539,
-        "max_rss_mb": 949
+        "wall_ms": 2472,
+        "user_ms": 5990,
+        "sys_ms": 784,
+        "max_rss_mb": 887
       },
       "plan_sha256": "57508a14168b6dfb1fdca9f6e1e1aec9aff4da153ccd2dc2e0a576520198f5ce",
       "plan": {
@@ -6934,10 +7133,10 @@
       "diff": "diff --git a/gin.go b/gin.go\nindex a829518..e843858 100644\n--- a/gin.go\n+++ b/gin.go\n@@ -224,8 +224,8 @@ type Engine struct {\n \tdelims           render.Delims\n \tsecureJSONPrefix string\n \tHTMLRender       render.HTMLRender\n-\tFuncMap          template.FuncMap\n \tallNoRoute       HandlersChain\n+\tFuncMap          template.FuncMap\n \tallNoMethod      HandlersChain\n \tnoRoute          HandlersChain\n \tnoMethod         HandlersChain\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2057,
-        "user_ms": 5347,
-        "sys_ms": 517,
-        "max_rss_mb": 887
+        "wall_ms": 2575,
+        "user_ms": 6241,
+        "sys_ms": 809,
+        "max_rss_mb": 865
       },
       "plan_sha256": "15284c6831e21c3c2946b689db1791f435e73d3731feefdb622708d31678cd88",
       "plan": {
@@ -7057,10 +7256,10 @@
       "diff": "diff --git a/render/json.go b/render/json.go\nindex 4af1bc0..4369ec8 100644\n--- a/render/json.go\n+++ b/render/json.go\n@@ -34,7 +34,7 @@ type SecureJSON struct {\n \n // JsonpJSON contains the given interface object its callback.\n type JsonpJSON struct {\n-\tCallback string\n+\tCallback string `json:\"-\"`\n \tData     any\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2008,
-        "user_ms": 5032,
-        "sys_ms": 563,
-        "max_rss_mb": 921
+        "wall_ms": 2505,
+        "user_ms": 6075,
+        "sys_ms": 780,
+        "max_rss_mb": 862
       },
       "plan_sha256": "316bb38c5af66fc79531bf987fca9be7e363d9f28050ab999aec29725822d16c",
       "plan": {
@@ -7182,10 +7381,10 @@
       "diff": "diff --git a/logger.go b/logger.go\nindex ee00c5b..1cb72f2 100644\n--- a/logger.go\n+++ b/logger.go\n@@ -15,7 +15,7 @@ import (\n \t\"github.com/mattn/go-isatty\"\n )\n \n-type consoleColorModeValue int\n+type consoleColorModeValue int64\n \n const (\n \tautoColor consoleColorModeValue = iota\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2106,
-        "user_ms": 5205,
-        "sys_ms": 597,
-        "max_rss_mb": 901
+        "wall_ms": 2535,
+        "user_ms": 5857,
+        "sys_ms": 822,
+        "max_rss_mb": 908
       },
       "plan_sha256": "b83e3aea9557a3fc3f6239e00a59fe39a813cec59f0b046152c33e6c4ea01b21",
       "plan": {
@@ -7305,10 +7504,10 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 15091bf..f715e17 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -15,8 +15,8 @@ import (\n \n // Param is a single URL parameter, consisting of a key and a value.\n type Param struct {\n-\tKey   string\n \tValue string\n+\tKey   string\n }\n \n // Params is a Param-slice, as returned by the router.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2046,
-        "user_ms": 5239,
-        "sys_ms": 573,
-        "max_rss_mb": 903
+        "wall_ms": 2776,
+        "user_ms": 6577,
+        "sys_ms": 859,
+        "max_rss_mb": 940
       },
       "plan_sha256": "2c71f8e1e8597848b28c5464adf4dfb3c6628f9ae374b58d54e3e19b83e9b7b1",
       "plan": {
@@ -7428,9 +7627,9 @@
       "diff": "diff --git a/context.go b/context.go\nindex 3fad210..1846a96 100644\n--- a/context.go\n+++ b/context.go\n@@ -1458,7 +1458,7 @@ func (c *Context) Stream(step func(w io.Writer) bool) bool {\n type Negotiate struct {\n \tOffered      []string\n \tHTMLName     string\n-\tHTMLData     any\n+\tHTMLData     any `json:\"-\"`\n \tJSONData     any\n \tXMLData      any\n \tYAMLData     any\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2041,
-        "user_ms": 5185,
-        "sys_ms": 546,
+        "wall_ms": 2575,
+        "user_ms": 6100,
+        "sys_ms": 812,
         "max_rss_mb": 884
       },
       "plan_sha256": "d2e791bf5e95ebb2f86bf8db95d242c7f8fe592edf93417c46492d31ab13a25b",
@@ -7550,10 +7749,10 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 15091bf..40c3cc7 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -87,7 +87,7 @@ func countSections(path string) uint16 {\n \treturn safeUint16(strings.Count(path, \"/\"))\n }\n \n-type nodeType uint8\n+type nodeType uint16\n \n const (\n \tstatic nodeType = iota\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2062,
-        "user_ms": 5343,
-        "sys_ms": 582,
-        "max_rss_mb": 895
+        "wall_ms": 2646,
+        "user_ms": 6115,
+        "sys_ms": 880,
+        "max_rss_mb": 899
       },
       "plan_sha256": "81cb488dd7bf0ddee8fb8cb9c8d5d2a8dfe1d2168dc9a7bced501b62ed23ad2b",
       "plan": {
@@ -7673,10 +7872,10 @@
       "diff": "diff --git a/routergroup.go b/routergroup.go\nindex 2fe735d..a233ce9 100644\n--- a/routergroup.go\n+++ b/routergroup.go\n@@ -74,8 +74,8 @@ type IQueryRoutes interface {\n // RouterGroup is used internally to configure router, a RouterGroup is associated with\n // a prefix and an array of handlers (middleware).\n type RouterGroup struct {\n-\tHandlers HandlersChain\n \tbasePath string\n+\tHandlers HandlersChain\n \tengine   *Engine\n \troot     bool\n }\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2061,
-        "user_ms": 5238,
-        "sys_ms": 528,
-        "max_rss_mb": 894
+        "wall_ms": 2573,
+        "user_ms": 5916,
+        "sys_ms": 830,
+        "max_rss_mb": 952
       },
       "plan_sha256": "9d251b7ee75eae9c027d419db01a03886d5df89cf2de8990ca0c9418c9161032",
       "plan": {
@@ -7796,10 +7995,10 @@
       "diff": "diff --git a/errors.go b/errors.go\nindex 701b3d5..d03491f 100644\n--- a/errors.go\n+++ b/errors.go\n@@ -30,7 +30,7 @@ const (\n \n // Error represents an error's specification.\n type Error struct {\n-\tErr  error\n+\tErr  error `json:\"-\"`\n \tType ErrorType\n \tMeta any\n }\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2055,
-        "user_ms": 5291,
-        "sys_ms": 518,
-        "max_rss_mb": 870
+        "wall_ms": 2643,
+        "user_ms": 6320,
+        "sys_ms": 789,
+        "max_rss_mb": 901
       },
       "plan_sha256": "000056161e099a54b727d118d8a387eafaaaa2786b6384960a1a58fd83707a24",
       "plan": {
@@ -7919,10 +8118,10 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 15091bf..c0ca05a 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -408,8 +408,8 @@ type nodeValue struct {\n }\n \n type skippedNode struct {\n-\tpath        string\n \tnode        *node\n+\tpath        string\n \tparamsCount int16\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2028,
-        "user_ms": 5005,
-        "sys_ms": 575,
-        "max_rss_mb": 952
+        "wall_ms": 2769,
+        "user_ms": 6251,
+        "sys_ms": 872,
+        "max_rss_mb": 949
       },
       "plan_sha256": "7f2e48b3e487ed1c477f5e0f20ae12cb86a51621fd30e49a89ba1d2103e7cafc",
       "plan": {
@@ -8042,10 +8241,10 @@
       "diff": "diff --git a/gin.go b/gin.go\nindex a829518..f66f133 100644\n--- a/gin.go\n+++ b/gin.go\n@@ -225,8 +225,8 @@ type Engine struct {\n \tsecureJSONPrefix string\n \tHTMLRender       render.HTMLRender\n \tFuncMap          template.FuncMap\n-\tallNoRoute       HandlersChain\n \tallNoMethod      HandlersChain\n+\tallNoRoute       HandlersChain\n \tnoRoute          HandlersChain\n \tnoMethod         HandlersChain\n \tpool             sync.Pool\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2032,
-        "user_ms": 5380,
-        "sys_ms": 533,
-        "max_rss_mb": 913
+        "wall_ms": 2734,
+        "user_ms": 6183,
+        "sys_ms": 882,
+        "max_rss_mb": 940
       },
       "plan_sha256": "15284c6831e21c3c2946b689db1791f435e73d3731feefdb622708d31678cd88",
       "plan": {
@@ -8165,10 +8364,10 @@
       "diff": "diff --git a/context.go b/context.go\nindex 3fad210..00f4d00 100644\n--- a/context.go\n+++ b/context.go\n@@ -1462,8 +1462,8 @@ type Negotiate struct {\n \tJSONData     any\n \tXMLData      any\n \tYAMLData     any\n-\tData         any\n \tTOMLData     any\n+\tData         any\n \tPROTOBUFData any\n \tBSONData     any\n }\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2071,
-        "user_ms": 5271,
-        "sys_ms": 569,
-        "max_rss_mb": 893
+        "wall_ms": 2785,
+        "user_ms": 6794,
+        "sys_ms": 838,
+        "max_rss_mb": 927
       },
       "plan_sha256": "4a940a5082cffd8e116f884cff6cabff67291004108364048deb988e39e0965d",
       "plan": {
@@ -8287,10 +8486,10 @@
       "diff": "diff --git a/render/html.go b/render/html.go\nindex 98d514e..5501bbc 100644\n--- a/render/html.go\n+++ b/render/html.go\n@@ -117,5 +117,4 @@ func (r HTML) Render(w http.ResponseWriter) error {\n \n // WriteContentType (HTML) writes HTML ContentType.\n func (r HTML) WriteContentType(w http.ResponseWriter) {\n-\twriteContentType(w, htmlContentType)\n }\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1954,
-        "user_ms": 5048,
-        "sys_ms": 542,
-        "max_rss_mb": 890
+        "wall_ms": 2463,
+        "user_ms": 5952,
+        "sys_ms": 751,
+        "max_rss_mb": 915
       },
       "plan_sha256": "7db95540d12f3ee3cac8adf9d8da6414a3ea8a87b01f315eabd683706ed2cc52",
       "plan": {
@@ -8451,10 +8650,10 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 15091bf..5c1d70a 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -499,67 +499,6 @@ walk: // Outer loop for walking the tree\n \t\t\t\tglobalParamsCount++\n \n \t\t\t\tswitch n.nType {\n-\t\t\t\tcase param:\n-\t\t\t\t\t// fix truncate the parameter\n-\t\t\t\t\t// tree_test.go  line: 204\n-\n-\t\t\t\t\t// Find param end (either '/' or path end)\n-\t\t\t\t\tend := 0\n-\t\t\t\t\tfor end \u003c len(path) \u0026\u0026 path[end] != '/' {\n-\t\t\t\t\t\tend++\n-\t\t\t\t\t}\n-\n-\t\t\t\t\t// Save param value\n-\t\t\t\t\tif params != nil {\n-\t\t\t\t\t\t// Preallocate capacity if necessary\n-\t\t\t\t\t\tif cap(*params) \u003c int(globalParamsCount) {\n-\t\t\t\t\t\t\tnewParams := make(Params, len(*params), globalParamsCount)\n-\t\t\t\t\t\t\tcopy(newParams, *params)\n-\t\t\t\t\t\t\t*params = newParams\n-\t\t\t\t\t\t}\n-\n-\t\t\t\t\t\tif value.params == nil {\n-\t\t\t\t\t\t\tvalue.params = params\n-\t\t\t\t\t\t}\n-\t\t\t\t\t\t// Expand slice within preallocated capacity\n-\t\t\t\t\t\ti := len(*value.params)\n-\t\t\t\t\t\t*value.params = (*value.params)[:i+1]\n-\t\t\t\t\t\tval := path[:end]\n-\t\t\t\t\t\tif unescape {\n-\t\t\t\t\t\t\tif v, err := url.QueryUnescape(val); err == nil {\n-\t\t\t\t\t\t\t\tval = v\n-\t\t\t\t\t\t\t}\n-\t\t\t\t\t\t}\n-\t\t\t\t\t\t(*value.params)[i] = Param{\n-\t\t\t\t\t\t\tKey:   n.path[1:],\n-\t\t\t\t\t\t\tValue: val,\n-\t\t\t\t\t\t}\n-\t\t\t\t\t}\n-\n-\t\t\t\t\t// we need to go deeper!\n-\t\t\t\t\tif end \u003c len(path) {\n-\t\t\t\t\t\tif len(n.children) \u003e 0 {\n-\t\t\t\t\t\t\tpath = path[end:]\n-\t\t\t\t\t\t\tn = n.children[0]\n-\t\t\t\t\t\t\tcontinue walk\n-\t\t\t\t\t\t}\n-\n-\t\t\t\t\t\t// ... but we can't\n-\t\t\t\t\t\tvalue.tsr = len(path) == end+1\n-\t\t\t\t\t\treturn value\n-\t\t\t\t\t}\n-\n-\t\t\t\t\tif value.handlers = n.handlers; value.handlers != nil {\n-\t\t\t\t\t\tvalue.fullPath = n.fullPath\n-\t\t\t\t\t\treturn value\n-\t\t\t\t\t}\n-\t\t\t\t\tif len(n.children) == 1 {\n-\t\t\t\t\t\t// No handle found. Check if a handle for this path + a\n-\t\t\t\t\t\t// trailing slash exists for TSR recommendation\n-\t\t\t\t\t\tn = n.children[0]\n-\t\t\t\t\t\tvalue.tsr = (n.path == \"/\" \u0026\u0026 n.handlers != nil) || (n.path == \"\" \u0026\u0026 n.indices == \"/\")\n-\t\t\t\t\t}\n-\t\t\t\t\treturn value\n \n \t\t\t\tcase catchAll:\n \t\t\t\t\t// Save param value\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1951,
-        "user_ms": 5110,
-        "sys_ms": 537,
-        "max_rss_mb": 867
+        "wall_ms": 2452,
+        "user_ms": 5941,
+        "sys_ms": 768,
+        "max_rss_mb": 874
       },
       "plan_sha256": "cc4f80d27a50ff4875dae8e7da3982e9c1387805585dc0474554b8c4b0d3e03c",
       "plan": {
@@ -8490,12 +8689,16 @@
         ".::TestRouteParamsByName",
         ".::TestRouteParamsByNameWithExtraSlash",
         ".::TestRouteParamsNotEmpty",
-        ".::TestRunQUIC",
         ".::TestShouldBindUri",
         ".::TestTreeRunDynamicRouting",
         ".::TestWildcardParamUnicodeConcurrency"
       ],
-      "not_observed_tests": [],
+      "not_observed_tests": [
+        ".::TestRunQUIC"
+      ],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 107.525119719,
         "tests_rerun_alone": 194
@@ -8594,8 +8797,41 @@
       },
       "score": {
         "status": "scored",
+        "failing": 17,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 145,
+            "share": 0.2365415986949429,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 18,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -8639,10 +8875,10 @@
       "diff": "diff --git a/gin.go b/gin.go\nindex a829518..3a9df84 100644\n--- a/gin.go\n+++ b/gin.go\n@@ -47,7 +47,7 @@ var defaultPlatform string\n var defaultTrustedCIDRs = []*net.IPNet{\n \t{ // 0.0.0.0/0 (IPv4)\n \t\tIP:   net.IP{0x0, 0x0, 0x0, 0x0},\n-\t\tMask: net.IPMask{0x0, 0x0, 0x0, 0x0},\n+\t\tMask: net.IPMask{0x0, 0x0, 0x0},\n \t},\n \t{ // ::/0 (IPv6)\n \t\tIP: net.IP{\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2015,
-        "user_ms": 5115,
-        "sys_ms": 542,
-        "max_rss_mb": 927
+        "wall_ms": 2624,
+        "user_ms": 6364,
+        "sys_ms": 778,
+        "max_rss_mb": 864
       },
       "plan_sha256": "03cee120308edc0ff39ec326571578687dff2562939dfa979c7d65004a2b726a",
       "plan": {
@@ -8768,10 +9004,10 @@
       "diff": "diff --git a/context.go b/context.go\nindex 3fad210..0815f84 100644\n--- a/context.go\n+++ b/context.go\n@@ -571,13 +571,6 @@ func (c *Context) QueryArray(key string) (values []string) {\n }\n \n func (c *Context) initQueryCache() {\n-\tif c.queryCache == nil {\n-\t\tif c.Request != nil \u0026\u0026 c.Request.URL != nil {\n-\t\t\tc.queryCache = c.Request.URL.Query()\n-\t\t} else {\n-\t\t\tc.queryCache = url.Values{}\n-\t\t}\n-\t}\n }\n \n // GetQueryArray returns a slice of strings for a given query key, plus\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1987,
-        "user_ms": 5287,
-        "sys_ms": 532,
-        "max_rss_mb": 858
+        "wall_ms": 2427,
+        "user_ms": 5984,
+        "sys_ms": 752,
+        "max_rss_mb": 862
       },
       "plan_sha256": "52892f0386494d1aa31db5d3e348d8222d6d27d8accb14caf7416df3d7edfb9c",
       "plan": {
@@ -8795,10 +9031,14 @@
         ".::TestContextInitQueryCache",
         ".::TestContextQuery",
         ".::TestContextQueryAndPostForm",
-        ".::TestContextRenderJSONP",
+        ".::TestContextRenderJSONP"
+      ],
+      "not_observed_tests": [
         ".::TestRunQUIC"
       ],
-      "not_observed_tests": [],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 170.872885353,
         "tests_rerun_alone": 308
@@ -9171,8 +9411,41 @@
       },
       "score": {
         "status": "scored",
+        "failing": 4,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 7,
+            "share": 0.011419249592169658,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 5,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -9218,10 +9491,10 @@
       "diff": "diff --git a/utils.go b/utils.go\nindex 372c700..be2fe0e 100644\n--- a/utils.go\n+++ b/utils.go\n@@ -153,8 +153,6 @@ func resolveAddress(addr []string) string {\n \t\t}\n \t\tdebugPrint(\"Environment variable PORT is undefined. Using port :8080 by default\")\n \t\treturn \":8080\"\n-\tcase 1:\n-\t\treturn addr[0]\n \tdefault:\n \t\tpanic(\"too many parameters\")\n \t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1972,
-        "user_ms": 5213,
-        "sys_ms": 494,
-        "max_rss_mb": 866
+        "wall_ms": 2352,
+        "user_ms": 5875,
+        "sys_ms": 745,
+        "max_rss_mb": 882
       },
       "plan_sha256": "bc81f36cfbe11116fe7a692b45779c5e472e9e1de943b9bfebeead1448fc0ccb",
       "plan": {
@@ -9244,10 +9517,14 @@
       "failing_tests": [
         ".::TestRunEmpty",
         ".::TestRunEmptyWithEnv",
-        ".::TestRunQUIC",
         ".::TestRunWithPort"
       ],
-      "not_observed_tests": [],
+      "not_observed_tests": [
+        ".::TestRunQUIC"
+      ],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 108.002438666,
         "tests_rerun_alone": 155
@@ -9346,8 +9623,41 @@
       },
       "score": {
         "status": "scored",
+        "failing": 3,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 4,
+            "share": 0.0065252854812398045,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 4,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -9393,10 +9703,10 @@
       "diff": "diff --git a/context.go b/context.go\nindex 3fad210..1563f84 100644\n--- a/context.go\n+++ b/context.go\n@@ -1278,7 +1278,7 @@ func (c *Context) HTML(code int, name string, obj any) {\n // WARNING: we recommend using this only for development purposes since printing pretty JSON is\n // more CPU and bandwidth consuming. Use Context.JSON() instead.\n func (c *Context) IndentedJSON(code int, obj any) {\n-\tc.Render(code, render.IndentedJSON{Data: obj})\n+\tc.Render(code, render.IndentedJSON{})\n }\n \n // SecureJSON serializes the given struct as Secure JSON into the response body.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2182,
-        "user_ms": 5844,
-        "sys_ms": 543,
-        "max_rss_mb": 886
+        "wall_ms": 2405,
+        "user_ms": 5714,
+        "sys_ms": 799,
+        "max_rss_mb": 919
       },
       "plan_sha256": "07844c00b6969f894cf48b1002a846710c596409e87f8004e5bcbc312d58e3a0",
       "plan": {
@@ -9521,10 +9831,10 @@
       "diff": "diff --git a/mode.go b/mode.go\nindex ea75261..01bdaec 100644\n--- a/mode.go\n+++ b/mode.go\n@@ -73,7 +73,6 @@ func SetMode(value string) {\n \tcase ReleaseMode:\n \t\tginMode.Store(releaseCode)\n \tcase TestMode:\n-\t\tginMode.Store(testCode)\n \tdefault:\n \t\tpanic(\"gin mode unknown: \" + value + \" (available mode: debug release test)\")\n \t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2042,
-        "user_ms": 5366,
-        "sys_ms": 619,
-        "max_rss_mb": 914
+        "wall_ms": 2471,
+        "user_ms": 6041,
+        "sys_ms": 838,
+        "max_rss_mb": 904
       },
       "plan_sha256": "0d6bfd27ea5e4103dbbc548500f752f4fa5a77fa6d7f69586b59b574fdce9729",
       "plan": {
@@ -9677,10 +9987,10 @@
       "diff": "diff --git a/binding/form_mapping.go b/binding/form_mapping.go\nindex 8672fb7..b75587a 100644\n--- a/binding/form_mapping.go\n+++ b/binding/form_mapping.go\n@@ -411,8 +411,6 @@ func setWithProperType(\n \t\treturn setUintField(val, 8, value)\n \tcase reflect.Uint16:\n \t\treturn setUintField(val, 16, value)\n-\tcase reflect.Uint32:\n-\t\treturn setUintField(val, 32, value)\n \tcase reflect.Uint64:\n \t\treturn setUintField(val, 64, value)\n \tcase reflect.Bool:\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2121,
-        "user_ms": 5611,
-        "sys_ms": 565,
-        "max_rss_mb": 909
+        "wall_ms": 2586,
+        "user_ms": 6214,
+        "sys_ms": 765,
+        "max_rss_mb": 850
       },
       "plan_sha256": "6c7b269b35df2db1e6c0d449b46adb807b0c846cd9e9436e61d89bc0b6b0785f",
       "plan": {
@@ -9867,10 +10177,10 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 15091bf..f831714 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -706,7 +706,7 @@ func shiftNRuneBytes(rb [4]byte, n int) [4]byte {\n \tcase 1:\n \t\treturn [4]byte{rb[1], rb[2], rb[3], 0}\n \tcase 2:\n-\t\treturn [4]byte{rb[2], rb[3]}\n+\t\treturn [4]byte{rb[2]}\n \tcase 3:\n \t\treturn [4]byte{rb[3]}\n \tdefault:\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1972,
-        "user_ms": 4965,
-        "sys_ms": 607,
-        "max_rss_mb": 918
+        "wall_ms": 2437,
+        "user_ms": 6017,
+        "sys_ms": 785,
+        "max_rss_mb": 879
       },
       "plan_sha256": "d94deeae0eae221b2c7372594a31e28cd3c6b70cc58a15b036f5a669f22f24a5",
       "plan": {
@@ -10008,10 +10318,10 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 15091bf..887d2eb 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -936,14 +936,6 @@ walk: // Outer loop for walking the tree\n \t\t\t\treturn ciPath\n \t\t\t}\n \n-\t\t\tif fixTrailingSlash \u0026\u0026 len(n.children) == 1 {\n-\t\t\t\t// No handle found. Check if a handle for this path + a\n-\t\t\t\t// trailing slash exists\n-\t\t\t\tn = n.children[0]\n-\t\t\t\tif n.path == \"/\" \u0026\u0026 n.handlers != nil {\n-\t\t\t\t\treturn append(ciPath, '/')\n-\t\t\t\t}\n-\t\t\t}\n \n \t\t\treturn nil\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1992,
-        "user_ms": 5224,
-        "sys_ms": 523,
-        "max_rss_mb": 868
+        "wall_ms": 2654,
+        "user_ms": 6479,
+        "sys_ms": 797,
+        "max_rss_mb": 879
       },
       "plan_sha256": "aec41db8e2a14819bb930db314bc925abf671ddf9abc4a244f2bac99bcb13550",
       "plan": {
@@ -10177,10 +10487,10 @@
       "diff": "diff --git a/binding/form_mapping.go b/binding/form_mapping.go\nindex 8672fb7..ec8b4d0 100644\n--- a/binding/form_mapping.go\n+++ b/binding/form_mapping.go\n@@ -500,26 +500,6 @@ func setTimeField(val string, structField reflect.StructField, value reflect.Val\n \t}\n \n \tswitch tf := strings.ToLower(timeFormat); tf {\n-\tcase \"unix\", \"unixmilli\", \"unixmicro\", \"unixnano\":\n-\t\ttv, err := strconv.ParseInt(val, 10, 64)\n-\t\tif err != nil {\n-\t\t\treturn err\n-\t\t}\n-\n-\t\tvar t time.Time\n-\t\tswitch tf {\n-\t\tcase \"unix\":\n-\t\t\tt = time.Unix(tv, 0)\n-\t\tcase \"unixmilli\":\n-\t\t\tt = time.UnixMilli(tv)\n-\t\tcase \"unixmicro\":\n-\t\t\tt = time.UnixMicro(tv)\n-\t\tdefault:\n-\t\t\tt = time.Unix(0, tv)\n-\t\t}\n-\n-\t\tvalue.Set(reflect.ValueOf(t))\n-\t\treturn nil\n \t}\n \n \tl := time.Local\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2006,
-        "user_ms": 5100,
-        "sys_ms": 515,
-        "max_rss_mb": 905
+        "wall_ms": 2488,
+        "user_ms": 6052,
+        "sys_ms": 815,
+        "max_rss_mb": 872
       },
       "plan_sha256": "b84a4f8d455a7d0d7946c61d204f0e2e7a26ccbffa577afa19645d4efca9d0fd",
       "plan": {
@@ -10371,10 +10681,10 @@
       "diff": "diff --git a/tree.go b/tree.go\nindex 15091bf..75cbe63 100644\n--- a/tree.go\n+++ b/tree.go\n@@ -532,7 +532,6 @@ walk: // Outer loop for walking the tree\n \t\t\t\t\t\t}\n \t\t\t\t\t\t(*value.params)[i] = Param{\n \t\t\t\t\t\t\tKey:   n.path[1:],\n-\t\t\t\t\t\t\tValue: val,\n \t\t\t\t\t\t}\n \t\t\t\t\t}\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2199,
-        "user_ms": 5933,
-        "sys_ms": 575,
-        "max_rss_mb": 841
+        "wall_ms": 2363,
+        "user_ms": 5709,
+        "sys_ms": 781,
+        "max_rss_mb": 892
       },
       "plan_sha256": "cc4f80d27a50ff4875dae8e7da3982e9c1387805585dc0474554b8c4b0d3e03c",
       "plan": {
@@ -10554,10 +10864,10 @@
       "diff": "diff --git a/recovery.go b/recovery.go\nindex c050584..78ff103 100644\n--- a/recovery.go\n+++ b/recovery.go\n@@ -167,7 +167,6 @@ func readNthLine(file string, n int) (string, error) {\n \tif err != nil {\n \t\treturn \"\", err\n \t}\n-\tdefer f.Close()\n \n \tscanner := bufio.NewScanner(f)\n \tfor range n {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 1952,
-        "user_ms": 5114,
-        "sys_ms": 550,
-        "max_rss_mb": 877
+        "wall_ms": 2404,
+        "user_ms": 5970,
+        "sys_ms": 758,
+        "max_rss_mb": 871
       },
       "plan_sha256": "0b4f5dbecef0381fe85b50b8166e68dcc356ba064f24b909019b3c76bcf2ace4",
       "plan": {
@@ -10713,10 +11023,10 @@
       "diff": "diff --git a/recovery.go b/recovery.go\nindex c050584..38a1fd1 100644\n--- a/recovery.go\n+++ b/recovery.go\n@@ -72,17 +72,6 @@ func CustomRecoveryWithWriter(out io.Writer, handle RecoveryFunc) HandlerFunc {\n \t\t\t\t\tswitch {\n \t\t\t\t\tcase isBrokenPipe:\n \t\t\t\t\t\tlogger.Printf(\"%s\\n%s%s\", rec, secureRequestDump(c.Request), reset)\n-\t\t\t\t\tcase IsDebugging():\n-\t\t\t\t\t\tlogger.Printf(\n-\t\t\t\t\t\t\t\"[Recovery] %s panic recovered:\\n%s\\n%s\\n%s%s\",\n-\t\t\t\t\t\t\ttimeFormat(\n-\t\t\t\t\t\t\t\ttime.Now(),\n-\t\t\t\t\t\t\t),\n-\t\t\t\t\t\t\tsecureRequestDump(c.Request),\n-\t\t\t\t\t\t\trec,\n-\t\t\t\t\t\t\tstack(stackSkip),\n-\t\t\t\t\t\t\treset,\n-\t\t\t\t\t\t)\n \t\t\t\t\tdefault:\n \t\t\t\t\t\tlogger.Printf(\"[Recovery] %s panic recovered:\\n%s\\n%s%s\",\n \t\t\t\t\t\t\ttimeFormat(time.Now()), rec, stack(stackSkip), reset)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 2004,
-        "user_ms": 5240,
-        "sys_ms": 550,
-        "max_rss_mb": 889
+        "wall_ms": 2362,
+        "user_ms": 5874,
+        "sys_ms": 728,
+        "max_rss_mb": 862
       },
       "plan_sha256": "8289aeac1bc92cc4a656b491a888ffe47b3768de607f713c4a297e95710beb39",
       "plan": {

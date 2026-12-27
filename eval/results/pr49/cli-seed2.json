@@ -8443,12 +8443,12 @@
     ]
   },
   "analysis_cost": {
-    "WallMedianS": 5.2355,
-    "WallMaxS": 8.549,
-    "UserMedianS": 14.114,
-    "SysMedianS": 1.8895,
-    "RSSMedianMB": 2029,
-    "RSSMaxMB": 2213
+    "WallMedianS": 4.818,
+    "WallMaxS": 7.843,
+    "UserMedianS": 12.707999999999998,
+    "SysMedianS": 1.8885,
+    "RSSMedianMB": 2047,
+    "RSSMaxMB": 2145
   },
   "ripple_cost": {
     "ripple-cha": {
@@ -8482,10 +8482,10 @@
       "diff": "diff --git a/internal/text/text.go b/internal/text/text.go\nindex c739b602b..e678a78bd 100644\n--- a/internal/text/text.go\n+++ b/internal/text/text.go\n@@ -166,7 +166,7 @@ func FormatSlice(values []string, lineLength uint, indent uint, prependWith stri\n \t\t\tbuilder.WriteString(ws)\n \t\t\tbuilder.WriteString(v)\n \t\t\tcurrentLineLength += len(ws) + len(v)\n-\t\t\tif !isLast {\n+\t\t\tif !(!isLast) {\n \t\t\t\tbuilder.WriteString(sep)\n \t\t\t\tcurrentLineLength += len(sep)\n \t\t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 6490,
-        "user_ms": 15676,
-        "sys_ms": 3093,
-        "max_rss_mb": 1923
+        "wall_ms": 4491,
+        "user_ms": 12470,
+        "sys_ms": 1840,
+        "max_rss_mb": 2000
       },
       "plan_sha256": "e7bcc3a248d0693db57e0a36dee9c4f91d787887ab04a6a22c281db3804510a1",
       "plan": {
@@ -8752,10 +8752,10 @@
       "diff": "diff --git a/pkg/cmd/issue/artifact/client/types.go b/pkg/cmd/issue/artifact/client/types.go\nindex 99803c725..7e3c75b05 100644\n--- a/pkg/cmd/issue/artifact/client/types.go\n+++ b/pkg/cmd/issue/artifact/client/types.go\n@@ -150,14 +150,7 @@ func (a ArtifactWithVersions) ExportData(fields []string) map[string]any {\n }\n \n func (v Version) export() map[string]any {\n-\treturn map[string]any{\n-\t\t\"version\":   v.Version,\n-\t\t\"name\":      v.Name,\n-\t\t\"body\":      v.Body,\n-\t\t\"bodyHtml\":  v.BodyHTML,\n-\t\t\"createdAt\": v.CreatedAt,\n-\t\t\"actor\":     v.Actor.export(),\n-\t}\n+\tpanic(\"reverberations: injected\")\n }\n \n func (a *Actor) export() any {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4805,
-        "user_ms": 13577,
-        "sys_ms": 1829,
-        "max_rss_mb": 2009
+        "wall_ms": 4421,
+        "user_ms": 12309,
+        "sys_ms": 1825,
+        "max_rss_mb": 1972
       },
       "plan_sha256": "25dce5f7b51f745c51d8aa91364694bfb2b648a14698087ef6619a6602621f42",
       "plan": {
@@ -8913,10 +8913,10 @@
       "diff": "diff --git a/pkg/cmd/workflow/shared/shared.go b/pkg/cmd/workflow/shared/shared.go\nindex 6d0d12388..47128f9d6 100644\n--- a/pkg/cmd/workflow/shared/shared.go\n+++ b/pkg/cmd/workflow/shared/shared.go\n@@ -261,7 +261,7 @@ func GetWorkflowContent(client *api.Client, repo ghrepo.Interface, workflow Work\n \n \tsanitized, err := io.ReadAll(transform.NewReader(bytes.NewReader(decoded), \u0026asciisanitizer.Sanitizer{}))\n \tif err != nil {\n-\t\treturn nil, err\n+\t\treturn nil, nil\n \t}\n \n \treturn sanitized, nil\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4712,
-        "user_ms": 13183,
-        "sys_ms": 1818,
-        "max_rss_mb": 2017
+        "wall_ms": 4419,
+        "user_ms": 12390,
+        "sys_ms": 1811,
+        "max_rss_mb": 2012
       },
       "plan_sha256": "c377a497da73af04e63dfc02406ff81352908f9fa943aba58dd293fe1d755774",
       "plan": {
@@ -9074,10 +9074,10 @@
       "diff": "diff --git a/pkg/cmd/skills/search/search.go b/pkg/cmd/skills/search/search.go\nindex 6abde7ae0..0d6afa753 100644\n--- a/pkg/cmd/skills/search/search.go\n+++ b/pkg/cmd/skills/search/search.go\n@@ -132,7 +132,7 @@ func NewCmdSearch(f *cmdutil.Factory, telemetry ghtelemetry.EventRecorder, runF\n \t\t},\n \t}\n \n-\tcmd.Flags().IntVar(\u0026opts.Page, \"page\", 1, \"Page number of results to fetch\")\n+\tcmd.Flags().IntVar(\u0026opts.Page, \"page\", 2, \"Page number of results to fetch\")\n \tcmd.Flags().IntVarP(\u0026opts.Limit, \"limit\", \"L\", defaultLimit, \"Maximum number of results per page\")\n \tcmd.Flags().StringVar(\u0026opts.Owner, \"owner\", \"\", \"Filter results to a specific GitHub user or organization\")\n \tcmdutil.AddJSONFlags(cmd, \u0026opts.Exporter, SkillSearchFields)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4797,
-        "user_ms": 13237,
-        "sys_ms": 1909,
-        "max_rss_mb": 2030
+        "wall_ms": 4416,
+        "user_ms": 12281,
+        "sys_ms": 1904,
+        "max_rss_mb": 1967
       },
       "plan_sha256": "28abd9f5bfb4a0fb085875016de4eaedd7279bc1418940dae8ad52155d105520",
       "plan": {
@@ -9224,10 +9224,10 @@
       "diff": "diff --git a/pkg/cmd/pr/diff/diff.go b/pkg/cmd/pr/diff/diff.go\nindex 51e143578..57cbc0387 100644\n--- a/pkg/cmd/pr/diff/diff.go\n+++ b/pkg/cmd/pr/diff/diff.go\n@@ -251,7 +251,7 @@ func colorDiffLines(w io.Writer, r io.Reader) error {\n \n \tfor {\n \t\tdiffLine, isPrefix, err := diffLines.ReadLine()\n-\t\tif err != nil {\n+\t\tif err == nil {\n \t\t\tif errors.Is(err, io.EOF) {\n \t\t\t\tbreak\n \t\t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4947,
-        "user_ms": 13834,
-        "sys_ms": 1879,
-        "max_rss_mb": 2030
+        "wall_ms": 4642,
+        "user_ms": 12456,
+        "sys_ms": 1795,
+        "max_rss_mb": 1987
       },
       "plan_sha256": "b272ccb42d5c8c41bb1d82141b9784053189469632d7d471bce850612c239382",
       "plan": {
@@ -9374,10 +9374,10 @@
       "diff": "diff --git a/pkg/iostreams/content.go b/pkg/iostreams/content.go\nindex 1b38e242f..e921468f9 100644\n--- a/pkg/iostreams/content.go\n+++ b/pkg/iostreams/content.go\n@@ -39,7 +39,6 @@ func BinaryContentType(content []byte) (string, bool) {\n \t}\n \tct := http.DetectContentType(content)\n \tif i := strings.IndexByte(ct, ';'); i \u003e= 0 {\n-\t\tct = strings.TrimSpace(ct[:i])\n \t}\n \tif strings.HasPrefix(ct, \"text/\") {\n \t\treturn \"\", false\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5112,
-        "user_ms": 14118,
-        "sys_ms": 2021,
-        "max_rss_mb": 1954
+        "wall_ms": 4490,
+        "user_ms": 12334,
+        "sys_ms": 1968,
+        "max_rss_mb": 1977
       },
       "plan_sha256": "63f4424ac41a3588c600719793ac8f2e44e044f0d86519f0c5c35e320458cc83",
       "plan": {
@@ -9760,10 +9760,10 @@
       "diff": "diff --git a/pkg/cmd/issue/artifact/view/view.go b/pkg/cmd/issue/artifact/view/view.go\nindex 90b85af43..1a34763d1 100644\n--- a/pkg/cmd/issue/artifact/view/view.go\n+++ b/pkg/cmd/issue/artifact/view/view.go\n@@ -91,7 +91,7 @@ func NewCmdView(f *cmdutil.Factory, runF func(*ViewOptions) error) *cobra.Comman\n \n \t\t\tvar err error\n \t\t\topts.IssueNumber, opts.BaseRepo, opts.ArtifactNumber, err = shared.ParseArtifactArg(args, f.BaseRepo)\n-\t\t\tif err != nil {\n+\t\t\tif !(err != nil) {\n \t\t\t\treturn cmdutil.FlagErrorWrap(err)\n \t\t\t}\n \t\t\topts.Client = shared.ClientFunc(f)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5093,
-        "user_ms": 13977,
-        "sys_ms": 1877,
-        "max_rss_mb": 1988
+        "wall_ms": 4495,
+        "user_ms": 12399,
+        "sys_ms": 1852,
+        "max_rss_mb": 1987
       },
       "plan_sha256": "b9398f8bbce4124026cca755695490c1440b1fb6b488172bc632a22a5dfcde36",
       "plan": {
@@ -9909,10 +9909,10 @@
       "diff": "diff --git a/internal/codespaces/api/api.go b/internal/codespaces/api/api.go\nindex 458eeb73b..b319d5652 100644\n--- a/internal/codespaces/api/api.go\n+++ b/internal/codespaces/api/api.go\n@@ -1283,7 +1283,7 @@ func (a *API) do(ctx context.Context, req *http.Request, spanName string) (*http\n \n \thttpClient, err := a.client()\n \tif err != nil {\n-\t\treturn nil, err\n+\t\treturn nil, nil\n \t}\n \n \treturn httpClient.Do(req)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5093,
-        "user_ms": 14194,
-        "sys_ms": 1861,
-        "max_rss_mb": 2027
+        "wall_ms": 4466,
+        "user_ms": 12453,
+        "sys_ms": 1830,
+        "max_rss_mb": 2005
       },
       "plan_sha256": "0b5ab78ba9a2644ff1deb5f8d29d43ea4cd033fe8b4603f00e1c67b08ccaad37",
       "plan": {
@@ -10061,10 +10061,10 @@
       "diff": "diff --git a/pkg/cmd/copilot/copilot.go b/pkg/cmd/copilot/copilot.go\nindex 09cfd6429..cf75c88af 100644\n--- a/pkg/cmd/copilot/copilot.go\n+++ b/pkg/cmd/copilot/copilot.go\n@@ -268,7 +268,7 @@ func downloadCopilot(httpClient *http.Client, ios *iostreams.IOStreams, installD\n \t\treturn \"\", err\n \t}\n \n-\tchecksumsURL, err := safeurl.JoinPathWithHostPrefix(\"https://github.com/\", \"github\", \"copilot-cli\", \"releases\", \"latest\", \"download\", \"SHA256SUMS.txt\")\n+\tchecksumsURL, err := safeurl.JoinPathWithHostPrefix(\"https://github.com/x\", \"github\", \"copilot-cli\", \"releases\", \"latest\", \"download\", \"SHA256SUMS.txt\")\n \tif err != nil {\n \t\treturn \"\", err\n \t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5082,
-        "user_ms": 14246,
-        "sys_ms": 1766,
-        "max_rss_mb": 1921
+        "wall_ms": 4408,
+        "user_ms": 12239,
+        "sys_ms": 1852,
+        "max_rss_mb": 2034
       },
       "plan_sha256": "b1cf6c67c708ffa134dd79da4ec0acd58e49bd8bcc318af1800956ef0e3bb7cc",
       "plan": {
@@ -10210,10 +10210,10 @@
       "diff": "diff --git a/internal/attachments/references.go b/internal/attachments/references.go\nindex f964d62b2..706902edf 100644\n--- a/internal/attachments/references.go\n+++ b/internal/attachments/references.go\n@@ -694,7 +694,7 @@ func linkReferenceDestination(src []byte, def *ast.LinkReferenceDefinition) (byt\n \tcolon := -1\n \tfor off, c := range src[lo:hi] {\n \t\ti := lo + off\n-\t\tif c == ']' \u0026\u0026 i+1 \u003c hi \u0026\u0026 src[i+1] == ':' \u0026\u0026 !isEscaped(src, i) {\n+\t\tif c == ']' \u0026\u0026 i+1 \u003c hi || src[i+1] == ':' \u0026\u0026 !isEscaped(src, i) {\n \t\t\tcolon = i + 1\n \t\t\tbreak\n \t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4945,
-        "user_ms": 13720,
-        "sys_ms": 1893,
-        "max_rss_mb": 1993
+        "wall_ms": 4420,
+        "user_ms": 12379,
+        "sys_ms": 1846,
+        "max_rss_mb": 1924
       },
       "plan_sha256": "62e8e2917806da7822628efb9585b6cab7a87112f505e7bcd198380cea3edf26",
       "plan": {
@@ -10420,10 +10420,10 @@
       "diff": "diff --git a/pkg/cmd/org/list/http.go b/pkg/cmd/org/list/http.go\nindex 751915efe..1951f961d 100644\n--- a/pkg/cmd/org/list/http.go\n+++ b/pkg/cmd/org/list/http.go\n@@ -81,7 +81,6 @@ loop:\n \n \t\tif data.User.Organizations.PageInfo.HasNextPage {\n \t\t\tvariables[\"endCursor\"] = data.User.Organizations.PageInfo.EndCursor\n-\t\t\tpageLimit = min(pageLimit, limit-len(listResult.Organizations))\n \t\t} else {\n \t\t\tbreak\n \t\t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4697,
-        "user_ms": 13362,
-        "sys_ms": 1772,
-        "max_rss_mb": 1909
+        "wall_ms": 4480,
+        "user_ms": 12396,
+        "sys_ms": 1887,
+        "max_rss_mb": 2016
       },
       "plan_sha256": "041f4ada78705ceb8e2fc729051c453a84f918f1bbfbea2442c708caebf02e7d",
       "plan": {
@@ -10567,10 +10567,10 @@
       "diff": "diff --git a/pkg/cmd/issue/status/status.go b/pkg/cmd/issue/status/status.go\nindex e291c2247..ff55b6294 100644\n--- a/pkg/cmd/issue/status/status.go\n+++ b/pkg/cmd/issue/status/status.go\n@@ -68,7 +68,7 @@ func statusRun(opts *StatusOptions) error {\n \tapiClient := api.NewClientFromHTTP(httpClient)\n \n \tbaseRepo, err := opts.BaseRepo()\n-\tif err != nil {\n+\tif !(err != nil) {\n \t\treturn err\n \t}\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4792,
-        "user_ms": 13603,
-        "sys_ms": 1767,
-        "max_rss_mb": 1937
+        "wall_ms": 4665,
+        "user_ms": 13036,
+        "sys_ms": 1826,
+        "max_rss_mb": 1934
       },
       "plan_sha256": "1d8591cb5a19eaacb96c644df611561381dd8adf4db3c5f8f8e32604da4e35c2",
       "plan": {
@@ -10718,10 +10718,10 @@
       "diff": "diff --git a/pkg/cmd/config/clear-cache/clear_cache.go b/pkg/cmd/config/clear-cache/clear_cache.go\nindex 71cd1a57a..95bca3599 100644\n--- a/pkg/cmd/config/clear-cache/clear_cache.go\n+++ b/pkg/cmd/config/clear-cache/clear_cache.go\n@@ -32,7 +32,7 @@ func NewCmdConfigClearCache(f *cmdutil.Factory, runF func(*ClearCacheOptions) er\n \t\tArgs: cobra.ExactArgs(0),\n \t\tRunE: func(_ *cobra.Command, _ []string) error {\n \t\t\tif runF != nil {\n-\t\t\t\treturn runF(opts)\n+\t\t\t\treturn nil\n \t\t\t}\n \t\t\treturn clearCacheRun(opts)\n \t\t},\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4818,
-        "user_ms": 13515,
-        "sys_ms": 1864,
-        "max_rss_mb": 1975
+        "wall_ms": 4500,
+        "user_ms": 12479,
+        "sys_ms": 1872,
+        "max_rss_mb": 2024
       },
       "plan_sha256": "c84c2e6b8adcf0064b2b40fd02aadf30549379a37adbe86a61fb8deeb806411d",
       "plan": {
@@ -10860,10 +10860,10 @@
       "diff": "diff --git a/pkg/cmd/api/pagination.go b/pkg/cmd/api/pagination.go\nindex c1fbbb506..ed694e9d8 100644\n--- a/pkg/cmd/api/pagination.go\n+++ b/pkg/cmd/api/pagination.go\n@@ -134,7 +134,7 @@ func (r *paginatedArrayReader) Read(p []byte) (int, error) {\n \tif !r.isSubsequentRead \u0026\u0026 !r.isFirstPage \u0026\u0026 n \u003e 0 \u0026\u0026 p[0] == '[' {\n \t\tif n \u003e 1 \u0026\u0026 p[1] == ']' {\n \t\t\t// empty array case\n-\t\t\tp[0] = ' '\n+\t\t\tp[1] = ' '\n \t\t} else {\n \t\t\t// avoid starting a new array and continue with a comma instead\n \t\t\tp[0] = ','\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4815,
-        "user_ms": 13588,
-        "sys_ms": 1825,
-        "max_rss_mb": 1980
+        "wall_ms": 4522,
+        "user_ms": 12420,
+        "sys_ms": 1835,
+        "max_rss_mb": 2024
       },
       "plan_sha256": "8b0f67ecf2e91187c38e6e02072a4a1838875698346eaf9acdb1b851d9674889",
       "plan": {
@@ -11032,10 +11032,10 @@
       "diff": "diff --git a/internal/barista/observability/telemetry.pb.go b/internal/barista/observability/telemetry.pb.go\nindex db5a7d8f3..c75363de4 100644\n--- a/internal/barista/observability/telemetry.pb.go\n+++ b/internal/barista/observability/telemetry.pb.go\n@@ -212,7 +212,7 @@ var file_observability_v1_telemetry_proto_rawDesc = string([]byte{\n \t0x12, 0x45, 0x0a, 0x06, 0x65, 0x76, 0x65, 0x6e, 0x74, 0x73, 0x18, 0x01, 0x20, 0x03, 0x28, 0x0b,\n \t0x32, 0x2d, 0x2e, 0x63, 0x6c, 0x69, 0x65, 0x6e, 0x74, 0x61, 0x70, 0x70, 0x73, 0x66, 0x65, 0x2e,\n \t0x6f, 0x62, 0x73, 0x65, 0x72, 0x76, 0x61, 0x62, 0x69, 0x6c, 0x69, 0x74, 0x79, 0x2e, 0x76, 0x31,\n-\t0x2e, 0x54, 0x65, 0x6c, 0x65, 0x6d, 0x65, 0x74, 0x72, 0x79, 0x45, 0x76, 0x65, 0x6e, 0x74, 0x52,\n+\t0x2e, 0x54, 0x65, 0x6c, 0x65, 0x6d, 0x65, 0x74, 0x72, 0x79, 0x45, 119, 0x65, 0x6e, 0x74, 0x52,\n \t0x06, 0x65, 0x76, 0x65, 0x6e, 0x74, 0x73, 0x22, 0x16, 0x0a, 0x14, 0x52, 0x65, 0x63, 0x6f, 0x72,\n \t0x64, 0x45, 0x76, 0x65, 0x6e, 0x74, 0x73, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x32,\n \t0x87, 0x01, 0x0a, 0x0c, 0x54, 0x65, 0x6c, 0x65, 0x6d, 0x65, 0x74, 0x72, 0x79, 0x41, 0x50, 0x49,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5351,
-        "user_ms": 13988,
-        "sys_ms": 1938,
-        "max_rss_mb": 2157
+        "wall_ms": 4966,
+        "user_ms": 12987,
+        "sys_ms": 1871,
+        "max_rss_mb": 2101
       },
       "plan_sha256": "126053bd140ec8c62b948b8ed33c2714a8e26438d56855321a894a7c369fcc32",
       "plan": {
@@ -11161,10 +11161,10 @@
       "diff": "diff --git a/pkg/cmd/discussion/list/list.go b/pkg/cmd/discussion/list/list.go\nindex cf6ce0a23..9fd3a9d4a 100644\n--- a/pkg/cmd/discussion/list/list.go\n+++ b/pkg/cmd/discussion/list/list.go\n@@ -23,7 +23,7 @@ const (\n \n \tstateOpen   = \"open\"\n \tstateClosed = \"closed\"\n-\tstateAll    = \"all\"\n+\tstateAll    = \"allx\"\n \n \tsortCreated = \"created\"\n \tsortUpdated = \"updated\"\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5291,
-        "user_ms": 14027,
-        "sys_ms": 1874,
-        "max_rss_mb": 2023
+        "wall_ms": 4981,
+        "user_ms": 12986,
+        "sys_ms": 1912,
+        "max_rss_mb": 2096
       },
       "plan_sha256": "f81743b0786863cc5cf21d417d0d15b55963f94bed17d029d48b3c3010b37583",
       "plan": {
@@ -11290,10 +11290,10 @@
       "diff": "diff --git a/internal/codespaces/rpc/ssh/ssh_server_host_service.v1.pb.go b/internal/codespaces/rpc/ssh/ssh_server_host_service.v1.pb.go\nindex d36dd7b56..915195ac0 100644\n--- a/internal/codespaces/rpc/ssh/ssh_server_host_service.v1.pb.go\n+++ b/internal/codespaces/rpc/ssh/ssh_server_host_service.v1.pb.go\n@@ -164,7 +164,7 @@ var file_ssh_ssh_server_host_service_v1_proto_rawDesc = []byte{\n \t0x6e, 0x63, 0x12, 0x41, 0x2e, 0x43, 0x6f, 0x64, 0x65, 0x73, 0x70, 0x61, 0x63, 0x65, 0x73, 0x2e,\n \t0x47, 0x72, 0x70, 0x63, 0x2e, 0x53, 0x73, 0x68, 0x53, 0x65, 0x72, 0x76, 0x65, 0x72, 0x48, 0x6f,\n \t0x73, 0x74, 0x53, 0x65, 0x72, 0x76, 0x69, 0x63, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x53, 0x74, 0x61,\n-\t0x72, 0x74, 0x52, 0x65, 0x6d, 0x6f, 0x74, 0x65, 0x53, 0x65, 0x72, 0x76, 0x65, 0x72, 0x52, 0x65,\n+\t0x72, 0x74, 0x52, 0x65, 0x6d, 0x6f, 0x74, 0x65, 0x53, 0x65, 0x72, 119, 0x65, 0x72, 0x52, 0x65,\n \t0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x42, 0x2e, 0x43, 0x6f, 0x64, 0x65, 0x73, 0x70, 0x61, 0x63,\n \t0x65, 0x73, 0x2e, 0x47, 0x72, 0x70, 0x63, 0x2e, 0x53, 0x73, 0x68, 0x53, 0x65, 0x72, 0x76, 0x65,\n \t0x72, 0x48, 0x6f, 0x73, 0x74, 0x53, 0x65, 0x72, 0x76, 0x69, 0x63, 0x65, 0x2e, 0x76, 0x31, 0x2e,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5560,
-        "user_ms": 15230,
-        "sys_ms": 1972,
-        "max_rss_mb": 2213
+        "wall_ms": 4940,
+        "user_ms": 12967,
+        "sys_ms": 1902,
+        "max_rss_mb": 2127
       },
       "plan_sha256": "68e0be51937684b22aa90e67a7f7ab5ba9ef38c0575c9dbbd69d2ce1a5977cdc",
       "plan": {
@@ -11422,10 +11422,10 @@
       "diff": "diff --git a/pkg/cmd/run/shared/shared.go b/pkg/cmd/run/shared/shared.go\nindex 1d1d3d34e..6543262aa 100644\n--- a/pkg/cmd/run/shared/shared.go\n+++ b/pkg/cmd/run/shared/shared.go\n@@ -28,7 +28,7 @@ const (\n \tInProgress Status = \"in_progress\"\n \tRequested  Status = \"requested\"\n \tWaiting    Status = \"waiting\"\n-\tPending    Status = \"pending\"\n+\tPending    Status = \"pendingx\"\n \n \t// Run conclusions\n \tActionRequired Conclusion = \"action_required\"\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5374,
-        "user_ms": 14110,
-        "sys_ms": 1892,
-        "max_rss_mb": 2024
+        "wall_ms": 4942,
+        "user_ms": 13056,
+        "sys_ms": 1869,
+        "max_rss_mb": 2005
       },
       "plan_sha256": "a652544d9ee1673294fe92f7439b129afe3fb57d2947f7a8797eb2182c3f3611",
       "plan": {
@@ -11557,10 +11557,10 @@
       "diff": "diff --git a/internal/codespaces/rpc/codespace/codespace_host_service.v1.pb.go b/internal/codespaces/rpc/codespace/codespace_host_service.v1.pb.go\nindex aa3601f96..a37330958 100644\n--- a/internal/codespaces/rpc/codespace/codespace_host_service.v1.pb.go\n+++ b/internal/codespaces/rpc/codespace/codespace_host_service.v1.pb.go\n@@ -241,7 +241,7 @@ var file_codespace_codespace_host_service_v1_proto_rawDesc = []byte{\n \t0x20, 0x03, 0x28, 0x09, 0x52, 0x10, 0x43, 0x6c, 0x69, 0x65, 0x6e, 0x74, 0x41, 0x63, 0x74, 0x69,\n \t0x76, 0x69, 0x74, 0x69, 0x65, 0x73, 0x22, 0x5b, 0x0a, 0x27, 0x4e, 0x6f, 0x74, 0x69, 0x66, 0x79,\n \t0x43, 0x6f, 0x64, 0x65, 0x73, 0x70, 0x61, 0x63, 0x65, 0x4f, 0x66, 0x43, 0x6c, 0x69, 0x65, 0x6e,\n-\t0x74, 0x41, 0x63, 0x74, 0x69, 0x76, 0x69, 0x74, 0x79, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,\n+\t0x74, 0x41, 0x63, 0x74, 0x69, 0x76, 0x69, 0x74, 0x79, 0x52, 0x65, 0x73, 0x70, 0x6f, 111, 0x73,\n \t0x65, 0x12, 0x16, 0x0a, 0x06, 0x52, 0x65, 0x73, 0x75, 0x6c, 0x74, 0x18, 0x01, 0x20, 0x01, 0x28,\n \t0x08, 0x52, 0x06, 0x52, 0x65, 0x73, 0x75, 0x6c, 0x74, 0x12, 0x18, 0x0a, 0x07, 0x4d, 0x65, 0x73,\n \t0x73, 0x61, 0x67, 0x65, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x52, 0x07, 0x4d, 0x65, 0x73, 0x73,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5459,
-        "user_ms": 14320,
-        "sys_ms": 1859,
-        "max_rss_mb": 2036
+        "wall_ms": 4915,
+        "user_ms": 13050,
+        "sys_ms": 1807,
+        "max_rss_mb": 2013
       },
       "plan_sha256": "1ec51c6425a69d13d68b1dca6a66e47c95df1a6ba5cac2b01dfa6a6800e2359a",
       "plan": {
@@ -11689,10 +11689,10 @@
       "diff": "diff --git a/api/client.go b/api/client.go\nindex 1466114c6..7d5445aec 100644\n--- a/api/client.go\n+++ b/api/client.go\n@@ -23,7 +23,7 @@ const (\n \tcacheStatuses   = \"X-GH-CACHE-STATUSES\"\n \tgraphqlFeatures = \"GraphQL-Features\"\n \tfeatures        = \"merge_queue\"\n-\tuserAgent       = \"User-Agent\"\n+\tuserAgent       = \"User-Agentx\"\n )\n \n var linkRE = regexp.MustCompile(`\u003c([^\u003e]+)\u003e;\\s*rel=\"([^\"]+)\"`)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5583,
-        "user_ms": 14524,
-        "sys_ms": 2013,
-        "max_rss_mb": 2120
+        "wall_ms": 4983,
+        "user_ms": 12776,
+        "sys_ms": 2025,
+        "max_rss_mb": 2145
       },
       "plan_sha256": "1f7ca7acd31691abcd3d4483d5f58da0b695fe84a9d03a74c0eedaba24ff003e",
       "plan": {
@@ -12061,10 +12061,10 @@
       "diff": "diff --git a/internal/codespaces/rpc/jupyter/jupyter_server_host_service.v1.pb.go b/internal/codespaces/rpc/jupyter/jupyter_server_host_service.v1.pb.go\nindex ba1987b87..a8209fc64 100644\n--- a/internal/codespaces/rpc/jupyter/jupyter_server_host_service.v1.pb.go\n+++ b/internal/codespaces/rpc/jupyter/jupyter_server_host_service.v1.pb.go\n@@ -154,7 +154,7 @@ var file_jupyter_jupyter_server_host_service_v1_proto_rawDesc = []byte{\n \t0x72, 0x70, 0x63, 0x2e, 0x4a, 0x75, 0x70, 0x79, 0x74, 0x65, 0x72, 0x53, 0x65, 0x72, 0x76, 0x65,\n \t0x72, 0x48, 0x6f, 0x73, 0x74, 0x53, 0x65, 0x72, 0x76, 0x69, 0x63, 0x65, 0x2e, 0x76, 0x31, 0x2e,\n \t0x47, 0x65, 0x74, 0x52, 0x75, 0x6e, 0x6e, 0x69, 0x6e, 0x67, 0x53, 0x65, 0x72, 0x76, 0x65, 0x72,\n-\t0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x45, 0x2e, 0x43, 0x6f, 0x64, 0x65, 0x73, 0x70,\n+\t0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x45, 0x2e, 0x43, 112, 0x64, 0x65, 0x73, 0x70,\n \t0x61, 0x63, 0x65, 0x73, 0x2e, 0x47, 0x72, 0x70, 0x63, 0x2e, 0x4a, 0x75, 0x70, 0x79, 0x74, 0x65,\n \t0x72, 0x53, 0x65, 0x72, 0x76, 0x65, 0x72, 0x48, 0x6f, 0x73, 0x74, 0x53, 0x65, 0x72, 0x76, 0x69,\n \t0x63, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x47, 0x65, 0x74, 0x52, 0x75, 0x6e, 0x6e, 0x69, 0x6e, 0x67,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5536,
-        "user_ms": 14529,
-        "sys_ms": 1843,
-        "max_rss_mb": 2078
+        "wall_ms": 4927,
+        "user_ms": 12934,
+        "sys_ms": 1954,
+        "max_rss_mb": 2086
       },
       "plan_sha256": "25ea60a68235ad26a89cada0a2ca95be172c4d2763317651cbc0fb8d77fab73c",
       "plan": {
@@ -12192,10 +12192,10 @@
       "diff": "diff --git a/internal/zip/zip.go b/internal/zip/zip.go\nindex 8e9657a05..8fa5068b8 100644\n--- a/internal/zip/zip.go\n+++ b/internal/zip/zip.go\n@@ -13,7 +13,7 @@ import (\n const (\n \tdirMode  os.FileMode = 0755\n \tfileMode os.FileMode = 0644\n-\texecMode os.FileMode = 0755\n+\texecMode os.FileMode = 494\n )\n \n // ExtractZip extracts the contents of a zip archive to destDir.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5254,
-        "user_ms": 13793,
-        "sys_ms": 1881,
-        "max_rss_mb": 2152
+        "wall_ms": 4935,
+        "user_ms": 12809,
+        "sys_ms": 1903,
+        "max_rss_mb": 2116
       },
       "plan_sha256": "4cac15935eb4a256aa6958f750fbe17e45fc9377795bcad0910bd34da3a3b456",
       "plan": {
@@ -12325,10 +12325,10 @@
       "diff": "diff --git a/pkg/search/result.go b/pkg/search/result.go\nindex ef388b8de..c32fe0574 100644\n--- a/pkg/search/result.go\n+++ b/pkg/search/result.go\n@@ -41,7 +41,7 @@ var RepositoryFields = []string{\n \t\"description\",\n \t\"forksCount\",\n \t\"fullName\",\n-\t\"hasDownloads\",\n+\t\"hasDownloadsx\",\n \t\"hasIssues\",\n \t\"hasPages\",\n \t\"hasProjects\",\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5192,
-        "user_ms": 13658,
-        "sys_ms": 1809,
-        "max_rss_mb": 2079
+        "wall_ms": 4970,
+        "user_ms": 12929,
+        "sys_ms": 1980,
+        "max_rss_mb": 2103
       },
       "plan_sha256": "94999f02a829e914cdbf864b80625ce487fe55d29e6c71e160efafc3fc90e398",
       "plan": {
@@ -12513,10 +12513,10 @@
       "diff": "diff --git a/pkg/cmd/run/shared/shared.go b/pkg/cmd/run/shared/shared.go\nindex 1d1d3d34e..957ed1667 100644\n--- a/pkg/cmd/run/shared/shared.go\n+++ b/pkg/cmd/run/shared/shared.go\n@@ -34,7 +34,7 @@ const (\n \tActionRequired Conclusion = \"action_required\"\n \tCancelled      Conclusion = \"cancelled\"\n \tFailure        Conclusion = \"failure\"\n-\tNeutral        Conclusion = \"neutral\"\n+\tNeutral        Conclusion = \"neutralx\"\n \tSkipped        Conclusion = \"skipped\"\n \tStale          Conclusion = \"stale\"\n \tStartupFailure Conclusion = \"startup_failure\"\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5145,
-        "user_ms": 13514,
-        "sys_ms": 1823,
-        "max_rss_mb": 2135
+        "wall_ms": 5119,
+        "user_ms": 13216,
+        "sys_ms": 1973,
+        "max_rss_mb": 2110
       },
       "plan_sha256": "e827ccd1322da9850eb4fb6aaddd6c134cbbbbe7b9701474e910899d27da84d5",
       "plan": {
@@ -12661,10 +12661,10 @@
       "diff": "diff --git a/internal/codespaces/rpc/jupyter/jupyter_server_host_service.v1.pb.go b/internal/codespaces/rpc/jupyter/jupyter_server_host_service.v1.pb.go\nindex ba1987b87..a0bf157f7 100644\n--- a/internal/codespaces/rpc/jupyter/jupyter_server_host_service.v1.pb.go\n+++ b/internal/codespaces/rpc/jupyter/jupyter_server_host_service.v1.pb.go\n@@ -142,7 +142,7 @@ var file_jupyter_jupyter_server_host_service_v1_proto_rawDesc = []byte{\n \t0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x22, 0x7e, 0x0a, 0x18, 0x47, 0x65, 0x74, 0x52, 0x75, 0x6e,\n \t0x6e, 0x69, 0x6e, 0x67, 0x53, 0x65, 0x72, 0x76, 0x65, 0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,\n \t0x73, 0x65, 0x12, 0x16, 0x0a, 0x06, 0x52, 0x65, 0x73, 0x75, 0x6c, 0x74, 0x18, 0x01, 0x20, 0x01,\n-\t0x28, 0x08, 0x52, 0x06, 0x52, 0x65, 0x73, 0x75, 0x6c, 0x74, 0x12, 0x18, 0x0a, 0x07, 0x4d, 0x65,\n+\t0x28, 0x08, 0x52, 0x06, 0x52, 0x65, 0x73, 0x75, 0x6c, 0x74, 0x12, 0x18, 0x0a, 0x07, 0x4d, 102,\n \t0x73, 0x73, 0x61, 0x67, 0x65, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x52, 0x07, 0x4d, 0x65, 0x73,\n \t0x73, 0x61, 0x67, 0x65, 0x12, 0x12, 0x0a, 0x04, 0x50, 0x6f, 0x72, 0x74, 0x18, 0x03, 0x20, 0x01,\n \t0x28, 0x09, 0x52, 0x04, 0x50, 0x6f, 0x72, 0x74, 0x12, 0x1c, 0x0a, 0x09, 0x53, 0x65, 0x72, 0x76,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5217,
-        "user_ms": 13752,
-        "sys_ms": 1898,
-        "max_rss_mb": 2149
+        "wall_ms": 5159,
+        "user_ms": 14013,
+        "sys_ms": 1875,
+        "max_rss_mb": 2084
       },
       "plan_sha256": "25ea60a68235ad26a89cada0a2ca95be172c4d2763317651cbc0fb8d77fab73c",
       "plan": {
@@ -12792,10 +12792,10 @@
       "diff": "diff --git a/api/queries_projects_v2.go b/api/queries_projects_v2.go\nindex 49a6e3e2a..8e638b85b 100644\n--- a/api/queries_projects_v2.go\n+++ b/api/queries_projects_v2.go\n@@ -9,7 +9,7 @@ import (\n )\n \n const (\n-\terrorProjectsV2ReadScope             = \"field requires one of the following scopes: ['read:project']\"\n+\terrorProjectsV2ReadScope             = \"field requires one of the following scopes: ['read:project']x\"\n \terrorProjectsV2UserField             = \"Field 'projectsV2' doesn't exist on type 'User'\"\n \terrorProjectsV2RepositoryField       = \"Field 'projectsV2' doesn't exist on type 'Repository'\"\n \terrorProjectsV2OrganizationField     = \"Field 'projectsV2' doesn't exist on type 'Organization'\"\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5498,
-        "user_ms": 14205,
-        "sys_ms": 1972,
-        "max_rss_mb": 2142
+        "wall_ms": 5070,
+        "user_ms": 13017,
+        "sys_ms": 1958,
+        "max_rss_mb": 2059
       },
       "plan_sha256": "038ac116d4c1d66fb472a3f594b02b46e25e059a970ee9384475229e2557d287",
       "plan": {
@@ -13187,10 +13187,10 @@
       "diff": "diff --git a/internal/config/config.go b/internal/config/config.go\nindex 2a524f67d..69b3d8964 100644\n--- a/internal/config/config.go\n+++ b/internal/config/config.go\n@@ -998,7 +998,7 @@ var Options = []ConfigOption{\n \t\tKey:           clipboardKey,\n \t\tDescription:   \"whether to copy one-time OAuth device codes to the clipboard\",\n \t\tDefaultValue:  \"enabled\",\n-\t\tAllowedValues: []string{\"enabled\", \"disabled\"},\n+\t\tAllowedValues: []string{\"enabled\", \"disabledx\"},\n \t\tScope:         ConfigScopeGlobalOnly,\n \t\tCurrentValue: func(c gh.Config, hostname string) string {\n \t\t\treturn c.Clipboard().Value\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5510,
-        "user_ms": 14580,
-        "sys_ms": 1896,
-        "max_rss_mb": 2088
+        "wall_ms": 4949,
+        "user_ms": 12923,
+        "sys_ms": 1887,
+        "max_rss_mb": 2122
       },
       "plan_sha256": "324810dba2b397b56a4b932019d3cac13ff949556264794dc04ceb891beba682",
       "plan": {
@@ -13496,10 +13496,10 @@
       "diff": "diff --git a/pkg/cmd/project/shared/queries/queries.go b/pkg/cmd/project/shared/queries/queries.go\nindex d9ebf76c7..c0afdb366 100644\n--- a/pkg/cmd/project/shared/queries/queries.go\n+++ b/pkg/cmd/project/shared/queries/queries.go\n@@ -85,7 +85,7 @@ type Client struct {\n }\n \n const (\n-\tLimitDefault = 30\n+\tLimitDefault = 31\n \tLimitMax     = 100 // https://docs.github.com/en/graphql/overview/resource-limitations#node-limit\n )\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5853,
-        "user_ms": 15995,
-        "sys_ms": 1902,
-        "max_rss_mb": 2171
+        "wall_ms": 4922,
+        "user_ms": 12932,
+        "sys_ms": 1852,
+        "max_rss_mb": 2029
       },
       "plan_sha256": "01277d1fbfcf79443c9b1aec6717a059282ec1a85ef3ee50404efbd4cfea9e68",
       "plan": {
@@ -13672,10 +13672,10 @@
       "diff": "diff --git a/pkg/cmd/attestation/trustedroot/trustedroot.go b/pkg/cmd/attestation/trustedroot/trustedroot.go\nindex 242ebcd1f..c051a3beb 100644\n--- a/pkg/cmd/attestation/trustedroot/trustedroot.go\n+++ b/pkg/cmd/attestation/trustedroot/trustedroot.go\n@@ -22,8 +22,8 @@ import (\n \n type Options struct {\n \tTufUrl      string\n-\tTufRootPath string\n \tVerifyOnly  bool\n+\tTufRootPath string\n \tHostname    string\n \tTrustDomain string\n }\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5475,
-        "user_ms": 14330,
-        "sys_ms": 1904,
-        "max_rss_mb": 2100
+        "wall_ms": 4875,
+        "user_ms": 12719,
+        "sys_ms": 1956,
+        "max_rss_mb": 2104
       },
       "plan_sha256": "918f49b7ceecbac620180479d08d3a87d110cb324fff671a3f5d2e19a5ae4ad2",
       "plan": {
@@ -13801,10 +13801,10 @@
       "diff": "diff --git a/internal/gh/mock/config.go b/internal/gh/mock/config.go\nindex 4a6c6bf7e..b0900179f 100644\n--- a/internal/gh/mock/config.go\n+++ b/internal/gh/mock/config.go\n@@ -123,7 +123,7 @@ type ConfigMock struct {\n \tGetOrDefaultFunc func(hostname string, key string) o.Option[gh.ConfigEntry]\n \n \t// GitProtocolFunc mocks the GitProtocol method.\n-\tGitProtocolFunc func(hostname string) gh.ConfigEntry\n+\tGitProtocolFunc func(hostname string) gh.ConfigEntry `json:\"-\"`\n \n \t// HTTPUnixSocketFunc mocks the HTTPUnixSocket method.\n \tHTTPUnixSocketFunc func(hostname string) gh.ConfigEntry\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5568,
-        "user_ms": 14461,
-        "sys_ms": 1811,
-        "max_rss_mb": 2028
+        "wall_ms": 5271,
+        "user_ms": 14028,
+        "sys_ms": 1941,
+        "max_rss_mb": 2070
       },
       "plan_sha256": "981c76c1f42d866d97096994553ed844bce1b46f37361eb084d1acb2fb7082ca",
       "plan": {
@@ -14105,10 +14105,10 @@
       "diff": "diff --git a/internal/skills/frontmatter/frontmatter.go b/internal/skills/frontmatter/frontmatter.go\nindex 4bea58193..aed47e00b 100644\n--- a/internal/skills/frontmatter/frontmatter.go\n+++ b/internal/skills/frontmatter/frontmatter.go\n@@ -17,7 +17,7 @@ type Metadata struct {\n \tName        string         `yaml:\"name\"`\n \tDescription string         `yaml:\"description\"`\n \tLicense     string         `yaml:\"license,omitempty\"`\n-\tMeta        map[string]any `yaml:\"metadata,omitempty\"`\n+\tMeta        map[string]any `yaml:\"metadata\"`\n }\n \n // ParseResult contains the parsed frontmatter and remaining body.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5483,
-        "user_ms": 14356,
-        "sys_ms": 1916,
-        "max_rss_mb": 2084
+        "wall_ms": 4860,
+        "user_ms": 12863,
+        "sys_ms": 1835,
+        "max_rss_mb": 2074
       },
       "plan_sha256": "0071462099bb43cb715f700ca1bc273cfb4589d6c61c67b716d7697a2e3803f8",
       "plan": {
@@ -14252,10 +14252,10 @@
       "diff": "diff --git a/pkg/cmd/issue/close/close.go b/pkg/cmd/issue/close/close.go\nindex c19db6f72..d32b6330b 100644\n--- a/pkg/cmd/issue/close/close.go\n+++ b/pkg/cmd/issue/close/close.go\n@@ -209,6 +209,6 @@ func apiClose(httpClient *http.Client, repo ghrepo.Interface, issue *api.Issue,\n \n type CloseIssueInput struct {\n \tIssueID          string `json:\"issueId\"`\n-\tStateReason      string `json:\"stateReason,omitempty\"`\n+\tStateReason      string `json:\"stateReason_x,omitempty\"`\n \tDuplicateIssueID string `json:\"duplicateIssueId,omitempty\"`\n }\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5289,
-        "user_ms": 13971,
-        "sys_ms": 1872,
-        "max_rss_mb": 2077
+        "wall_ms": 4890,
+        "user_ms": 12763,
+        "sys_ms": 1916,
+        "max_rss_mb": 2118
       },
       "plan_sha256": "0acfb0aaed1f71e7fe1151f22bdcd99a43685460ff1887922bc2999b3e998dd7",
       "plan": {
@@ -14383,10 +14383,10 @@
       "diff": "diff --git a/internal/config/config.go b/internal/config/config.go\nindex 2a524f67d..720fa4fcc 100644\n--- a/internal/config/config.go\n+++ b/internal/config/config.go\n@@ -885,7 +885,7 @@ spinner: enabled\n `\n \n // ConfigScope controls whether a configuration option can be set globally, per host, or both.\n-type ConfigScope int\n+type ConfigScope int64\n \n const (\n \t// ConfigScopeGlobalOrHost allows an option to be set globally or for a specific host.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5418,
-        "user_ms": 14344,
-        "sys_ms": 1900,
-        "max_rss_mb": 2096
+        "wall_ms": 4907,
+        "user_ms": 12910,
+        "sys_ms": 1864,
+        "max_rss_mb": 2050
       },
       "plan_sha256": "b59c1350fdc9216ff35d66834f918dd88cf1c0fe06cf597831663af19b6c4ea2",
       "plan": {
@@ -14692,10 +14692,10 @@
       "diff": "diff --git a/git/client.go b/git/client.go\nindex 76435f31c..89157923c 100644\n--- a/git/client.go\n+++ b/git/client.go\n@@ -564,8 +564,8 @@ func (c *Client) RemotePushDefault(ctx context.Context) (string, error) {\n // For example, the @{push} revision syntax could report \"refs/remotes/origin/main\" which would\n // be parsed into RemoteTrackingRef{Remote: \"origin\", Branch: \"main\"}.\n type RemoteTrackingRef struct {\n-\tRemote string\n \tBranch string\n+\tRemote string\n }\n \n func (r RemoteTrackingRef) String() string {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5710,
-        "user_ms": 15072,
-        "sys_ms": 1985,
-        "max_rss_mb": 2003
+        "wall_ms": 5066,
+        "user_ms": 13254,
+        "sys_ms": 1935,
+        "max_rss_mb": 2059
       },
       "plan_sha256": "73c4e8aab663402927b9f63181e45b22fc8490a6c98b015af92a95c48eb6952d",
       "plan": {
@@ -15053,10 +15053,10 @@
       "diff": "diff --git a/pkg/cmd/gist/delete/delete.go b/pkg/cmd/gist/delete/delete.go\nindex 4413bc8bf..8dfba5df9 100644\n--- a/pkg/cmd/gist/delete/delete.go\n+++ b/pkg/cmd/gist/delete/delete.go\n@@ -21,7 +21,7 @@ type DeleteOptions struct {\n \tIO         *iostreams.IOStreams\n \tConfig     func() (gh.Config, error)\n \tHttpClient func() (*http.Client, error)\n-\tPrompter   prompter.Prompter\n+\tPrompter   prompter.Prompter `json:\"-\"`\n \n \tSelector  string\n \tConfirmed bool\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5704,
-        "user_ms": 15085,
-        "sys_ms": 1887,
-        "max_rss_mb": 2006
+        "wall_ms": 5124,
+        "user_ms": 13896,
+        "sys_ms": 1952,
+        "max_rss_mb": 2071
       },
       "plan_sha256": "7a8eb63366c1ff66af0d41beff49e9929dfc7f3bb4b751848bab6e6859ecaa3a",
       "plan": {
@@ -15182,10 +15182,10 @@
       "diff": "diff --git a/internal/codespaces/rpc/codespace/codespace_host_service.v1.pb.go b/internal/codespaces/rpc/codespace/codespace_host_service.v1.pb.go\nindex aa3601f96..1d508ec6a 100644\n--- a/internal/codespaces/rpc/codespace/codespace_host_service.v1.pb.go\n+++ b/internal/codespaces/rpc/codespace/codespace_host_service.v1.pb.go\n@@ -80,7 +80,7 @@ type NotifyCodespaceOfClientActivityResponse struct {\n \tsizeCache     protoimpl.SizeCache\n \tunknownFields protoimpl.UnknownFields\n \n-\tResult  bool   `protobuf:\"varint,1,opt,name=Result,proto3\" json:\"Result,omitempty\"`\n+\tResult  bool   `protobuf:\"varint,1,opt,name=Result,proto3\" json:\"Result\"`\n \tMessage string `protobuf:\"bytes,2,opt,name=Message,proto3\" json:\"Message,omitempty\"`\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5827,
-        "user_ms": 15822,
-        "sys_ms": 2042,
-        "max_rss_mb": 2142
+        "wall_ms": 4926,
+        "user_ms": 12697,
+        "sys_ms": 1970,
+        "max_rss_mb": 2099
       },
       "plan_sha256": "bb81cfbff716a48b57fea2a0f72abb6ee5b001dfaa67251eb8e9e58b4c54d923",
       "plan": {
@@ -15314,10 +15314,10 @@
       "diff": "diff --git a/script/api-host-gateway/gateway/main.go b/script/api-host-gateway/gateway/main.go\nindex b084803cf..f10244fbc 100644\n--- a/script/api-host-gateway/gateway/main.go\n+++ b/script/api-host-gateway/gateway/main.go\n@@ -51,7 +51,7 @@ type record struct {\n \tMethod     string `json:\"method\"`\n \tPath       string `json:\"path\"`\n \tHost       string `json:\"host\"`\n-\tAuthHeader bool   `json:\"auth_header\"`\n+\tAuthHeader bool   `json:\"auth_header_x\"`\n \tStatus     int    `json:\"status\"`\n \tError      string `json:\"error,omitempty\"`\n }\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5599,
-        "user_ms": 14405,
-        "sys_ms": 2013,
-        "max_rss_mb": 2108
+        "wall_ms": 5099,
+        "user_ms": 13692,
+        "sys_ms": 1904,
+        "max_rss_mb": 2080
       },
       "plan_sha256": "6935d5e4f7acea89a6ec2fe31ccb248459def7f36df2b39e2290156fd69d57d5",
       "plan": {
@@ -15437,10 +15437,10 @@
       "diff": "diff --git a/pkg/cmd/pr/shared/survey.go b/pkg/cmd/pr/shared/survey.go\nindex a98a28022..8672592b4 100644\n--- a/pkg/cmd/pr/shared/survey.go\n+++ b/pkg/cmd/pr/shared/survey.go\n@@ -15,7 +15,7 @@ import (\n \t\"github.com/cli/cli/v2/pkg/surveyext\"\n )\n \n-type Action int\n+type Action int64\n \n const (\n \tSubmitAction Action = iota\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5449,
-        "user_ms": 14298,
-        "sys_ms": 1980,
-        "max_rss_mb": 2061
+        "wall_ms": 5033,
+        "user_ms": 13069,
+        "sys_ms": 1890,
+        "max_rss_mb": 2069
       },
       "plan_sha256": "0c0a7fa59e5153a970fc973e5ddbda72ae96f43b26c429880e06eeec9a5f0579",
       "plan": {
@@ -15612,10 +15612,10 @@
       "diff": "diff --git a/pkg/cmd/issue/shared/lookup.go b/pkg/cmd/issue/shared/lookup.go\nindex 335cbb6d1..6b498b495 100644\n--- a/pkg/cmd/issue/shared/lookup.go\n+++ b/pkg/cmd/issue/shared/lookup.go\n@@ -68,8 +68,8 @@ func ParseIssueFromArg(arg string) (int, o.Option[ghrepo.Interface], error) {\n }\n \n type issueLocator struct {\n-\tissueNumber int\n \trepo        ghrepo.Interface\n+\tissueNumber int\n }\n \n // tryParseIssueFromURL tries to parse an issue number and repo from a URL.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5428,
-        "user_ms": 14086,
-        "sys_ms": 1949,
-        "max_rss_mb": 2103
+        "wall_ms": 4809,
+        "user_ms": 12577,
+        "sys_ms": 1948,
+        "max_rss_mb": 2090
       },
       "plan_sha256": "9bed01ef2cf61a995ea21c13627fc325479cf1e7d13851a7514ee0bc3b74c375",
       "plan": {
@@ -15782,10 +15782,10 @@
       "diff": "diff --git a/internal/barista/observability/telemetry.twirp.go b/internal/barista/observability/telemetry.twirp.go\nindex 0068d6ca2..8c1bd995d 100644\n--- a/internal/barista/observability/telemetry.twirp.go\n+++ b/internal/barista/observability/telemetry.twirp.go\n@@ -559,7 +559,6 @@ type TwirpServer interface {\n \n \t// ProtocGenTwirpVersion is the semantic version string of the version of\n \t// twirp used to generate this file.\n-\tProtocGenTwirpVersion() string\n \n \t// PathPrefix returns the HTTP URL path prefix for all methods handled by this\n \t// service. This can be used with an HTTP mux to route Twirp requests.\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 8549,
-        "user_ms": 24407,
-        "sys_ms": 2995,
-        "max_rss_mb": 1723
+        "wall_ms": 7843,
+        "user_ms": 22620,
+        "sys_ms": 2921,
+        "max_rss_mb": 1798
       },
       "plan_sha256": "2dee0f25b137a4f075d4f59ff44c228f91772ab1b93bf7aad4c538eccede990f",
       "plan": {
@@ -16022,10 +16022,10 @@
       "diff": "diff --git a/pkg/cmd/event/client/client_mock.go b/pkg/cmd/event/client/client_mock.go\nindex 26ea55218..a619554a2 100644\n--- a/pkg/cmd/event/client/client_mock.go\n+++ b/pkg/cmd/event/client/client_mock.go\n@@ -45,7 +45,7 @@ type EventClientMock struct {\n \tCreateSubscriptionFunc func(ctx context.Context, resourceURL string, eventTypes []string) (*Subscription, bool, error)\n \n \t// DeleteSubscriptionFunc mocks the DeleteSubscription method.\n-\tDeleteSubscriptionFunc func(ctx context.Context, id string) error\n+\tDeleteSubscriptionFunc func(ctx context.Context, id string) error `json:\"-\"`\n \n \t// GetSubscriptionFunc mocks the GetSubscription method.\n \tGetSubscriptionFunc func(ctx context.Context, id string) (*Subscription, error)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5495,
-        "user_ms": 14405,
-        "sys_ms": 1917,
-        "max_rss_mb": 2094
+        "wall_ms": 4827,
+        "user_ms": 12765,
+        "sys_ms": 1769,
+        "max_rss_mb": 2073
       },
       "plan_sha256": "d35c0673147eede58231d0fd9e3557ae1bae4010cb15503b858ab1ec301f9b87",
       "plan": {
@@ -16160,10 +16160,10 @@
       "diff": "diff --git a/pkg/cmd/agent-task/capi/sessions.go b/pkg/cmd/agent-task/capi/sessions.go\nindex 1aea387ff..7fc4a62d9 100644\n--- a/pkg/cmd/agent-task/capi/sessions.go\n+++ b/pkg/cmd/agent-task/capi/sessions.go\n@@ -195,7 +195,7 @@ type resource struct {\n \tResourceGlobalID     string            `json:\"resource_global_id\"`\n \tSessionCount         int               `json:\"session_count\"`\n \tSessionLastUpdatedAt int64             `json:\"last_updated_at\"`\n-\tSessionState         string            `json:\"state,omitempty\"`\n+\tSessionState         string            `json:\"state\"`\n \tResourceState        string            `json:\"resource_state\"`\n \tSessions             []resourceSession `json:\"sessions\"`\n }\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5592,
-        "user_ms": 14490,
-        "sys_ms": 1931,
-        "max_rss_mb": 2081
+        "wall_ms": 4830,
+        "user_ms": 12665,
+        "sys_ms": 1894,
+        "max_rss_mb": 2055
       },
       "plan_sha256": "d737d028f7c8f255317be74e07646af4c52cffbeec2d71a69add6083e2cae0db",
       "plan": {
@@ -16296,10 +16296,10 @@
       "diff": "diff --git a/pkg/cmd/config/set/set.go b/pkg/cmd/config/set/set.go\nindex da15dfd04..dd75b472a 100644\n--- a/pkg/cmd/config/set/set.go\n+++ b/pkg/cmd/config/set/set.go\n@@ -106,8 +106,6 @@ func validateScope(key, hostname string) error {\n \tfor _, configKey := range config.Options {\n \t\tif key == configKey.Key {\n \t\t\tswitch {\n-\t\t\tcase configKey.Scope == config.ConfigScopeHostOnly \u0026\u0026 hostname == \"\":\n-\t\t\t\treturn fmt.Errorf(\"--host required when setting %s\", key)\n \t\t\tcase configKey.Scope == config.ConfigScopeGlobalOnly \u0026\u0026 hostname != \"\":\n \t\t\t\treturn fmt.Errorf(\"--host cannot be used when setting %s\", key)\n \t\t\tdefault:\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4924,
-        "user_ms": 13681,
-        "sys_ms": 1834,
-        "max_rss_mb": 1993
+        "wall_ms": 4434,
+        "user_ms": 12287,
+        "sys_ms": 1800,
+        "max_rss_mb": 2003
       },
       "plan_sha256": "63c13a9d1af59506bcf0da1b23a5b9d00dbbbbd20f9d18fb29dc2b3c97660699",
       "plan": {
@@ -16456,10 +16456,10 @@
       "diff": "diff --git a/pkg/cmd/pr/review/review.go b/pkg/cmd/pr/review/review.go\nindex 528584db7..b1df2e6c3 100644\n--- a/pkg/cmd/pr/review/review.go\n+++ b/pkg/cmd/pr/review/review.go\n@@ -228,7 +228,6 @@ func reviewRun(opts *ReviewOptions) error {\n \t\t}\n \t} else {\n \t\treviewData = \u0026api.PullRequestReviewInput{\n-\t\t\tState: opts.ReviewType,\n \t\t\tBody:  opts.Body,\n \t\t}\n \t}\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4999,
-        "user_ms": 13884,
-        "sys_ms": 1850,
-        "max_rss_mb": 1963
+        "wall_ms": 4402,
+        "user_ms": 12178,
+        "sys_ms": 1927,
+        "max_rss_mb": 1983
       },
       "plan_sha256": "6890ebd5f90adfd94cc8562d654711789ced0f44fe603b91891bb278c6ca90a3",
       "plan": {
@@ -16609,10 +16609,10 @@
       "diff": "diff --git a/pkg/cmd/issue/artifact/create/create.go b/pkg/cmd/issue/artifact/create/create.go\nindex 3798b1bca..adffbfe0c 100644\n--- a/pkg/cmd/issue/artifact/create/create.go\n+++ b/pkg/cmd/issue/artifact/create/create.go\n@@ -361,12 +361,6 @@ func readSource(s source, stdin io.ReadCloser, typeFlag string) (artifact, error\n \tswitch s.kind {\n \tcase fromBodyFlag:\n \t\ta.body = s.body\n-\tcase fromStdin:\n-\t\tbody, _, err := shared.ReadContent(s.arg, stdin)\n-\t\tif err != nil {\n-\t\t\treturn a, fmt.Errorf(\"failed to read artifact content from standard input: %w\", err)\n-\t\t}\n-\t\ta.body = body\n \tcase fromURL:\n \t\tu, ok := shared.HTTPURL(s.arg)\n \t\tif !ok {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4946,
-        "user_ms": 13995,
-        "sys_ms": 1749,
-        "max_rss_mb": 1925
+        "wall_ms": 4683,
+        "user_ms": 13351,
+        "sys_ms": 1979,
+        "max_rss_mb": 2087
       },
       "plan_sha256": "9f83c55d7c78544066e2163505c21376b26291db8d081dc4ba726f38d892a11a",
       "plan": {
@@ -16778,10 +16778,10 @@
       "diff": "diff --git a/pkg/cmd/project/shared/queries/queries.go b/pkg/cmd/project/shared/queries/queries.go\nindex d9ebf76c7..056cf925b 100644\n--- a/pkg/cmd/project/shared/queries/queries.go\n+++ b/pkg/cmd/project/shared/queries/queries.go\n@@ -1773,12 +1773,6 @@ func projectFieldValueData(v FieldValueNodes) any {\n \t\treturn urls\n \tcase \"ProjectV2ItemFieldRepositoryValue\":\n \t\treturn v.ProjectV2ItemFieldRepositoryValue.Repository.Url\n-\tcase \"ProjectV2ItemFieldUserValue\":\n-\t\tlogins := make([]string, 0)\n-\t\tfor _, p := range v.ProjectV2ItemFieldUserValue.Users.Nodes {\n-\t\t\tlogins = append(logins, p.Login)\n-\t\t}\n-\t\treturn logins\n \tcase \"ProjectV2ItemFieldReviewerValue\":\n \t\tnames := make([]string, 0)\n \t\tfor _, p := range v.ProjectV2ItemFieldReviewerValue.Reviewers.Nodes {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5014,
-        "user_ms": 14189,
-        "sys_ms": 1838,
-        "max_rss_mb": 1913
+        "wall_ms": 4413,
+        "user_ms": 12296,
+        "sys_ms": 1891,
+        "max_rss_mb": 2045
       },
       "plan_sha256": "8726bf0f9fa03d848593e280d42d20cc9f9c81ea04a9379419e0c564be25729c",
       "plan": {
@@ -17046,10 +17046,10 @@
       "diff": "diff --git a/pkg/search/query.go b/pkg/search/query.go\nindex c50cc5943..91f574d53 100644\n--- a/pkg/search/query.go\n+++ b/pkg/search/query.go\n@@ -263,16 +263,6 @@ func (q Qualifiers) Map() map[string][]string {\n \t\t\t\tcontinue\n \t\t\t}\n \t\t\tm[key] = append(m[key], fmt.Sprintf(\"%v\", reflect.Indirect(value)))\n-\t\tcase reflect.Slice:\n-\t\t\tif value.IsNil() {\n-\t\t\t\tcontinue\n-\t\t\t}\n-\t\t\tfor j := 0; j \u003c value.Len(); j++ {\n-\t\t\t\tif value.Index(j).IsZero() {\n-\t\t\t\t\tcontinue\n-\t\t\t\t}\n-\t\t\t\tm[key] = append(m[key], fmt.Sprintf(\"%v\", value.Index(j)))\n-\t\t\t}\n \t\tdefault:\n \t\t\tif value.IsZero() {\n \t\t\t\tcontinue\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4996,
-        "user_ms": 14128,
-        "sys_ms": 1828,
-        "max_rss_mb": 1939
+        "wall_ms": 4534,
+        "user_ms": 12675,
+        "sys_ms": 1881,
+        "max_rss_mb": 2055
       },
       "plan_sha256": "b7a9951ccff979b047218ee37418f07794ba32fda58b61144a3929aa58b53493",
       "plan": {
@@ -17323,10 +17323,10 @@
       "diff": "diff --git a/pkg/extensions/manager_mock.go b/pkg/extensions/manager_mock.go\nindex 2ccda06a9..64f82ef34 100644\n--- a/pkg/extensions/manager_mock.go\n+++ b/pkg/extensions/manager_mock.go\n@@ -395,7 +395,6 @@ func (mock *ExtensionManagerMock) UpdateDir(name string) string {\n \tcallInfo := struct {\n \t\tName string\n \t}{\n-\t\tName: name,\n \t}\n \tmock.lockUpdateDir.Lock()\n \tmock.calls.UpdateDir = append(mock.calls.UpdateDir, callInfo)\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5164,
-        "user_ms": 14368,
-        "sys_ms": 1992,
-        "max_rss_mb": 1929
+        "wall_ms": 4560,
+        "user_ms": 12453,
+        "sys_ms": 1926,
+        "max_rss_mb": 2030
       },
       "plan_sha256": "faebfa520ba40d73934c97c121ef2d747f4cfa3fe6dc2f520ed25a473799e7d2",
       "plan": {
@@ -17713,10 +17713,10 @@
       "diff": "diff --git a/pkg/cmd/variable/set/http.go b/pkg/cmd/variable/set/http.go\nindex 412fbbeb5..8bf0f6ba8 100644\n--- a/pkg/cmd/variable/set/http.go\n+++ b/pkg/cmd/variable/set/http.go\n@@ -55,20 +55,6 @@ func setVariable(client *api.Client, host string, opts setOptions) setResult {\n \t\t\tresult.Operation = updatedOperation\n \t\t\terr = patchOrgVariable(client, host, opts.Organization, opts.Visibility, opts.Key, opts.Value, opts.RepositoryIDs)\n \t\t}\n-\tcase shared.Environment:\n-\t\tvar ids []int64\n-\t\tids, err = api.GetRepoIDs(client, opts.Repository.RepoHost(), []ghrepo.Interface{opts.Repository})\n-\t\tif err != nil || len(ids) != 1 {\n-\t\t\terr = fmt.Errorf(\"failed to look up repository %s: %w\", ghrepo.FullName(opts.Repository), err)\n-\t\t\tbreak\n-\t\t}\n-\t\tif err = postEnvVariable(client, opts.Repository.RepoHost(), ids[0], opts.Environment, opts.Key, opts.Value); err == nil {\n-\t\t\treturn result\n-\t\t} else if errors.As(err, \u0026postErr) \u0026\u0026 postErr.StatusCode == 409 {\n-\t\t\t// Server will return a 409 if variable already exists\n-\t\t\tresult.Operation = updatedOperation\n-\t\t\terr = patchEnvVariable(client, opts.Repository.RepoHost(), ids[0], opts.Environment, opts.Key, opts.Value)\n-\t\t}\n \tdefault:\n \t\tif err = postRepoVariable(client, opts.Repository, opts.Key, opts.Value); err == nil {\n \t\t\treturn result\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5362,
-        "user_ms": 15426,
-        "sys_ms": 2020,
-        "max_rss_mb": 2079
+        "wall_ms": 4461,
+        "user_ms": 12469,
+        "sys_ms": 1798,
+        "max_rss_mb": 1954
       },
       "plan_sha256": "434e23dd2b2cc67054bf9e332466d45a36d92188a782dfa6375bdb0f9b0a7cf2",
       "plan": {
@@ -17878,10 +17878,10 @@
       "diff": "diff --git a/pkg/cmd/agent-task/view/view.go b/pkg/cmd/agent-task/view/view.go\nindex 854faa73d..2dd1ffa0f 100644\n--- a/pkg/cmd/agent-task/view/view.go\n+++ b/pkg/cmd/agent-task/view/view.go\n@@ -178,29 +178,6 @@ func viewRun(opts *ViewOptions) error {\n \t\tvar prID int64\n \t\tvar prURL string\n \n-\t\tif opts.SelectorArg != \"\" {\n-\t\t\t// Finder does not support the PR/issue reference format (e.g. owner/repo#123)\n-\t\t\t// so we need to check if the selector arg is a reference and fetch the PR\n-\t\t\t// directly.\n-\t\t\tif repo, num, err := prShared.ParseFullReference(opts.SelectorArg); err == nil {\n-\t\t\t\t// Since the selector was a reference (i.e. without hostname data), we need to\n-\t\t\t\t// check the base repo to get the hostname.\n-\t\t\t\tbaseRepo, err := opts.BaseRepo()\n-\t\t\t\tif err != nil {\n-\t\t\t\t\treturn err\n-\t\t\t\t}\n-\n-\t\t\t\thostname := baseRepo.RepoHost()\n-\t\t\t\tif hostname != ghinstance.Default() {\n-\t\t\t\t\treturn fmt.Errorf(\"agent tasks are not supported on this host: %s\", hostname)\n-\t\t\t\t}\n-\n-\t\t\t\tprID, prURL, err = capiClient.GetPullRequestDatabaseID(ctx, hostname, repo.RepoOwner(), repo.RepoName(), num)\n-\t\t\t\tif err != nil {\n-\t\t\t\t\treturn fmt.Errorf(\"failed to fetch pull request: %w\", err)\n-\t\t\t\t}\n-\t\t\t}\n-\t\t}\n \n \t\tif prID == 0 {\n \t\t\tfindOptions := prShared.FindOptions{\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5053,
-        "user_ms": 14108,
-        "sys_ms": 1833,
-        "max_rss_mb": 2010
+        "wall_ms": 4710,
+        "user_ms": 13210,
+        "sys_ms": 1989,
+        "max_rss_mb": 2104
       },
       "plan_sha256": "b4b5948b2be20c906aa86cf69dc659cb1908a1d2ec250eb570d9e4805a52461c",
       "plan": {
@@ -18037,10 +18037,10 @@
       "diff": "diff --git a/pkg/cmd/discussion/client/types.go b/pkg/cmd/discussion/client/types.go\nindex 4bfdd2e89..346c6bee9 100644\n--- a/pkg/cmd/discussion/client/types.go\n+++ b/pkg/cmd/discussion/client/types.go\n@@ -43,8 +43,6 @@ func (d Discussion) ExportData(fields []string) map[string]any {\n \t\t\tdata[f] = d.Title\n \t\tcase \"body\":\n \t\t\tdata[f] = d.Body\n-\t\tcase \"url\":\n-\t\t\tdata[f] = d.URL\n \t\tcase \"closed\":\n \t\t\tdata[f] = d.Closed\n \t\tcase \"state\":\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5103,
-        "user_ms": 14071,
-        "sys_ms": 1894,
-        "max_rss_mb": 2107
+        "wall_ms": 4413,
+        "user_ms": 12289,
+        "sys_ms": 1845,
+        "max_rss_mb": 1984
       },
       "plan_sha256": "c8e032d9087a69c22786fb6462ba7e0251a1727951ebdf079af5cf0fabd32879",
       "plan": {
@@ -18199,10 +18199,10 @@
       "diff": "diff --git a/internal/codespaces/api/api.go b/internal/codespaces/api/api.go\nindex 458eeb73b..6c0e5217f 100644\n--- a/internal/codespaces/api/api.go\n+++ b/internal/codespaces/api/api.go\n@@ -315,7 +315,6 @@ var ViewCodespaceFields = []string{\n \t\"retentionExpiresAt\",\n \t\"recentFolders\",\n \t\"vscsTarget\",\n-\t\"environmentId\",\n }\n \n func (c *Codespace) ExportData(fields []string) map[string]any {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5489,
-        "user_ms": 14411,
-        "sys_ms": 2000,
-        "max_rss_mb": 2081
+        "wall_ms": 4904,
+        "user_ms": 12681,
+        "sys_ms": 1922,
+        "max_rss_mb": 2049
       },
       "plan_sha256": "383de4edad971b1f71f3bf39b3c04bce29cd0421771061013acdf0381e2eb862",
       "plan": {
@@ -18403,10 +18403,10 @@
       "diff": "diff --git a/pkg/cmd/pr/shared/commentable.go b/pkg/cmd/pr/shared/commentable.go\nindex 4c4e43296..cafe703c3 100644\n--- a/pkg/cmd/pr/shared/commentable.go\n+++ b/pkg/cmd/pr/shared/commentable.go\n@@ -132,10 +132,6 @@ func CommentablePreRun(cmd *cobra.Command, opts *CommentableOptions, telemetry g\n \t\tif inputFlags \u003e 0 {\n \t\t\treturn cmdutil.FlagErrorf(\"should not provide comment body when using `--delete-last`\")\n \t\t}\n-\t\tif opts.IO.CanPrompt() || opts.DeleteLastConfirmed {\n-\t\t\topts.Interactive = opts.IO.CanPrompt()\n-\t\t\treturn nil\n-\t\t}\n \t\treturn cmdutil.FlagErrorf(\"should provide `--yes` to confirm deletion in non-interactive mode\")\n \t}\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 5005,
-        "user_ms": 14016,
-        "sys_ms": 1822,
-        "max_rss_mb": 1941
+        "wall_ms": 4425,
+        "user_ms": 12436,
+        "sys_ms": 1782,
+        "max_rss_mb": 2001
       },
       "plan_sha256": "d91c55cff8a751314cf98bf70e3cc41a0a6ebe1e1db618b4aab30105f36ec2b9",
       "plan": {
@@ -18624,10 +18624,10 @@
       "diff": "diff --git a/pkg/cmd/issue/close/close.go b/pkg/cmd/issue/close/close.go\nindex c19db6f72..be31a5f4c 100644\n--- a/pkg/cmd/issue/close/close.go\n+++ b/pkg/cmd/issue/close/close.go\n@@ -183,8 +183,6 @@ func apiClose(httpClient *http.Client, repo ghrepo.Interface, issue *api.Issue,\n \t\treason = \"NOT_PLANNED\"\n \tcase \"duplicate\":\n \t\treason = \"DUPLICATE\"\n-\tdefault:\n-\t\treason = \"COMPLETED\"\n \t}\n \n \tvar mutation struct {\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4882,
-        "user_ms": 13748,
-        "sys_ms": 1848,
-        "max_rss_mb": 1983
+        "wall_ms": 4448,
+        "user_ms": 12420,
+        "sys_ms": 1794,
+        "max_rss_mb": 1942
       },
       "plan_sha256": "9166e03a19a0a40211da610e669babc9bd796cb00ec813d6996f3e253ac8dbbb",
       "plan": {
@@ -18775,10 +18775,10 @@
       "diff": "diff --git a/pkg/surveyext/editor.go b/pkg/surveyext/editor.go\nindex 7473cca98..94b46763a 100644\n--- a/pkg/surveyext/editor.go\n+++ b/pkg/surveyext/editor.go\n@@ -153,9 +153,6 @@ func (e *GhEditor) prompt(initialValue string, config *survey.PromptConfig) (any\n // EXTENDED This is straight copypasta from survey to get our overridden prompt called.;\n func (e *GhEditor) Prompt(config *survey.PromptConfig) (any, error) {\n \tinitialValue := \"\"\n-\tif e.Default != \"\" \u0026\u0026 e.AppendDefault {\n-\t\tinitialValue = e.Default\n-\t}\n \treturn e.prompt(initialValue, config)\n }\n \n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4870,
-        "user_ms": 13567,
-        "sys_ms": 1832,
-        "max_rss_mb": 1920
+        "wall_ms": 4471,
+        "user_ms": 12246,
+        "sys_ms": 1940,
+        "max_rss_mb": 2045
       },
       "plan_sha256": "2dd7b29790e2ad4594aadd0554e959a7d3a4c0977dc90577ad6a8ad5f20cb5d7",
       "plan": {
@@ -19147,10 +19147,10 @@
       "diff": "diff --git a/api/export_pr.go b/api/export_pr.go\nindex 534dfcfc2..0a57d43bd 100644\n--- a/api/export_pr.go\n+++ b/api/export_pr.go\n@@ -208,11 +208,6 @@ func (pr *PullRequest) ExportData(fields []string) map[string]any {\n \t\t\tfor _, req := range pr.ReviewRequests.Nodes {\n \t\t\t\tr := req.RequestedReviewer\n \t\t\t\tswitch r.TypeName {\n-\t\t\t\tcase \"User\":\n-\t\t\t\t\trequests = append(requests, map[string]string{\n-\t\t\t\t\t\t\"__typename\": r.TypeName,\n-\t\t\t\t\t\t\"login\":      r.Login,\n-\t\t\t\t\t})\n \t\t\t\tcase \"Team\":\n \t\t\t\t\trequests = append(requests, map[string]string{\n \t\t\t\t\t\t\"__typename\": r.TypeName,\n",
       "analysis": {
         "exit_code": 0,
-        "wall_ms": 4921,
-        "user_ms": 13428,
-        "sys_ms": 2026,
-        "max_rss_mb": 2046
+        "wall_ms": 4537,
+        "user_ms": 12535,
+        "sys_ms": 1875,
+        "max_rss_mb": 1980
       },
       "plan_sha256": "99cbae8986003056f9145433a3308e193c41f67491710a195aaccf6adcc0e36c",
       "plan": {

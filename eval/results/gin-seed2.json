@@ -2618,7 +2618,93 @@
     "analysis_failed": 0,
     "analysis_failed_failing_tests": 0,
     "inconclusive": 0,
-    "not_observed_tests": 0,
+    "not_observed_tests": 6,
+    "approaches": [
+      {
+        "name": "targeted",
+        "missed_failures": 4,
+        "failing_tests": 134,
+        "missed_share": 0.029850746268656716,
+        "breakages_with_miss": 2,
+        "scored_breakages": 28,
+        "with_selection": 56,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.1835236541598695,
+        "selected_share_mean": 0.25626310883243997,
+        "has_plan": true,
+        "unexplained_misses": 4
+      },
+      {
+        "name": "targeted+broader",
+        "missed_failures": 0,
+        "failing_tests": 134,
+        "missed_share": 0,
+        "breakages_with_miss": 0,
+        "scored_breakages": 28,
+        "with_selection": 56,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.6525285481239804,
+        "selected_share_mean": 0.7144896294570036,
+        "has_plan": true,
+        "unexplained_misses": 0
+      },
+      {
+        "name": "changed-packages",
+        "missed_failures": 13,
+        "failing_tests": 134,
+        "missed_share": 0.09701492537313433,
+        "breakages_with_miss": 6,
+        "scored_breakages": 28,
+        "with_selection": 56,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.6199021207177814,
+        "selected_share_mean": 0.5263050570962484,
+        "has_plan": false,
+        "unexplained_misses": 0
+      },
+      {
+        "name": "ripple-cha",
+        "missed_failures": 0,
+        "failing_tests": 134,
+        "missed_share": 0,
+        "breakages_with_miss": 0,
+        "scored_breakages": 28,
+        "with_selection": 56,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.6525285481239804,
+        "selected_share_mean": 0.6565194593334892,
+        "has_plan": false,
+        "unexplained_misses": 0
+      },
+      {
+        "name": "ripple-rta",
+        "missed_failures": 10,
+        "failing_tests": 134,
+        "missed_share": 0.07462686567164178,
+        "breakages_with_miss": 5,
+        "scored_breakages": 28,
+        "with_selection": 56,
+        "analysis_failed": 0,
+        "analysis_failed_failing_tests": 0,
+        "selected_share_median": 0.6525285481239804,
+        "selected_share_mean": 0.5611454206478681,
+        "has_plan": false,
+        "unexplained_misses": 0
+      }
+    ]
+  },
+  "totals_first_run": {
+    "breakages": 56,
+    "scored": 28,
+    "uncaught": 28,
+    "analysis_failed": 0,
+    "analysis_failed_failing_tests": 0,
+    "inconclusive": 0,
+    "not_observed_tests": 6,
     "approaches": [
       {
         "name": "targeted",
@@ -2799,13 +2885,17 @@
         ".::TestRouterGroupPipeline",
         ".::TestRouterGroupRouteOK",
         ".::TestRouterMethod",
-        ".::TestRunQUIC",
         ".::TestTreeRunDynamicRouting",
         ".::TestWildcardParamUnicodeConcurrency",
         ".::TestWithOptionFunc",
         "ginS::TestAny"
       ],
-      "not_observed_tests": [],
+      "not_observed_tests": [
+        ".::TestRunQUIC"
+      ],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 694.393007437,
         "tests_rerun_alone": 188
@@ -2876,8 +2966,43 @@
       },
       "score": {
         "status": "scored",
+        "failing": 41,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": [
+              "ginS::TestAny"
+            ]
+          },
+          "ripple-cha": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 139,
+            "share": 0.2267536704730832,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 42,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -3417,10 +3542,14 @@
         "recommendations": []
       },
       "failing_tests": [
-        ".::TestContextGetUint32",
+        ".::TestContextGetUint32"
+      ],
+      "not_observed_tests": [
         ".::TestRunQUIC"
       ],
-      "not_observed_tests": [],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 225.323842007,
         "tests_rerun_alone": 344
@@ -3477,8 +3606,41 @@
       },
       "score": {
         "status": "scored",
+        "failing": 1,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 2,
+            "share": 0.0032626427406199023,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 2,
+            "share": 0.0032626427406199023,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 1,
+            "share": 0.0016313213703099511,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 2,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -4138,10 +4300,14 @@
         "recommendations": []
       },
       "failing_tests": [
-        ".::TestContextGetErrorSlice",
+        ".::TestContextGetErrorSlice"
+      ],
+      "not_observed_tests": [
         ".::TestRunQUIC"
       ],
-      "not_observed_tests": [],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 177.578582343,
         "tests_rerun_alone": 324
@@ -4198,8 +4364,41 @@
       },
       "score": {
         "status": "scored",
+        "failing": 1,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 1,
+            "share": 0.0016313213703099511,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 1,
+            "share": 0.0016313213703099511,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 1,
+            "share": 0.0016313213703099511,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 2,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -8502,12 +8701,16 @@
         ".::TestRouteParamsByName",
         ".::TestRouteParamsByNameWithExtraSlash",
         ".::TestRouteParamsNotEmpty",
-        ".::TestRunQUIC",
         ".::TestShouldBindUri",
         ".::TestTreeRunDynamicRouting",
         ".::TestWildcardParamUnicodeConcurrency"
       ],
-      "not_observed_tests": [],
+      "not_observed_tests": [
+        ".::TestRunQUIC"
+      ],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 107.525119719,
         "tests_rerun_alone": 194
@@ -8606,8 +8809,44 @@
       },
       "score": {
         "status": "scored",
+        "failing": 17,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 90,
+            "share": 0.1468189233278956,
+            "missed": [
+              ".::TestEscapedColon",
+              ".::TestTreeRunDynamicRouting"
+            ]
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 18,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -8810,10 +9049,14 @@
         ".::TestContextInitQueryCache",
         ".::TestContextQuery",
         ".::TestContextQueryAndPostForm",
-        ".::TestContextRenderJSONP",
+        ".::TestContextRenderJSONP"
+      ],
+      "not_observed_tests": [
         ".::TestRunQUIC"
       ],
-      "not_observed_tests": [],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 170.872885353,
         "tests_rerun_alone": 308
@@ -9186,8 +9429,41 @@
       },
       "score": {
         "status": "scored",
+        "failing": 4,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 7,
+            "share": 0.011419249592169658,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 5,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
@@ -9259,10 +9535,14 @@
       "failing_tests": [
         ".::TestRunEmpty",
         ".::TestRunEmptyWithEnv",
-        ".::TestRunQUIC",
         ".::TestRunWithPort"
       ],
-      "not_observed_tests": [],
+      "not_observed_tests": [
+        ".::TestRunQUIC"
+      ],
+      "fails_alone_tests": [
+        ".::TestRunQUIC"
+      ],
       "suite": {
         "seconds": 108.002438666,
         "tests_rerun_alone": 155
@@ -9361,8 +9641,41 @@
       },
       "score": {
         "status": "scored",
+        "failing": 3,
+        "not_observed": 1,
+        "gaps": 0,
+        "approaches": {
+          "changed-packages": {
+            "selected": 380,
+            "share": 0.6199021207177814,
+            "missed": []
+          },
+          "ripple-cha": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "ripple-rta": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          },
+          "targeted": {
+            "selected": 4,
+            "share": 0.0065252854812398045,
+            "missed": []
+          },
+          "targeted+broader": {
+            "selected": 400,
+            "share": 0.6525285481239804,
+            "missed": []
+          }
+        }
+      },
+      "score_first_run": {
+        "status": "scored",
         "failing": 4,
-        "not_observed": 0,
+        "not_observed": 1,
         "gaps": 0,
         "approaches": {
           "changed-packages": {
