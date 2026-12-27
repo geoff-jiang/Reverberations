@@ -320,9 +320,13 @@ func findsMethods(c *ssa.CallCommon) bool {
 // invokes records that a function value of type t may be called, or that code
 // outside the module gets an interface value of type t and may call its methods.
 func (b *builder) invokes(fc *facts, t types.Type) {
-	switch t.Underlying().(type) {
-	case *types.Signature, *types.Interface:
-		fc.invoke[b.shape(t)] = true
+	switch u := t.Underlying().(type) {
+	case *types.Signature:
+		fc.invoke[b.shape(u)] = true
+	case *types.Interface:
+		if u.NumMethods() > 0 { // else it says nothing about which values these are
+			fc.invoke[b.shape(u)] = true
+		}
 	}
 }
 
@@ -1449,7 +1453,7 @@ func (c *closure) keep(n *node, push func(int32)) {
 		from(i)
 		for _, by := range [][]int32{v.out, v.filled} {
 			for _, j := range by {
-				if s := &c.g.nodes[j]; s.fn == nil || isInitFunc(s.fn) || isTestMain(s) {
+				if s := &c.g.nodes[j]; s.fn == nil || isInitFunc(s.fn) { // a TestMain runs later
 					from(j)
 				}
 			}
