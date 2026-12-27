@@ -38,7 +38,7 @@ Targeted tests (2), with call paths:
 | **Broader tier** | The package imports changed code, but no path was found. Weaker evidence, wider net. |
 | **Gaps** | Something changed that the tool could not trace, such as a data file or `go.mod`. Consider the full suite. |
 | **Notes** | A function on the way to your change is given to a library while a package starts (a web handler registered in `init`, for example). Tests that reach it only that way are not targeted; the broader tier covers them. |
-| **Standing limits** | What this kind of analysis never sees, such as methods looked up by name through reflection. |
+| **Standing limits** | What this kind of analysis never sees, such as methods that a library looks up by name through reflection. |
 
 A gap means the plan is incomplete, and the exit code says so. A missing test should never look like a clean result.
 

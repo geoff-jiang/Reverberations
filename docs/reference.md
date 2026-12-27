@@ -30,6 +30,8 @@ everything that may lead to it, and then checks every test it met from the test'
 - A method that an interface of a library has (`String`, `ServeHTTP`, `UnmarshalJSON`) runs once a value of its type is turned
   into an interface. This includes the types inside the value (fields, elements, map entries), which a library can reach by
   reflection, and type arguments of library functions and types.
+- When code in the module asks reflection for methods (`Method`, `MethodByName`), the exported methods of every type whose values
+  the test turns into interfaces count as run.
 - A package-level variable leads to its initial value, and to the `init` functions, `TestMain` (for the tests of its own directory) and
   other initial values that can change it, such as those that fill a table. In a path it is a frame of kind `var`.
 
@@ -199,7 +201,7 @@ even when it reports no error itself; each root-cause error is listed once (at m
 positioned relative to the repository root, or by package name when the file is in the module or build
 cache. If the tool was built with an older Go than the module's selected toolchain, or that toolchain is
 unavailable, one gap says which versions are involved and how to fix it.
-`limits` in JSON (and "Standing limits" in text) lists what static analysis never sees (methods found by
+`limits` in JSON (and "Standing limits" in text) lists what static analysis never sees (methods a library finds by
 name through reflection, what a library does with the code it is given, linkname and assembly, other build configurations) and that only the tests
 of the analyzed module are considered, not those of other modules that depend on it; it is not a gap and
 does not change the exit code.
@@ -211,8 +213,8 @@ with an `// Output:` or `// Unordered output:` comment; benchmarks are never tar
 `t.Run` closure targets the top-level test. A changed or new test function is targeted itself (a one-frame
 path), including an edit inside a `t.Run` closure or an Example's output comment. An Example without an
 output comment is only compiled by `go test`, so it is not targeted: one that is reached is listed with the
-other affected functions, and one that is changed is a `compile_only` gap. A deleted test is never recommended (see [Deletions](#deletions)). Suite methods run by reflection
-(testify) are not traced to the method.
+other affected functions, and one that is changed is a `compile_only` gap. A deleted test is never recommended (see [Deletions](#deletions)). Suite methods that a
+library runs by reflection (testify) are not traced to the method.
 
 ## Deletions
 

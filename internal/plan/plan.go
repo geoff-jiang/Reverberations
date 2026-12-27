@@ -63,7 +63,7 @@ const (
 
 // StandingLimits are what the call graph cannot see, whatever the diff.
 var StandingLimits = []string{
-	"methods that code finds by name through reflection are not followed",
+	"methods that code outside the module finds by name through reflection are not followed",
 	"what code outside the module does with a function or value it is given is not followed: giving it counts as running it",
 	"//go:linkname and assembly links between functions are not followed",
 	"only the active build configuration (GOOS, GOARCH, tags, cgo) is analyzed",

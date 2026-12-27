@@ -212,6 +212,84 @@ func TestOther(t *testing.T) { Decode(new(struct{ N int })) }
 	}
 }
 
+// A suite whose methods the module itself finds by reflection, as restic's
+// tests of its backends. The methods of other types are not tied to it.
+func TestMethodFoundByReflectionInTheModuleIsFollowed(t *testing.T) {
+	t.Parallel()
+	r := callbackRepo(t, `package shop
+
+import "reflect"
+
+type Suite[C any] struct{ config C }
+
+func (s *Suite[C]) CheckPattern() { pattern() }
+
+func (s *Suite[C]) Run() {
+	v := reflect.ValueOf(s)
+	for i := range v.NumMethod() {
+		v.Method(i).Interface().(func())()
+	}
+}
+`, `package shop
+
+import "testing"
+
+func TestSuite(t *testing.T) { (&Suite[int]{}).Run() }
+
+func TestMade(t *testing.T) { var v any = &Suite[int]{}; _ = v }
+`)
+	p, res := delOf(t, r)
+	if len(p.Targeted.Tests) != 1 || pathOf(p.Targeted.Tests[0].Path) != "TestSuite>Run>CheckPattern>pattern" {
+		t.Fatalf("exit %d, want only TestSuite:\n%s", res.Code, r.Run("plan").Stdout)
+	}
+}
+
+// A function that init only registers does not run then, so what it would
+// change says nothing about init. That holds through wrappers, as in Caddy's
+// commands, and ends where something on the way calls the function.
+func TestRegisteredFunctionsDoNotRunAtTheStart(t *testing.T) {
+	t.Parallel()
+	const src = `package shop
+
+var count = map[string]int{}
+
+var commands = map[string]func() error{}
+
+func bump() { count["bump"]++ }
+
+func show() { pattern() }
+
+func wrap(f func()) func() error { return func() error { f(); return nil } }
+
+func Register(name string, f func()) {
+	run := wrap(f)
+	commands[name] = run
+}
+
+func init() {
+	Register("bump", bump)
+	Register("show", show)
+}
+`
+	const uses = "package shop\n\nimport \"testing\"\n\nfunc TestCount(t *testing.T) { _ = count[\"bump\"] }\n\nfunc TestCommand(t *testing.T) { commands[\"show\"]() }\n"
+	for name, c := range map[string]struct {
+		src  string
+		want int
+	}{
+		"only registered":       {src, 1},
+		"run while registering": {strings.Replace(src, "commands[name] = run\n", "commands[name] = run\n\trun()\n", 1), 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			r := callbackRepo(t, c.src, uses)
+			p, res := delOf(t, r)
+			if len(p.Targeted.Tests) != c.want || !strings.Contains(res.Stdout, "TestCommand") {
+				t.Fatalf("want %d tests:\n%s", c.want, r.Run("plan").Stdout)
+			}
+		})
+	}
+}
+
 // What init functions and TestMain put into variables is found by the tests
 // that use the variables, and by no others.
 func TestVariablesFilledBeforeTheTestsAreFollowed(t *testing.T) {

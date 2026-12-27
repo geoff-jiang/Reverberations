@@ -51,6 +51,7 @@ type node struct {
 	calls  []int32       // of out, the functions that may run when it runs, and not only later
 	shown  []int32       // of types, those whose values it passes on in a call
 	filled []int32       // of a variable: what may change it while another package starts
+	byName bool          // finds methods by reflection
 	pkg    string        // set when it runs while a package starts: only programs with that package have it
 }
 
@@ -65,6 +66,7 @@ type method struct{ of, node int32 }
 type madeType struct {
 	slots []method // its methods that module code calls through an interface
 	ext   []int32  // its methods that an interface outside the module has
+	named []int32  // its exported methods, which reflection finds
 }
 
 // facts are what a stretch of instructions names, before nodes have numbers.
@@ -73,11 +75,12 @@ type facts struct {
 	vars, muts        map[*ssa.Global]bool
 	slots             map[int32]bool
 	types, shown      map[int32]bool
+	byName            bool
 }
 
 func newFacts() *facts {
 	return &facts{map[*ssa.Function]bool{}, map[*ssa.Function]bool{}, map[*ssa.Function]bool{}, map[*ssa.Global]bool{}, map[*ssa.Global]bool{},
-		map[int32]bool{}, map[int32]bool{}, map[int32]bool{}}
+		map[int32]bool{}, map[int32]bool{}, map[int32]bool{}, false}
 }
 
 func (f *facts) add(o *facts) {
@@ -105,6 +108,7 @@ func (f *facts) add(o *facts) {
 	for k := range o.shown {
 		f.shown[k] = true
 	}
+	f.byName = f.byName || o.byName
 }
 
 // slotKey is an interface method that module code calls.
@@ -122,6 +126,8 @@ type builder struct {
 	blank []blankVar
 	todo  []*ssa.Function
 	seen  map[*ssa.Function]bool
+	uses  map[*ssa.Parameter]use // see param
+	busy  map[ssa.Value]bool     // parameters and local variables being looked at
 
 	reach    typeutil.Map // type -> []int32: the made types a value of it leads to
 	made     typeutil.Map // type -> int32
@@ -169,7 +175,7 @@ func buildSSA(l *loaded) (*ssa.Program, []*packages.Package) {
 // buildGraph fills w.g from the bodies of the module's packages.
 func buildGraph(w *walker, own []*packages.Package) {
 	b := &builder{w: w, prog: w.prog, ids: map[*types.Package]string{}, facts: map[*ssa.Function]*facts{}, vars: map[*ssa.Global]*facts{},
-		seen: map[*ssa.Function]bool{}, slotIDs: map[slotKey]int32{}, outside: outsideIfaces(w.l)}
+		seen: map[*ssa.Function]bool{}, uses: map[*ssa.Parameter]use{}, busy: map[ssa.Value]bool{}, slotIDs: map[slotKey]int32{}, outside: outsideIfaces(w.l)}
 	for _, p := range own {
 		b.ids[p.Types] = p.ID
 	}
@@ -240,6 +246,7 @@ func (b *builder) read(fc *facts, in ssa.Instruction) {
 			}
 		}
 	}
+	fc.byName = fc.byName || call != nil && findsMethods(call)
 	toOutside := call != nil && !b.toModule(call)
 	var ops [8]*ssa.Value
 	for i, op := range in.Operands(ops[:0]) {
@@ -247,39 +254,140 @@ func (b *builder) read(fc *facts, in ssa.Instruction) {
 	}
 	switch in := in.(type) {
 	case *ssa.MakeInterface:
-		b.make(fc, in.X.Type(), used(in))
+		b.make(fc, in.X.Type(), b.useOf(in, false) != 0)
 	}
 }
 
-// used reports whether a value goes to a call, or to a place where this
-// function can call it: a local variable, a result. Otherwise it is only kept,
-// as in a table.
-func used(v ssa.Value) bool {
-	refs := v.Referrers()
-	if refs == nil {
-		return false
+// findsMethods reports whether a call asks reflection for a method.
+func findsMethods(c *ssa.CallCommon) bool {
+	var f *types.Func
+	if c.IsInvoke() {
+		f = c.Method
+	} else if g := c.StaticCallee(); g != nil {
+		f, _ = g.Object().(*types.Func)
 	}
-	return slices.ContainsFunc(*refs, func(in ssa.Instruction) bool { return usedBy(in, v) })
+	return f != nil && f.Pkg() != nil && f.Pkg().Path() == "reflect" && (f.Name() == "Method" || f.Name() == "MethodByName")
 }
 
-func usedBy(in ssa.Instruction, v ssa.Value) bool {
+// use says what becomes of a value: it may run (a function is called, a library
+// gets a value and calls its methods), or it is returned. With neither it is
+// only kept, as in a table.
+type use uint8
+
+const (
+	run use = 1 << iota
+	returned
+)
+
+// useOf follows v through the functions of the module that it is handed to. fn
+// says that v is a function, or holds one, and is not only a value with
+// methods: module code that calls a method of a value names it, see node.slots.
+func (b *builder) useOf(v ssa.Value, fn bool) (u use) {
+	if refs := v.Referrers(); refs != nil {
+		for _, in := range *refs {
+			u |= b.usedBy(in, v, fn)
+		}
+	}
+	return u
+}
+
+func (b *builder) usedBy(in ssa.Instruction, v ssa.Value, fn bool) use {
 	switch in := in.(type) {
-	case ssa.CallInstruction, *ssa.Return:
-		return true
+	case ssa.CallInstruction:
+		return b.usedByCall(in, v, fn)
+	case *ssa.Return:
+		return returned
 	case *ssa.Store:
-		_, local := in.Addr.(*ssa.Alloc)
-		return in.Val == v && local || in.Addr == v
-	case *ssa.MakeClosure, *ssa.MakeInterface, *ssa.ChangeType, *ssa.ChangeInterface, *ssa.Phi:
+		if in.Addr == v {
+			return run
+		}
+		if to, ok := in.Addr.(*ssa.Alloc); ok {
+			return b.usedLocal(to, fn)
+		}
+	case *ssa.Phi:
+		return run
+	case *ssa.MakeClosure, *ssa.MakeInterface, *ssa.ChangeType, *ssa.ChangeInterface, *ssa.TypeAssert, *ssa.Extract:
 		if in.(ssa.Value) == v {
-			return false
+			return 0
 		}
-		if _, ok := in.(*ssa.Phi); ok {
-			return true
-		}
-		return used(in.(ssa.Value))
+		_, closure := in.(*ssa.MakeClosure)
+		return b.useOf(in.(ssa.Value), fn || closure)
 	}
-	return false
+	return 0
 }
+
+// usedLocal is the use of what a local variable holds.
+func (b *builder) usedLocal(a *ssa.Alloc, fn bool) (u use) {
+	if b.busy[a] { // it holds a closure that uses it
+		return 0
+	}
+	b.busy[a] = true
+	defer delete(b.busy, a)
+	for _, in := range *a.Referrers() {
+		switch in := in.(type) {
+		case *ssa.Store:
+			if in.Val == a {
+				return run
+			}
+		case *ssa.UnOp:
+			u |= b.useOf(in, fn)
+		case *ssa.MakeClosure: // the closure uses it when it runs
+			u |= b.useOf(in, true)
+		case *ssa.DebugRef:
+		default:
+			return run
+		}
+	}
+	return u
+}
+
+func (b *builder) usedByCall(in ssa.CallInstruction, v ssa.Value, fn bool) use {
+	c := in.Common()
+	if c.Value == v {
+		if c.IsInvoke() && !fn {
+			return 0
+		}
+		return run
+	}
+	f := c.StaticCallee()
+	if f == nil || len(f.Blocks) == 0 || !b.w.walkable(f) || len(f.Params) != len(c.Args) {
+		return run
+	}
+	var u use
+	for i, a := range c.Args {
+		if a != v {
+			continue
+		}
+		p := b.param(f.Params[i], fn)
+		u |= p & run
+		if p&returned != 0 {
+			if r, ok := in.(*ssa.Call); ok {
+				u |= b.useOf(r, true)
+			}
+		}
+	}
+	return u
+}
+
+// param is the use of a parameter. What is found while a recursion is
+// still open may lack something, so only the outermost answer is kept, and run.
+func (b *builder) param(p *ssa.Parameter, fn bool) use {
+	if u, ok := b.uses[p]; ok {
+		return u
+	}
+	if b.busy[p] {
+		return 0
+	}
+	b.busy[p] = true
+	u := b.useOf(p, fn || isFunc(p.Type()))
+	delete(b.busy, p)
+	if len(b.busy) == 0 || u&run != 0 {
+		b.uses[p] = u
+	}
+	return u
+}
+
+func isFunc(t types.Type) bool { _, ok := t.Underlying().(*types.Signature); return ok }
 
 // value adds an operand of in. given says that it goes to code outside the module.
 func (b *builder) value(fc *facts, in ssa.Instruction, v ssa.Value, given bool) {
@@ -290,7 +398,7 @@ func (b *builder) value(fc *facts, in ssa.Instruction, v ssa.Value, given bool) 
 		}
 		if v.Pkg == nil || b.w.walkable(v) {
 			fc.fns[v] = true
-			if usedBy(in, v) {
+			if b.usedBy(in, v, true) != 0 {
 				fc.calls[v] = true
 			}
 			if given {
@@ -822,6 +930,7 @@ func (b *builder) number() *graph {
 		n.out = append(fnIDs(fc.fns), varIDs(fc.vars)...)
 		slices.Sort(n.out)
 		n.given, n.calls, n.muts = fnIDs(fc.given), fnIDs(fc.calls), varIDs(fc.muts)
+		n.byName = fc.byName
 		n.slots, n.types, n.shown = sortedKeys(fc.slots), sortedKeys(fc.types), sortedKeys(fc.shown)
 		if k.fn == nil || isInitFunc(k.fn) {
 			n.pkg = k.pkg
@@ -863,6 +972,7 @@ func (b *builder) link(g *graph, fnID map[*ssa.Function]int32) {
 	type links struct {
 		slots []method
 		ext   []int32
+		named []int32
 	}
 	found := make([]links, len(b.methods))
 	nodes := make([][]int32, len(b.methods)) // of the methods; -1 when there is none
@@ -892,6 +1002,9 @@ func (b *builder) link(g *graph, fnID map[*ssa.Function]int32) {
 				continue
 			}
 			id := sel.Obj().(*types.Func).Id()
+			if sel.Obj().Exported() {
+				found[t].named = append(found[t].named, n)
+			}
 			for _, s := range byID[id] {
 				if implements(b.slotList[s].iface) {
 					found[t].slots = append(found[t].slots, method{s, n})
@@ -990,6 +1103,7 @@ func isTestMain(n *node) bool { return n.owner < 0 && n.fn != nil && n.fn.Parent
 
 func (g *graph) reverse() {
 	g.rev, g.filledBy = make([][]int32, len(g.nodes)), make([][]int32, len(g.nodes))
+	byName := slices.ContainsFunc(g.nodes, func(n node) bool { return n.byName })
 	for i := range g.nodes {
 		n := &g.nodes[i]
 		for _, j := range n.filled {
@@ -1004,6 +1118,9 @@ func (g *graph) reverse() {
 		}
 		for _, t := range n.types {
 			to = append(to, g.types[t].ext...)
+			if byName {
+				to = append(to, g.types[t].named...)
+			}
 		}
 		slices.Sort(to)
 		for _, j := range slices.Compact(to) {
@@ -1031,7 +1148,11 @@ type closure struct {
 	prev  []int32  // by node, in path
 	mark  []uint32 // by node, in path; its own numbers
 	turn  uint32
-	now   bool // only what runs at once counts, see start
+	// made lists the types whose methods reflection can find; byName says that
+	// something that runs looks for them.
+	made   []int32
+	byName bool
+	now    bool // only what runs at once counts, see start
 	// linked are the packages of the test's program; nil stands for all.
 	linked map[string]bool
 }
@@ -1053,7 +1174,7 @@ func (c *closure) start(s int32) {
 func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 	g, hit := c.g, false
 	c.epoch++
-	c.order = c.order[:0]
+	c.order, c.made, c.byName = c.order[:0], c.made[:0], false
 	push := func(i int32) {
 		if c.seen[i] == c.epoch || !c.enters(i, owner, main) {
 			return
@@ -1065,8 +1186,10 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 	for _, i := range from {
 		push(i)
 	}
+	named := 0 // of c.made, how many are done
 	for k := 0; k < len(c.order); k++ {
 		n := &g.nodes[c.order[k]]
+		c.byName = c.byName || n.byName
 		if c.now {
 			for _, i := range n.calls {
 				push(i)
@@ -1094,6 +1217,7 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 				for _, i := range g.types[t].ext {
 					push(i)
 				}
+				c.made = append(c.made, t)
 			}
 		}
 		for _, t := range n.types {
@@ -1103,12 +1227,18 @@ func (c *closure) run(from []int32, owner, main int32, target []bool) bool {
 					for _, i := range g.types[t].ext {
 						push(i)
 					}
+					c.made = append(c.made, t)
 				}
 				for _, m := range g.types[t].slots {
 					if c.calls[m.of] == c.epoch {
 						push(m.node)
 					}
 				}
+			}
+		}
+		for ; c.byName && named < len(c.made); named++ {
+			for _, i := range g.types[c.made[named]].named {
+				push(i)
 			}
 		}
 	}
@@ -1158,6 +1288,9 @@ func (c *closure) path(from []int32, owner, main int32, target []bool) []int32 {
 			if outside {
 				for _, t := range n.types {
 					next = append(next, g.types[t].ext...)
+					if c.byName {
+						next = append(next, g.types[t].named...)
+					}
 				}
 			}
 			slices.Sort(next)

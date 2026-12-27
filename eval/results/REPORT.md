@@ -368,7 +368,11 @@ The results files and the tables above describe the first version and were not r
 | GitHub CLI | 15.1 s | 4.1 s | 3.7x | 3.9 to 2.0 GB |
 | go-ethereum | 26.0 s | 7.1 s | 3.7x | 6.5 to 3.7 GB |
 
-On Hugo the first version ran out of memory. The current one took 24 s and 9.7 GB (one run).
+On Hugo the first version ran out of memory. The current one finished 56 of 60 real commits, half of them within about 28 s, and ran out
+of memory on the other 4 (killed at about 13.6 GB).
+
+**300 real commits** of chi, restic, GitHub CLI, go-ethereum and Caddy, on commit 6281465 of the branch against ae4772b: the median plan went
+from 18.3 s to 4.3 s and the 95th percentile from 55.1 s to 11.4 s. The median commit is 3.3 times faster.
 
 **The 90 stored breakages**, planned again and compared with the stored failing tests:
 
@@ -397,3 +401,14 @@ The method was developed on these breakages, so they prove little about others.
 
 **A miss without a warning.** In go-ethereum 7d452b5, breaking `getPooledBuffer` fails 4 tests of `core/types` that the first version did not
 target or mention, because `rlp` makes the values and calls `DecodeRLP` through reflection. All 4 are targeted now, among 896 tests.
+
+**Two corrections after 6281465**, both found by looking at other repositories and commits:
+
+- In restic c1812b9, a wrong value in `testStrings` fails `TestBackend` and `TestSuiteBackendMem`, which the first version targeted and
+  6281465 did not: the suite finds its test methods by reflection. Methods that module code finds that way now count as run. Both are
+  targeted now, among 13 tests (297 in the first version).
+- On Caddy, functions that `init` only registers were taken to run then, which tied unrelated tests to them. On 14 commits the targeted tests
+  went from 4,990 to 3,434.
+
+The tests picked for the 178 breakages above are the same as before the corrections, but for 2 more on restic. On go-ethereum the first
+correction adds tests: 77 more on one of 10 commits, 38 on the other nine together.
