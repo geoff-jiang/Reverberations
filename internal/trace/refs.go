@@ -401,11 +401,11 @@ type chains map[Seed][]plan.Function
 
 // reach follows references from each changed declaration through other
 // declarations (a constant defined from another, a type that embeds another,
-// a variable initialised from another) until it meets functions. perRoot keeps
-// the chains by the changed declaration's package, best is the shortest per
-// function, and unref lists declarations nothing in the loaded module refers to.
-func (x *refIndex) reach(decls []Decl, rel func(string) string) (best chains, perRoot map[string]chains, unref []Decl) {
-	best, perRoot = chains{}, map[string]chains{}
+// a variable initialised from another) until it meets functions. best is the
+// shortest chain per function, and unref lists declarations nothing in the
+// loaded module refers to.
+func (x *refIndex) reach(decls []Decl, rel func(string) string) (best chains, unref []Decl) {
+	best = chains{}
 	frame := func(d *declInfo) plan.Function {
 		return plan.Function{Package: d.Package, Name: d.Name, File: rel(d.file), Line: d.line, Kind: d.Kind}
 	}
@@ -439,9 +439,6 @@ func (x *refIndex) reach(decls []Decl, rel func(string) string) (best chains, pe
 			unref = append(unref, r)
 			continue
 		}
-		if perRoot[r.Package] == nil {
-			perRoot[r.Package] = chains{}
-		}
 		for fn, t := range found {
 			var ch []plan.Function
 			for k := t; ; k = parent[k] {
@@ -450,14 +447,12 @@ func (x *refIndex) reach(decls []Decl, rel func(string) string) (best chains, pe
 					break
 				}
 			}
-			for _, m := range []chains{best, perRoot[r.Package]} {
-				if old, ok := m[fn]; !ok || len(ch) < len(old) || len(ch) == len(old) && chainLess(ch, old) {
-					m[fn] = ch
-				}
+			if old, ok := best[fn]; !ok || len(ch) < len(old) || len(ch) == len(old) && chainLess(ch, old) {
+				best[fn] = ch
 			}
 		}
 	}
-	return best, perRoot, unref
+	return best, unref
 }
 
 func chainLess(a, b []plan.Function) bool {

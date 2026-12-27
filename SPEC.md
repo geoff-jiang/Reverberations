@@ -88,10 +88,10 @@ Trustworthy selection comes first. Saving time is not a goal or a claim of phase
 
 ### Tracing to tests
 
-- Load packages with full type information and build an interface-aware call graph with Variable Type Analysis (VTA), from `golang.org/x/tools`.
-- Walk callers backwards at any distance, stopping at visited functions so that cycles terminate.
+- Load packages with full type information and note what each function of the module names. (The first version built a whole-program call graph with Variable Type Analysis (VTA), from `golang.org/x/tools`; that took most of the time of a plan and missed callbacks.)
+- Walk back from the change at any distance, stopping at visited functions so that cycles terminate. Then check from each test whether it can really reach the change.
 - Target a test only when both conditions hold: a call path connects it to the change, and its package reaches the changed package through imports, including test imports.
-- Follow targeted paths only through functions in the analyzed module. Paths through the standard library connect unrelated code. This can miss callbacks passed to external code, so the broader tier must still cover those packages.
+- Follow targeted paths only through functions in the analyzed module. Paths through the standard library connect unrelated code. A callback passed to external code counts as run by whoever passes it.
 - List every import-connected test package in the broader tier, whether or not some of its tests are targeted.
 - Trace removed code in the base version, then recommend only tests and packages that still exist at head.
 - Report the top-level test that contains a traced subtest or closure. Never emit compiler-generated names such as `TestTable$1`.

@@ -1,21 +1,16 @@
 package trace
 
 import (
-	"cmp"
 	"go/ast"
 	"go/token"
 	"maps"
 	"path/filepath"
 	"runtime"
 	"slices"
-	"sort"
 	"strings"
+	"sync"
 
-	"golang.org/x/tools/go/callgraph"
-	"golang.org/x/tools/go/callgraph/cha"
-	"golang.org/x/tools/go/callgraph/vta"
 	"golang.org/x/tools/go/ssa"
-	"golang.org/x/tools/go/ssa/ssautil"
 
 	"github.com/geoff-jiang/Reverberations/internal/plan"
 )
@@ -34,8 +29,8 @@ type Result struct {
 	ImportedBy map[string][]string
 	// Gaps are problems that may have hidden callers.
 	Gaps []plan.Gap
-	// Notes name the functions on the way to a change that code outside the
-	// module calls. They are too common to be gaps (see outsideNotes).
+	// Notes name the functions on the way to a change that start-up code hands
+	// to code outside the module. They are no gaps (see outsideNotes).
 	Notes []plan.Gap
 	// BaseImportedBy is ImportedBy for the base version; nil unless it was traced.
 	BaseImportedBy map[string][]string
@@ -85,16 +80,15 @@ func Run(dir, root, modPath string, goEnv []string, seeds []Seed, decls []Decl, 
 	res.ImportedBy = l.importedBy
 	tests := testKinds(l.pkgs, l.inModule)
 	var best chains
-	var perRoot map[string]chains
 	if len(decls) > 0 {
 		var unref []Decl
-		best, perRoot, unref = buildRefs(l).reach(decls, relFile(realPath(root)))
+		best, unref = buildRefs(l).reach(decls, relFile(realPath(root)))
 		for _, d := range unref {
 			marks = append(marks, Mark{Package: d.Package, Why: "has a changed " + d.Kind + " " + d.Name + " that no function in the module refers to (or that is not in the loaded program), so no test could be traced to it"})
 		}
 	}
 	if len(seeds) > 0 || len(best) > 0 { // otherwise only marks: nothing to trace, the imports are enough
-		marks = append(marks, traceHead(l, root, seeds, best, perRoot, tests, res)...)
+		marks = append(marks, traceHead(l, root, seeds, best, tests, res)...)
 	}
 	if removed != nil {
 		l.pkgs = nil // the broader tier needs only the import graph
@@ -107,12 +101,11 @@ func Run(dir, root, modPath string, goEnv []string, seeds []Seed, decls []Decl, 
 
 // traceHead walks callers of the changed functions in the loaded head version.
 // It returns the marks for packages whose initializers reach a change.
-func traceHead(l *loaded, root string, seeds []Seed, best chains, perRoot map[string]chains, tests map[testKey]testDecl, res *Result) []Mark {
-	w, all := newWalker(l, root, tests)
+func traceHead(l *loaded, root string, seeds []Seed, best chains, tests map[testKey]testDecl, res *Result) []Mark {
+	w := newWalker(l, root, tests)
 	var initPkgs []string
-	res.Affected, initPkgs = w.walk(all, seeds, best)
-	w.preferImported(all, seeds, perRoot, res.Affected)
-	w.changedTests(all, seeds, res)
+	res.Affected, initPkgs = w.walk(seeds, best)
+	w.changedTests(seeds, res)
 	res.Notes = append(res.Notes, w.outsideNotes("")...)
 	var marks []Mark
 	for _, p := range initPkgs {
@@ -140,7 +133,7 @@ func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl
 	var best chains
 	if len(r.Decls) > 0 {
 		var unref []Decl
-		best, _, unref = buildRefs(l).reach(r.Decls, relFile(realPath(r.Root)))
+		best, unref = buildRefs(l).reach(r.Decls, relFile(realPath(r.Root)))
 		for _, d := range unref {
 			marks = append(marks, Mark{Package: d.Package, Why: "had a removed " + d.Kind + " " + d.Name + " that no function in the module referred to (or that is not in the loaded program), so no test could be traced to it"})
 		}
@@ -155,9 +148,9 @@ func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl
 		}
 	}
 	if len(r.Seeds) > 0 || len(best) > 0 {
-		w, all := newWalker(l, r.Root, tests)
+		w := newWalker(l, r.Root, tests)
 		w.seen = map[Seed]bool{}
-		found, initPkgs := w.walk(all, r.Seeds, best)
+		found, initPkgs := w.walk(r.Seeds, best)
 		res.Notes = append(res.Notes, w.outsideNotes(baseSide)...)
 		for _, s := range r.Seeds {
 			if !w.seen[s] {
@@ -198,18 +191,32 @@ func (r *Removed) trace(modPath, headRoot string, headTests map[testKey]testDecl
 	return marks
 }
 
-// newWalker builds the SSA program, the VTA call graph and the walker of the
-// loaded module at repository root root, and returns it with every function.
-func newWalker(l *loaded, root string, tests map[testKey]testDecl) (*walker, map[*ssa.Function]bool) {
-	prog, _ := ssautil.AllPackages(l.pkgs, ssa.InstantiateGenerics)
-	prog.Build()
-	all := ssautil.AllFunctions(prog)
-	return &walker{prog: prog, g: callGraph(prog, all), l: l, root: realPath(root), fns: map[*ssa.Function]plan.Function{}, tests: tests,
-		outside: map[plan.Function]map[string]bool{}}, all
+// newWalker builds the SSA program, the graph and the walker of the loaded
+// module at repository root root.
+func newWalker(l *loaded, root string, tests map[testKey]testDecl) *walker {
+	prog, own := buildSSA(l)
+	w := &walker{prog: prog, l: l, rel: memo(relFile(realPath(root))), fns: map[*ssa.Function]plan.Function{}, tests: tests}
+	w.files = map[*token.File]*ast.File{}
+	for _, p := range own {
+		for _, f := range p.Syntax {
+			w.files[p.Fset.File(f.FileStart)] = f
+		}
+	}
+	buildGraph(w, own)
+	return w
 }
 
-func callGraph(prog *ssa.Program, all map[*ssa.Function]bool) *callgraph.Graph {
-	return vta.CallGraph(all, cha.CallGraph(prog))
+// memo remembers the results of f, which resolves symlinks.
+func memo(f func(string) string) func(string) string {
+	known := map[string]string{}
+	return func(s string) string {
+		r, ok := known[s]
+		if !ok {
+			r = f(s)
+			known[s] = r
+		}
+		return r
+	}
 }
 
 func realPath(p string) string {
@@ -221,16 +228,18 @@ func realPath(p string) string {
 
 type walker struct {
 	prog  *ssa.Program
-	g     *callgraph.Graph
+	g     *graph
 	l     *loaded
-	root  string
-	fns   map[*ssa.Function]plan.Function // memo: sorting asks for these many times
+	rel   func(string) string // names a file relative to the repository root
+	files map[*token.File]*ast.File
+	fns   map[*ssa.Function]plan.Function // memo of describe
 	tests map[testKey]testDecl
-	seen  map[Seed]bool          // when not nil, the seeds found in the program
-	vals  map[*ssa.Function]bool // memo of valueTaken
-	// outside: functions on the way to a change that code outside the module
-	// calls, each with the packages that call it. The walk stops at such a call.
-	outside map[plan.Function]map[string]bool
+	seen  map[Seed]bool     // when not nil, the seeds found in the program
+	roots map[int32][]int32 // a test's owner number -> its own nodes
+	mains map[string]int32  // test directory -> the owner number of its TestMain
+	// handed: functions on the way to a change that start-up code hands to code
+	// outside the module, each with the functions that do so.
+	handed map[plan.Function]map[string]bool
 }
 
 // canon is the declared function a node belongs to: closures map to their
@@ -276,37 +285,33 @@ func (w *walker) describe(c *ssa.Function) plan.Function {
 		name = w.declaredName(c, name)
 	}
 	recv := recvOf(c.Signature)
-	return plan.Function{Package: basePath(c.Pkg.Pkg.Path()), Receiver: recv, Name: name, File: relFile(w.root)(pos.Filename), Line: pos.Line}
+	return plan.Function{Package: basePath(c.Pkg.Pkg.Path()), Receiver: recv, Name: name, File: w.rel(pos.Filename), Line: pos.Line}
 }
 
 // declaredName is the name of the package-level variable whose initializer
 // holds the function literal c, or fallback when the source does not say.
 func (w *walker) declaredName(c *ssa.Function, fallback string) string {
 	pos := c.Pos()
-	for _, p := range w.l.pkgs {
-		for _, f := range p.Syntax {
-			if f.FileStart > pos || pos >= f.FileEnd {
+	f := w.files[w.prog.Fset.File(pos)]
+	if f == nil {
+		return fallback
+	}
+	for _, d := range f.Decls {
+		g, ok := d.(*ast.GenDecl)
+		if !ok || g.Tok != token.VAR || g.Pos() > pos || pos >= g.End() {
+			continue
+		}
+		for _, s := range g.Specs {
+			vs := s.(*ast.ValueSpec)
+			if vs.Pos() > pos || pos >= vs.End() {
 				continue
 			}
-			for _, d := range f.Decls {
-				g, ok := d.(*ast.GenDecl)
-				if !ok || g.Tok != token.VAR || g.Pos() > pos || pos >= g.End() {
-					continue
-				}
-				for _, s := range g.Specs {
-					vs := s.(*ast.ValueSpec)
-					if vs.Pos() > pos || pos >= vs.End() {
-						continue
-					}
-					for i, v := range vs.Values {
-						if v.Pos() <= pos && pos < v.End() && len(vs.Values) == len(vs.Names) {
-							return vs.Names[i].Name
-						}
-					}
-					return vs.Names[0].Name // var a, b = f(): the first name stands for the group
+			for i, v := range vs.Values {
+				if v.Pos() <= pos && pos < v.End() && len(vs.Values) == len(vs.Names) {
+					return vs.Names[i].Name
 				}
 			}
-			return fallback
+			return vs.Names[0].Name // var a, b = f(): the first name stands for the group
 		}
 	}
 	return fallback
@@ -336,341 +341,179 @@ func (w *walker) walkable(f *ssa.Function) bool {
 	return w.l.inModule[basePath(c.Pkg.Pkg.Path())]
 }
 
-func (w *walker) callers(n *ssa.Function) []*ssa.Function {
-	// Code in a test runs only when that test does. Without this, shared code that
-	// calls back into one test's closure would link every other test through it.
-	if c := canon(n); !hidden(c) && w.kind(w.fn(c)) != notTest {
-		if n.Parent() != nil {
-			return []*ssa.Function{n.Parent()}
-		}
-		return nil
-	}
-	var out []*ssa.Function
-	if cn := w.g.Nodes[n]; cn != nil {
-		for _, e := range cn.In {
-			if e.Caller != nil && e.Caller.Func != nil {
-				out = append(out, e.Caller.Func)
-			}
-		}
-	}
-	if n.Parent() != nil { // code in a closure belongs to its enclosing function
-		out = append(out, n.Parent())
-	}
-	return out
-}
-
-// calledFromOutside records that c, which is not module code, calls n, a node on
-// the way to a change. The call is real but the walk cannot go through it, so
-// tests behind it are missed: the plan says so in a note. Two kinds of call are
-// left out. A closure is followed through its enclosing function, so nothing is
-// lost. The testing package and the generated test main call tests, benchmarks
-// and TestMain, which run only when go test selects them.
-func (w *walker) calledFromOutside(n, c *ssa.Function, toward map[*ssa.Function]*ssa.Function) {
-	if n.Parent() != nil {
-		return
-	}
-	from := "an unnamed package"
-	if p := canon(c).Pkg; p != nil {
-		from = basePath(p.Pkg.Path())
-		if from == "testing" || p.Pkg.Name() == "main" && strings.HasSuffix(from, ".test") {
-			return
-		}
-	}
-	w.noteOutside(n, from, toward)
-}
-
-// noteOutside files from under the declared function n stands for: n may be a
-// compiler wrapper (a bound method, a thunk), and toward leads to what it wraps.
-func (w *walker) noteOutside(n *ssa.Function, from string, toward map[*ssa.Function]*ssa.Function) {
-	for ; n != nil; n = toward[n] {
-		if d := canon(n); !hidden(d) {
-			f := w.fn(d)
-			if w.outside[f] == nil {
-				w.outside[f] = map[string]bool{}
-			}
-			w.outside[f][from] = true
-			return
-		}
-	}
-}
-
-func (w *walker) taken(all map[*ssa.Function]bool) map[*ssa.Function]bool {
-	if w.vals == nil {
-		w.vals = w.valueTaken(all)
-	}
-	return w.vals
-}
-
-// valueTaken returns the functions that module code uses as a value: passed,
-// stored or converted rather than called. For a method value that is the
-// compiler's wrapper around the method.
-//
-// shortcut: a taken function raises a note only when the call graph has no call
-// of it at all. One that is also called directly somewhere is not reported,
-// though the use of its value may still be a call the graph cannot see. Check
-// each use of the value when that matters.
-func (w *walker) valueTaken(all map[*ssa.Function]bool) map[*ssa.Function]bool {
-	taken := map[*ssa.Function]bool{}
-	var ops []*ssa.Value
-	for f := range all {
-		if !w.walkable(f) {
-			continue
-		}
-		for _, b := range f.Blocks {
-			for _, in := range b.Instrs {
-				var callee ssa.Value // the function a static call names is called, not taken
-				if c, ok := in.(ssa.CallInstruction); ok && !c.Common().IsInvoke() {
-					callee = c.Common().Value
-				}
-				ops = in.Operands(ops[:0])
-				for _, op := range ops {
-					if fn, ok := (*op).(*ssa.Function); ok && fn != callee && fn.Parent() == nil {
-						taken[fn] = true
-					}
-				}
-			}
-		}
-	}
-	return taken
-}
-
 // outsideNotes turns the recorded functions into notes. side is the prefix of
-// the reasons ("" or baseSide). A function recorded under "" is one whose value
-// is taken while no call of it was found; the others name the calling packages.
-// They are notes, not gaps: on the evaluated repositories about half of the
-// plans have one and few of those miss a test (eval/results/REPORT.md).
+// the reasons ("" or baseSide). A function that a test hands to a library is
+// followed from that test. One that init functions hand over is not: the library
+// may call it in any test of a program that has the package. They are notes, not
+// gaps: the broader tier has those tests, and most changes behind such a function
+// are found another way.
 func (w *walker) outsideNotes(side string) []plan.Gap {
 	var gaps []plan.Gap
-	for f, from := range w.outside {
-		how := "is used as a value (passed, stored or converted) and no call of that value was found, so it is probably called by code outside the module"
-		if pkgs := slices.DeleteFunc(slices.Sorted(maps.Keys(from)), func(p string) bool { return p == "" }); len(pkgs) > 0 {
-			if len(pkgs) > 3 { // enough to see what kind of code calls it
-				pkgs = append(pkgs[:3], "and others")
-			}
-			how = "is called by code outside the module (" + strings.Join(pkgs, ", ") + ")"
+	for f, by := range w.handed {
+		from := slices.Sorted(maps.Keys(by))
+		if len(from) > 3 { // enough to see where it happens
+			from = append(from[:3], "and others")
 		}
 		gaps = append(gaps, plan.Gap{File: f.File, Line: f.Line, Kind: plan.KindOutsideCaller,
-			Reason: side + f.Qualified() + " reaches the change and " + how +
-				"; such calls are not followed, so tests that reach it only that way are not targeted. The broader tier covers them"})
+			Reason: side + f.Qualified() + " reaches the change and is given to code outside the module while a package starts (by " + strings.Join(from, ", ") +
+				"); what that code does with it is not followed, so tests that reach it only that way are not targeted. The broader tier covers them"})
 	}
 	return gaps
 }
 
-// preferImported re-walks from one changed package at a time for tests whose
-// shortest path ends in a package they do not import: a longer path may reach
-// another changed package that they do import, and that one connects them.
-func (w *walker) preferImported(all map[*ssa.Function]bool, seeds []Seed, perRoot map[string]chains, affected []plan.Affected) {
-	imported := func(a plan.Affected) bool {
-		return slices.Contains(w.l.importedBy[a.Path[len(a.Path)-1].Package], a.Package)
-	}
-	todo := map[plan.Function]*plan.Affected{}
-	for i := range affected {
-		if a := &affected[i]; a.IsTest && !imported(*a) {
-			todo[a.Function] = a
-		}
-	}
-	byPkg := map[string][]Seed{}
-	for _, s := range seeds {
-		byPkg[s.Package] = append(byPkg[s.Package], s)
-	}
-	pkgs := map[string]bool{}
-	for k := range byPkg {
-		pkgs[k] = true
-	}
-	for k := range perRoot {
-		pkgs[k] = true
-	}
-	if len(todo) == 0 || len(pkgs) < 2 {
-		return
-	}
-	best := map[plan.Function][]plan.Function{}
-	for _, pkg := range slices.Sorted(maps.Keys(pkgs)) {
-		found, _ := w.walk(all, byPkg[pkg], perRoot[pkg])
-		for _, a := range found {
-			if old, ok := best[a.Function]; todo[a.Function] != nil && imported(a) && (!ok || len(a.Path) < len(old)) {
-				best[a.Function] = a.Path
+// noteHanded records that start-up code from hands n, a node on the way to a
+// change, to code outside the module. n may be a compiler wrapper (a bound
+// method): toward leads to what it wraps.
+func (w *walker) noteHanded(n, from int32, toward []int32) {
+	for ; n >= 0; n = toward[n] {
+		if d := &w.g.nodes[n]; !d.hidden && d.fn != nil {
+			if w.handed == nil {
+				w.handed = map[plan.Function]map[string]bool{}
 			}
-		}
-	}
-	for f, path := range best {
-		todo[f].Path = path
-	}
-}
-
-// ranker orders the nodes of one breadth-first level at a time, so that the
-// result never depends on map or pointer order. A node's key is not unique (a
-// function, its closures and its generic instances share one, and so do the
-// variants of a package built for tests), so no order of single keys is enough.
-// Nodes are ranked by the rank of the next node toward a seed, then by their own
-// key. Nodes that tie have the same keys all the way to a seed, hence print the
-// same path, and it does not matter which of them is taken first.
-//
-// shortcut: shortest counts call-graph nodes, so a call through a closure counts
-// one more than the printed path shows, and a tie between nodes can print more
-// frames than the other choice would. Count printed frames when that matters.
-type ranker struct {
-	w      *walker
-	toward map[*ssa.Function]*ssa.Function
-	rank   map[*ssa.Function]int // shared by ties, increasing from level to level
-	last   int
-}
-
-// order sorts one level, whose next nodes are already ranked, and ranks it.
-func (r *ranker) order(level []*ssa.Function) {
-	// Every key is made first: describing a function resolves symlinks, which
-	// a comparator must not do (it runs many times, and the file system may change).
-	type key struct {
-		next   int // 0 for the nodes the walk starts from
-		hidden bool
-		name   string
-		fn     plan.Function
-	}
-	keys := make(map[*ssa.Function]key, len(level))
-	for _, f := range level {
-		k := key{next: r.rank[r.toward[f]]}
-		if c := canon(f); hidden(c) {
-			k.hidden, k.name = true, c.String()
-		} else {
-			k.fn = r.w.fn(c)
-		}
-		keys[f] = k
-	}
-	compare := func(x, y *ssa.Function) int {
-		a, b := keys[x], keys[y]
-		switch {
-		case a.next != b.next:
-			return cmp.Compare(a.next, b.next)
-		case a.hidden != b.hidden:
-			if a.hidden {
-				return 1
+			if w.handed[d.frame] == nil {
+				w.handed[d.frame] = map[string]bool{}
 			}
-			return -1
-		case a.hidden:
-			return strings.Compare(a.name, b.name)
-		case less(a.fn, b.fn):
-			return -1
-		case less(b.fn, a.fn):
-			return 1
+			by := "the initial value of a variable"
+			if f := &w.g.nodes[from]; !f.hidden {
+				by = f.frame.Qualified()
+			}
+			w.handed[d.frame][by] = true
+			return
 		}
-		return 0
-	}
-	slices.SortFunc(level, compare)
-	for i, f := range level {
-		if i == 0 || compare(level[i-1], f) != 0 {
-			r.last++
-		}
-		r.rank[f] = r.last
 	}
 }
 
-// walk traces callers of seeds (changed functions) and of refs: functions that
-// refer to a changed declaration, which are affected themselves and carry the
-// declaration frames to append to their path.
-func (w *walker) walk(all map[*ssa.Function]bool, seeds []Seed, refs chains) ([]plan.Affected, []string) {
+// walk finds what reaches the seeds (changed functions) and the refs: functions
+// that refer to a changed declaration, which are affected themselves and carry
+// the declaration frames to append to their path. It walks backwards from the
+// change over everything that may lead to it, and then looks from every test it
+// met whether that test can really get there (see closure). It also returns the
+// packages whose initializers reach the change.
+func (w *walker) walk(seeds []Seed, refs chains) ([]plan.Affected, []string) {
+	g := w.g
 	isSeed := map[Seed]bool{}
 	for _, s := range seeds {
 		isSeed[s] = true
 	}
-	seedOf := func(f *ssa.Function) bool {
-		c := canon(f)
-		if hidden(c) {
-			return false
-		}
-		d := w.fn(c)
-		k := Seed{d.Package, d.Receiver, d.Name}
-		if isSeed[k] && w.seen != nil {
-			w.seen[k] = true
-		}
-		return isSeed[k]
+	key := func(i int32) Seed {
+		f := &g.nodes[i].frame
+		return Seed{f.Package, f.Receiver, f.Name}
 	}
-	refOf := func(f *ssa.Function) ([]plan.Function, bool) {
-		c := canon(f)
-		if hidden(c) || seedOf(c) {
-			return nil, false
+	seedOf := func(i int32) bool { n := &g.nodes[i]; return n.fn != nil && !n.hidden && isSeed[key(i)] }
+	refOf := func(i int32) []plan.Function {
+		if n := &g.nodes[i]; n.fn == nil || n.hidden || seedOf(i) {
+			return nil
 		}
-		d := w.fn(c)
-		ch, ok := refs[Seed{d.Package, d.Receiver, d.Name}]
-		return ch, ok
+		return refs[key(i)]
 	}
-	var level []*ssa.Function
-	var found []*ssa.Function
-	for f := range all {
-		if _, ok := refOf(f); ok || seedOf(f) {
-			level = append(level, f)
-		}
-	}
-	toward := map[*ssa.Function]*ssa.Function{} // next node on the way to a seed
-	r := ranker{w: w, toward: toward, rank: map[*ssa.Function]int{}}
-	r.order(level)
-	for _, f := range level {
-		if _, ok := refOf(f); ok {
-			found = append(found, f) // refers to the change itself: affected, not only a path
-		}
-	}
-	visited := map[*ssa.Function]bool{}
-	for _, f := range level {
-		visited[f] = true
-	}
-	taken := w.taken(all)
-	for len(level) > 0 {
-		var next []*ssa.Function
-		for _, n := range level {
-			if canon(n).Synthetic == initializer {
-				continue // its callers are only the initializers of importing packages
+	// Breadth first. Both the queue and the callers of a node are in an order that
+	// follows the printed names, so of several shortest ways the same one is
+	// always taken.
+	target := make([]bool, len(g.nodes))
+	met := make([]bool, len(g.nodes))
+	toward := make([]int32, len(g.nodes)) // next node on the way to the change
+	var queue, found []int32
+	for i := range int32(len(g.nodes)) {
+		toward[i] = -1
+		if seedOf(i) || refOf(i) != nil {
+			target[i], met[i] = true, true
+			queue = append(queue, i)
+			if seedOf(i) {
+				if w.seen != nil {
+					w.seen[key(i)] = true
+				}
+			} else {
+				found = append(found, i) // refers to the change itself: affected, not only a path
 			}
-			// level is in rank order, so the first n to reach c is its best next node
-			callers := w.callers(n)
-			if len(callers) == 0 && taken[n] {
-				w.noteOutside(n, "", toward)
+		}
+	}
+	for k := 0; k < len(queue); k++ {
+		n := queue[k]
+		if g.nodes[n].init {
+			continue // its callers are only the initializers of importing packages
+		}
+		for _, c := range g.rev[n] {
+			if g.nodes[c].start && w.hands(c, n) {
+				w.noteHanded(n, c, toward)
 			}
-			for _, c := range callers {
-				if !w.walkable(c) {
-					w.calledFromOutside(n, c, toward)
+			if !met[c] {
+				met[c], toward[c] = true, n
+				queue = append(queue, c)
+				found = append(found, c)
+			}
+		}
+	}
+
+	frames := func(nodes []int32) (path []plan.Function) {
+		for _, i := range nodes {
+			n := &g.nodes[i]
+			if n.hidden {
+				continue
+			}
+			if last := len(path) - 1; last >= 0 {
+				if path[last] == n.frame {
 					continue
 				}
-				if visited[c] {
-					continue
+				if v := path[last]; v.Kind == "var" && n.fn != nil && n.frame.Package == v.Package && n.frame.Name == v.Name {
+					path = path[:last] // a function literal carries the name of its variable
 				}
-				visited[c] = true
-				toward[c] = n
-				next = append(next, c)
 			}
+			path = append(path, n.frame)
 		}
-		r.order(next)
-		found = append(found, next...)
-		level = next
+		return append(path, refOf(nodes[len(nodes)-1])...)
 	}
 	var out []plan.Affected
 	var inits []string
 	done := map[plan.Function]bool{}
-	for _, f := range found {
-		c := canon(f)
-		if c.Synthetic == initializer && c.Pkg != nil {
-			inits = append(inits, basePath(c.Pkg.Pkg.Path()))
+	var tests []int32
+	for _, i := range found {
+		n := &g.nodes[i]
+		if n.init {
+			inits = append(inits, basePath(n.fn.Pkg.Pkg.Path()))
 		}
-		if hidden(c) || seedOf(c) {
+		if n.hidden || n.fn == nil || seedOf(i) || done[n.frame] {
 			continue
 		}
-		head := w.fn(c)
-		if done[head] {
+		done[n.frame] = true
+		if w.kind(n.frame) == runs {
+			tests = append(tests, i)
 			continue
 		}
-		done[head] = true
-		var path []plan.Function
-		end := f
-		for n := f; n != nil; n = toward[n] {
-			end = n
-			if c := canon(n); !hidden(c) {
-				if fr := w.fn(c); len(path) == 0 || path[len(path)-1] != fr {
-					path = append(path, fr)
-				}
-			}
+		var way []int32
+		for j := i; j >= 0; j = toward[j] {
+			way = append(way, j)
 		}
-		if ch, ok := refOf(end); ok {
-			path = append(path, ch...)
-		}
-		out = append(out, plan.Affected{Function: head, IsTest: w.kind(head) == runs, Path: path})
+		out = append(out, plan.Affected{Function: n.frame, Path: frames(way)})
 	}
-	sort.Strings(inits)
+	paths := make([][]int32, len(tests))
+	scratch := sync.Pool{New: func() any { return newClosure(g) }}
+	each(len(tests), func(k int) {
+		c := scratch.Get().(*closure)
+		defer scratch.Put(c)
+		n := &g.nodes[tests[k]]
+		from, main := w.roots[n.owner], w.mains[testDir(n.frame.Package)]
+		if c.run(from, n.owner, main, target) {
+			paths[k] = c.path(from, n.owner, main, target)
+		}
+	})
+	for k, i := range tests {
+		if paths[k] != nil {
+			out = append(out, plan.Affected{Function: g.nodes[i].frame, IsTest: true, Path: frames(paths[k])})
+		}
+	}
+	slices.Sort(inits)
 	return out, slices.Compact(inits)
+}
+
+// hands reports whether c gives n to code outside the module: as a function, or
+// as a method of a value that an interface outside the module has.
+func (w *walker) hands(c, n int32) bool {
+	d := &w.g.nodes[c]
+	if _, ok := slices.BinarySearch(d.given, n); ok {
+		return true
+	}
+	if !d.hidden && !isInitFunc(d.fn) {
+		return false // too common elsewhere: every value that is printed
+	}
+	return slices.ContainsFunc(d.types, func(t int32) bool { return slices.Contains(w.g.types[t].ext, n) })
 }

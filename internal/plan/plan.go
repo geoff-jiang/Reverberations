@@ -58,13 +58,13 @@ const (
 	KindOutsideModule = "outside_module" // not in any Go module
 	KindOtherModule   = "other_module"   // belongs to a module that was not analyzed
 	KindCompileOnly   = "compile_only"   // an Example without an Output comment: go test compiles but never runs it
-	KindOutsideCaller = "outside_caller" // a note: a function on the way to the change is called by code outside the module
+	KindOutsideCaller = "outside_caller" // a note: a function on the way to the change is given to code outside the module while a package starts
 )
 
 // StandingLimits are what the call graph cannot see, whatever the diff.
 var StandingLimits = []string{
-	"calls through reflection are not followed",
-	"callbacks given to code outside the module are not followed",
+	"methods that code finds by name through reflection are not followed",
+	"what code outside the module does with a function or value it is given is not followed: giving it counts as running it",
 	"//go:linkname and assembly links between functions are not followed",
 	"only the active build configuration (GOOS, GOARCH, tags, cgo) is analyzed",
 	"only tests of the analyzed module are considered; tests of other modules that depend on it are not",
@@ -97,7 +97,8 @@ type Function struct {
 	Line     int    `json:"line"`
 	// Kind is set only on a path frame that is a declaration (const, var, type,
 	// field or method) reached by a reference rather than a call; Name is then
-	// "X", "T.F" or "I.M".
+	// "X", "T.F" or "I.M". A variable in the middle of a path leads to the code
+	// that gives it its value.
 	Kind string `json:"kind,omitempty"`
 	// Removed marks a function or method that exists in the base version only;
 	// its file and line are the base version's. Base marks a path frame (or a
@@ -124,7 +125,7 @@ type Declaration struct {
 // Path runs from the affected function itself down to the changed function it reaches;
 // every frame has a file and line, and none is a compiler-generated function.
 // A frame with Kind set is a declaration (const, var, type, field or method): the
-// step into it is a reference, not a call, and the last frame is the changed one.
+// step into it is a reference, not a call. The last frame is the changed one.
 type Affected struct {
 	Function
 	IsTest bool       `json:"is_test"`

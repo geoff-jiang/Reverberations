@@ -37,8 +37,8 @@ Targeted tests (2), with call paths:
 | **Targeted tests** | A traced path connects the test to your change. Run these first. |
 | **Broader tier** | The package imports changed code, but no path was found. Weaker evidence, wider net. |
 | **Gaps** | Something changed that the tool could not trace, such as a data file or `go.mod`. Consider the full suite. |
-| **Notes** | A function on the way to your change is called back by a library (a web handler, for example). Tests that reach it only that way are not targeted; the broader tier covers them. |
-| **Standing limits** | What this kind of analysis never sees, such as calls through reflection. |
+| **Notes** | A function on the way to your change is given to a library while a package starts (a web handler registered in `init`, for example). Tests that reach it only that way are not targeted; the broader tier covers them. |
+| **Standing limits** | What this kind of analysis never sees, such as methods looked up by name through reflection. |
 
 A gap means the plan is incomplete, and the exit code says so. A missing test should never look like a clean result.
 
@@ -126,10 +126,12 @@ To have them always run in a container, add the server as `reverberations mcp --
 
 1. **Map the change.** Git says which lines differ. Go's parser maps them to functions, types, fields,
    constants and variables. Removed code is looked up in the old version.
-2. **Build a call graph.** The module is loaded with full type information. Variable Type Analysis works out
-   which concrete functions a call through an interface can reach.
-3. **Walk backwards.** From each changed function, the tool follows callers until it reaches tests, keeping
-   the shortest path. Changed constants, types and fields start from the code that refers to them.
+2. **Draw a map of the module.** The module is loaded with full type information. For each of its functions the tool
+   notes what it names: the functions it calls or hands to others, the types it makes, the interface methods it calls.
+   What libraries do inside is left out: a function handed to one counts as run by whoever hands it over.
+3. **Walk back, then check.** From each changed function, the tool follows the map back to tests. Then it checks each
+   test from its own side: can it really get to the change? A method behind an interface counts only when the test makes
+   a value of its type. The path it prints is one that passed this check.
 4. **Say what is missing.** Anything that could not be mapped or loaded becomes a gap.
 
 It is thorough rather than fast: it type-checks the module and everything it depends on for every new plan, which
