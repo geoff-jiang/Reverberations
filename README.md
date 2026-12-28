@@ -175,8 +175,9 @@ The share of the suite is the mean of the repositories' medians. Read this with 
   selected 2,734 of 2,744 (99.6%) on the 470 faults that were new to it.
 - Faults that crash a package when it loads are not in the sample, and the targeted tests are weak there: on one of them, tried earlier, they
   had 10 of 93 failing tests. The broader tier had all 93.
-- The 8 misses are known limits: 7 tests of Prometheus start their own binary as a child process, and one test of Caddy fails only because
-  of what an earlier test left behind.
+- 7 of the 8 misses are tests of Prometheus that start their own binary as a child process. They are selected since then, but the fix was
+  written for them, so the table keeps the measured numbers. The other is a test of Caddy that fails only because of what an earlier test
+  left behind.
 - The broader tier misses nothing partly by being wide.
 - On Hugo the median plan targets 57% of the suite, because most of its tests build a whole site.
 - Deliberate faults may not resemble real bugs, and the results apply only to these repositories.

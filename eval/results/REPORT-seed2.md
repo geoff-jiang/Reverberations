@@ -614,3 +614,21 @@ Breakages (of those with a selection) where the approach selected the whole suit
 | restic | changed-packages | 0 of 56 | 5 |
 | restic | ripple-cha | 0 of 56 | 2 |
 | restic | ripple-rta | 0 of 56 | 2 |
+
+## After the evaluation
+
+Two later changes to the planner were checked against the same 560 faults, by planning each one again and comparing the targeted tests with the
+stored failing tests. The planner was changed because of these faults, so the result shows that nothing got worse. It is not a new
+measurement, and the tables above are not changed.
+
+- Tests that start their own test program are tied to its `TestMain`.
+- Functions that start-up code keeps in a variable, slice, map or field and calls from there are followed.
+
+The targeted tests now miss 1 of 3,063 failing tests, the one of Caddy.
+
+| Repository | Targeted tests over all 56 faults, before | After |
+|---|---|---|
+| Prometheus | 11,709 | 12,959 |
+| Hugo | 64,796 | 65,026 |
+| chi | 2,309 | 2,138 |
+| The other seven | 34,498 | 34,498 |
