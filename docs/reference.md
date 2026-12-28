@@ -34,6 +34,11 @@ everything that may lead to it, and then checks every test it met from the test'
   the test turns into interfaces count as run.
 - A package-level variable leads to its initial value, and to the `init` functions, `TestMain` (for the tests of its own directory) and
   other initial values that can change it, such as those that fill a table. In a path it is a frame of kind `var`.
+  A function that start-up code only stores or registers does not run then, unless code that runs calls a function value of the same type.
+- A test that can start its own test program again also runs the `TestMain` of its directory, which may call the real `main` in that
+  process. The signs are `os.Args[0]`, `os.Executable`, `"/proc/self/exe"` and the `Run` functions of
+  [testscript](https://pkg.go.dev/github.com/rogpeppe/go-internal/testscript); what is done with the file is not looked at. A string with
+  `-test.run=` leads to the tests of the directory that it selects.
 
 A path is a shortest one over these steps. A step to a method is shown from the call through the interface when there is one, and
 otherwise from the code that makes the value.

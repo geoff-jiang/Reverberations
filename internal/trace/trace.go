@@ -234,9 +234,8 @@ type walker struct {
 	files map[*token.File]*ast.File
 	fns   map[*ssa.Function]plan.Function // memo of describe
 	tests map[testKey]testDecl
-	seen  map[Seed]bool     // when not nil, the seeds found in the program
-	roots map[int32][]int32 // a test's owner number -> its own nodes
-	mains map[string]int32  // test directory -> the owner number of its TestMain
+	seen  map[Seed]bool    // when not nil, the seeds found in the program
+	mains map[string]int32 // test directory -> the owner number of its TestMain
 	// handed: functions on the way to a change that start-up code hands to code
 	// outside the module, each with the functions that do so.
 	handed map[plan.Function]map[string]bool
@@ -529,7 +528,7 @@ func (w *walker) walk(seeds []Seed, refs chains) ([]plan.Affected, []string) {
 		defer scratch.Put(c)
 		n := &g.nodes[tests[k]]
 		c.linked = linked[testDir(n.frame.Package)]
-		from, main := w.roots[n.owner], w.mains[testDir(n.frame.Package)]
+		from, main := g.roots[n.owner], w.mains[testDir(n.frame.Package)]
 		if c.run(from, n.owner, main, target) {
 			paths[k] = c.path(from, n.owner, main, target)
 		}
